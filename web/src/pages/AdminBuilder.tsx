@@ -12,6 +12,9 @@ const types = ['text','textarea','number','date','time','month','select','radio'
 const tones = ['blue','green','orange','purple','amber','red'];
 const masterCats = ['ekspedisi','plant','kendaraan','keterangan','severity','lokasi_penyok','kategori_cuci','kotor','hasil_cuci','ot_kategori','checker'];
 
+type MasterOpt = { value: string; label: string; category: string };
+type MasterItem = { kode: string; nama: string };
+
 export default function AdminBuilder() {
   const [tpls, setTpls] = useState<T[]>([]);
   const [groups, setGroups] = useState<G[]>([]);
@@ -22,6 +25,12 @@ export default function AdminBuilder() {
   const [showNew, setShowNew] = useState(false);
   const [draft, setDraft] = useState<{ code: string; name: string; group_name: string; tone: string }>({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
   const [newErr, setNewErr] = useState('');
+  const [importIdx, setImportIdx] = useState<number | null>(null);
+  const [importText, setImportText] = useState('');
+  const [importSaveMaster, setImportSaveMaster] = useState(false);
+  const [importSaveCat, setImportSaveCat] = useState('ekspedisi');
+  const [importMsg, setImportMsg] = useState('');
+  const [masterPreview, setMasterPreview] = useState<{ src: string; items: string[] } | null>(null);
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -111,8 +120,67 @@ export default function AdminBuilder() {
     setSel(null); setFields([]); setMsg('✓ Template dihapus'); load();
   }
 
-  function parseOpts(text: string): string[] { return text.split(/\n|,/).map((s) => s.trim()).filter(Boolean); }
+  function parseOpts(text: string): string[] { return text.split(/\n|,|;|\t/).map((s) => s.trim().replace(/^"|"$/g, '')).filter(Boolean); }
   function optsText(f: F): string { return (f.options_json?.options || []).join('\n'); }
+
+  async function previewMaster(src: string) {
+    if (src === 'master_items') {
+      const { data } = await supabase.from('master_items').select('kode,nama').eq('is_active', true).order('nama').limit(500);
+      setMasterPreview({ src, items: ((data as MasterItem[]) ?? []).map((r) => r.kode + ' — ' + r.nama) });
+    } else if (src.startsWith('master_options:')) {
+      const cat = src.split(':')[1];
+      const { data } = await supabase.from('master_options').select('value,label').eq('category', cat).eq('is_active', true).order('order_index').limit(500);
+      setMasterPreview({ src, items: ((data as MasterOpt[]) ?? []).map((r) => r.label) });
+    }
+  }
+
+  async function runImport() {
+    if (importIdx == null) return;
+    setImportMsg('');
+    const opts = parseOpts(importText);
+    if (!opts.length) { setImportMsg('❌ Tidak ada opsi terdeteksi. Pisahkan dengan baris baru, koma, titik koma, atau tab.'); return; }
+    updF(importIdx, { options_json: { options: opts } });
+    if (importSaveMaster) {
+      const cat = importSaveCat;
+      const { data: ex } = await supabase.from('master_options').select('label').eq('category', cat);
+      const existing = new Set(((ex as { label: string }[]) ?? []).map((r) => r.label.toLowerCase()));
+      const fresh = opts.filter((o) => !existing.has(o.toLowerCase()));
+      if (fresh.length) {
+        const start = (ex?.length ?? 0) + 1;
+        await supabase.from('master_options').insert(fresh.map((label, i) => ({ category: cat, value: label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 30), label, order_index: start + i, is_active: true })));
+      }
+      setImportMsg('✓ ' + opts.length + ' opsi diset. ' + fresh.length + ' juga ditambah ke Master: ' + cat + '.');
+    } else {
+      setImportMsg('✓ ' + opts.length + ' opsi diset.');
+    }
+    setTimeout(() => { setImportIdx(null); setImportText(''); setImportMsg(''); setImportSaveMaster(false); }, 1200);
+  }
+
+  async function saveOptsToMaster(opts: string[], cat: string) {
+    const { data: ex } = await supabase.from('master_options').select('label').eq('category', cat);
+    const existing = new Set(((ex as { label: string }[]) ?? []).map((r) => r.label.toLowerCase()));
+    const fresh = opts.filter((o) => !existing.has(o.toLowerCase()));
+    if (!fresh.length) { setMsg('ℹ Semua opsi sudah ada di Master: ' + cat); return; }
+    const start = (ex?.length ?? 0) + 1;
+    const { error } = await supabase.from('master_options').insert(fresh.map((label, i) => ({ category: cat, value: label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 30), label, order_index: start + i, is_active: true })));
+    setMsg(error ? '❌ ' + error.message : '✓ ' + fresh.length + ' opsi ditambah ke Master: ' + cat);
+  }
+
+  function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result);
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length > 1 && /[,;\t]/.test(lines[0])) {
+        const firstCol = lines.slice(1).map((l) => l.split(/[,;\t]/)[0].trim().replace(/^"|"$/g, '')).filter(Boolean);
+        setImportText(firstCol.join('\n'));
+      } else {
+        setImportText(text);
+      }
+    };
+    reader.readAsText(file);
+  }
 
   return (
     <Shell>
@@ -176,22 +244,38 @@ export default function AdminBuilder() {
                     </div>
                     {needsOpts && (
                       <div style={{ marginTop: 8, padding: 10, background: '#f7f9fc', borderRadius: 6 }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: '#5b6b80', marginBottom: 6 }}>Opsi pilihan</div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: 8 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6, flexWrap: 'wrap' }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: '#5b6b80' }}>Opsi pilihan {f.options_json?.options?.length ? '(' + f.options_json.options.length + ')' : ''}</div>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '4px 10px', border: '1px solid #16845b', background: '#fff', color: '#0f6b48', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import Opsi</button>
+                            {(!src || src === '') && f.options_json?.options?.length ? (
+                              <button type="button" onClick={async () => {
+                                const cat = prompt('Simpan ke Master kategori (pilih atau ketik baru):\n' + masterCats.join(', '), masterCats[0]);
+                                if (cat && cat.trim()) await saveOptsToMaster(f.options_json!.options!, cat.trim().toLowerCase());
+                              }} style={{ padding: '4px 10px', border: '1px solid #1769aa', background: '#fff', color: '#1769aa', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>⬆ Simpan ke Master</button>
+                            ) : null}
+                            {src && (
+                              <button type="button" onClick={() => previewMaster(src)} style={{ padding: '4px 10px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>👁 Preview</button>
+                            )}
+                          </div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 8 }}>
                           <select value={src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : 'manual'} onChange={(e) => {
                             const val = e.target.value;
                             if (val === 'manual') updF(i, { options_json: { options: f.options_json?.options || [] } });
                             else if (val === 'master_items') updF(i, { options_json: { source: 'master_items' } });
                             else updF(i, { options_json: { source: val } });
                           }} style={{ minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
-                            <option value="manual">Manual (ketik di bawah)</option>
-                            <option value="master_items">Dari Master Item (pipa)</option>
-                            {masterCats.map((c) => <option key={c} value={'master_options:' + c}>Master: {c}</option>)}
+                            <option value="manual">Manual (ketik / import)</option>
+                            <option value="master_items">📦 Master Item (pipa)</option>
+                            {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Master: {c}</option>)}
                           </select>
                           {(!src || src === '') ? (
-                            <textarea value={optsText(f)} onChange={(e) => updF(i, { options_json: { options: parseOpts(e.target.value) } })} placeholder="Satu opsi per baris" rows={3} style={{ border: '1px solid #cfd9e4', borderRadius: 6, padding: 8, fontSize: 12 }} />
+                            <textarea value={optsText(f)} onChange={(e) => updF(i, { options_json: { options: parseOpts(e.target.value) } })} placeholder="Satu opsi per baris (atau tekan 📥 Import)" rows={3} style={{ border: '1px solid #cfd9e4', borderRadius: 6, padding: 8, fontSize: 12 }} />
                           ) : (
-                            <div style={{ padding: 10, color: '#5b6b80', fontSize: 12, fontStyle: 'italic' }}>Opsi diambil otomatis dari {src}. Edit di menu Master Data.</div>
+                            <div style={{ padding: 10, color: '#5b6b80', fontSize: 12, fontStyle: 'italic', background: '#eaf3fb', borderRadius: 6 }}>
+                              Opsi terhubung ke <b>{src}</b>. Sinkron otomatis saat Master Data berubah. Kelola di <b>Admin → Master Data</b>.
+                            </div>
                           )}
                         </div>
                       </div>
@@ -230,6 +314,67 @@ export default function AdminBuilder() {
           )}
         </div>
       </div>
+
+      {importIdx != null && (
+        <div onClick={() => setImportIdx(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>📥 Import Opsi Field</h2>
+              <button type="button" onClick={() => setImportIdx(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+            </div>
+            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 10 }}>
+              Field: <b>{fields[importIdx]?.label}</b>. Paste atau upload file CSV/TXT. Pemisah bisa baris baru, koma, titik koma, atau tab. Kalau ada header (koma/tab di baris pertama), hanya kolom pertama diambil.
+            </div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Upload file
+              <input type="file" accept=".csv,.tsv,.txt" onChange={handleFileImport} style={{ display: 'block', marginTop: 4, fontSize: 12 }} />
+            </label>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginTop: 10 }}>Atau paste di sini
+              <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={10} placeholder={'Contoh:\nSICOA\nKAMADJAJA\nMJI\nATAU: sicoa,kamadjaja,mji'} style={{ width: '100%', border: '1px solid #cfd9e4', borderRadius: 6, padding: 10, marginTop: 4, boxSizing: 'border-box', fontSize: 12, fontFamily: 'ui-monospace,monospace' }} autoFocus />
+            </label>
+            {importText && (
+              <div style={{ marginTop: 8, padding: 8, background: '#eaf3fb', borderRadius: 6, fontSize: 11, color: '#1769aa' }}>
+                📋 Terdeteksi <b>{parseOpts(importText).length}</b> opsi: {parseOpts(importText).slice(0, 5).join(', ')}{parseOpts(importText).length > 5 && '...'}
+              </div>
+            )}
+            <div style={{ marginTop: 12, padding: 10, background: '#f7f9fc', borderRadius: 6 }}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
+                <input type="checkbox" checked={importSaveMaster} onChange={(e) => setImportSaveMaster(e.target.checked)} />
+                Juga simpan ke Master Data (reusable di form lain)
+              </label>
+              {importSaveMaster && (
+                <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#5b6b80' }}>Kategori:</span>
+                  <select value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value)} style={{ flex: 1, minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px' }}>
+                    {masterCats.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <input value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))} placeholder="atau kategori baru" style={{ flex: 1, minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', fontFamily: 'ui-monospace,monospace', fontSize: 11 }} />
+                </div>
+              )}
+            </div>
+            {importMsg && <div style={{ color: importMsg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 12, marginTop: 10, padding: 8, background: importMsg.startsWith('❌') ? '#fdecec' : '#e9f7f1', borderRadius: 6 }}>{importMsg}</div>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <button type="button" onClick={() => setImportIdx(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={runImport} disabled={!importText.trim()} style={{ flex: 1, minHeight: 44, background: importText.trim() ? '#16845b' : '#9db5c7', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: importText.trim() ? 'pointer' : 'default' }}>Import {parseOpts(importText).length} opsi</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {masterPreview && (
+        <div onClick={() => setMasterPreview(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 16 }}>👁 Preview: {masterPreview.src}</h3>
+              <button type="button" onClick={() => setMasterPreview(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+            </div>
+            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{masterPreview.items.length} opsi aktif. Yang PIC akan lihat di form:</div>
+            <div style={{ overflowY: 'auto', border: '1px solid #e3e9f0', borderRadius: 8 }}>
+              {masterPreview.items.map((o, i) => <div key={i} style={{ padding: '8px 12px', borderTop: i ? '1px solid #e3e9f0' : 0, fontSize: 13 }}>{o}</div>)}
+              {masterPreview.items.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: '#5b6b80', fontSize: 13 }}>Master kosong. Tambah data di Admin → Master Data dulu.</div>}
+            </div>
+          </div>
+        </div>
+      )}
 
       {showNew && (
         <div onClick={() => setShowNew(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
