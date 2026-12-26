@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './lib/auth';
 import Login from './pages/Login';
 import PicHome from './pages/PicHome';
 import PicForm from './pages/PicForm';
+import PicHistory from './pages/PicHistory';
 import SpvDashboard from './pages/SpvDashboard';
 import ReportReview from './pages/ReportReview';
 
@@ -31,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<Guard><Home /></Guard>} />
           <Route path="/pic" element={<Guard roles={['PIC','ADMIN']}><PicHome /></Guard>} />
           <Route path="/pic/form/:code" element={<Guard roles={['PIC','ADMIN']}><PicForm /></Guard>} />
+          <Route path="/pic/history" element={<Guard roles={['PIC','ADMIN']}><PicHistory /></Guard>} />
           <Route path="/spv" element={<Guard roles={['SPV','MANAGER','ADMIN']}><SpvDashboard /></Guard>} />
           <Route path="/spv/review/:code" element={<Guard roles={['SPV','MANAGER','ADMIN']}><ReportReview /></Guard>} />
         </Routes>
