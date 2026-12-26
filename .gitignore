@@ -35,3 +35,4 @@ gas/.clasprc.json
 # cache
 .turbo/
 .cache/
+tsconfig.tsbuildinfo
