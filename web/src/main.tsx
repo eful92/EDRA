@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth';
 import Login from './pages/Login';
 import PicHome from './pages/PicHome';
@@ -47,7 +47,7 @@ const Pic = ['PIC','ADMIN'];
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <AuthProvider>
-      <BrowserRouter>
+      <HashRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Guard><Home /></Guard>} />
@@ -74,7 +74,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/settings" element={<Guard roles={Admin}><AdminSettings /></Guard>} />
           <Route path="/admin/import" element={<Guard roles={Admin}><AdminImport /></Guard>} />
         </Routes>
-      </BrowserRouter>
+      </HashRouter>
     </AuthProvider>
   </React.StrictMode>
 );
