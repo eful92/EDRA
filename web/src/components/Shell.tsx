@@ -5,8 +5,10 @@ const nav = [
   { group: 'Menu utama', items: [
     { to: '/spv', label: 'Dashboard Utama' },
     { to: '/spv/my', label: 'Dashboard Saya' },
+    { to: '/spv/lembur-summary', label: 'Summary Lembur' },
     { to: '/spv/cetak', label: 'Laporan Cetak' },
     { to: '/spv/abnormal', label: 'Tindak Lanjut' },
+    { to: '/spv/mobile', label: 'SPV Mobile ↗' },
   ]},
   { group: 'LAPORAN', items: [
     { to: '/spv/review/muat', label: 'Kesesuaian Muat' },
@@ -21,7 +23,7 @@ const nav = [
     { to: '/spv/notifications', label: 'Notifikasi' },
   ]},
   { group: 'Admin', items: [
-    { to: '/admin/menu', label: 'Menu & Grup' },
+    { to: '/admin/menu', label: 'Menu, Grup & Gudang' },
     { to: '/admin/builder', label: 'Template & Form' },
     { to: '/admin/users', label: 'User & Akses' },
     { to: '/admin/master', label: 'Master Data' },
@@ -29,6 +31,9 @@ const nav = [
     { to: '/admin/audit', label: 'Audit Trail' },
     { to: '/admin/settings', label: 'Pengaturan' },
     { to: '/admin/import', label: 'Impor Data' },
+  ]},
+  { group: 'Bantuan', items: [
+    { to: '/spv/help', label: 'Panduan pengguna' },
   ]}
 ];
 
@@ -59,7 +64,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <span style={{ fontSize: 12, color: '#5b6b80' }}>{pathname}</span>
           </div>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', height: 32, background: '#e9f7f1', borderRadius: 16, fontSize: 11, color: '#0f6b48', fontWeight: 700 }}>● Sistem sehat</span>
-          <Link to="/spv/notifications" style={{ fontSize: 12, color: '#172536', textDecoration: 'none' }}>🔔</Link>
+          <Link to="/spv/notifications" title="Notifikasi" style={{ fontSize: 16, color: '#172536', textDecoration: 'none' }}>🔔</Link>
+          <Link to="/spv/help" title="Bantuan" style={{ fontSize: 16, color: '#172536', textDecoration: 'none' }}>❓</Link>
           <Link to="/pic" style={{ fontSize: 12, color: '#1769aa', textDecoration: 'none' }}>Mode PIC</Link>
         </header>
         <main style={{ flex: 1, padding: '20px 28px', boxSizing: 'border-box' }}>{children}</main>

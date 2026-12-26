@@ -23,33 +23,46 @@ export default function SpvDashboard() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [weekly, setWeekly] = useState<{ label: string; value: number }[]>([]);
   const [rowsAll, setRowsAll] = useState<Report[]>([]);
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    supabase.from('report_templates').select('code,name,group_name,tone').eq('is_active', true).order('group_name').then(({ data }) => {
-      const list = (data as Template[]) ?? [];
-      setTemplates(list);
-      Promise.all(list.map(async (t) => {
-        const [a, w, ok, no] = await Promise.all([
-          supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code),
-          supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'SUBMITTED'),
-          supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'APPROVED'),
-          supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'REJECTED')
-        ]);
-        return [t.code, { total: a.count ?? 0, menunggu: w.count ?? 0, disetujui: ok.count ?? 0, ditolak: no.count ?? 0 }] as const;
-      })).then((rows) => setCounts(Object.fromEntries(rows)));
-    });
-
+  async function loadAll() {
+    setRefreshing(true);
+    const { data: tplData } = await supabase.from('report_templates').select('code,name,group_name,tone').eq('is_active', true).order('group_name');
+    const list = (tplData as Template[]) ?? [];
+    setTemplates(list);
+    const countsData = await Promise.all(list.map(async (t) => {
+      const [a, w, ok, no] = await Promise.all([
+        supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code),
+        supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'SUBMITTED'),
+        supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'APPROVED'),
+        supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', t.code).eq('status', 'REJECTED')
+      ]);
+      return [t.code, { total: a.count ?? 0, menunggu: w.count ?? 0, disetujui: ok.count ?? 0, ditolak: no.count ?? 0 }] as const;
+    }));
+    setCounts(Object.fromEntries(countsData));
     const t0 = iso(new Date());
     const t1 = daysAgo(1);
-    supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t0).then(({ count }) => setToday(count ?? 0));
-    supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t1).then(({ count }) => setYesterday(count ?? 0));
+    const [tc, yc, sc, fd, ra] = await Promise.all([
+      supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t0),
+      supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t1),
+      supabase.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'SUBMITTED').lt('submitted_at', new Date(Date.now() - 4 * 3600 * 1000).toISOString()),
+      supabase.from('report_findings').select('id,status,tenggat').in('status', ['OPEN','PROSES']).limit(500),
+      supabase.from('reports').select('id,template_code,tgl,status,submitted_at').gte('tgl', daysAgo(7)).lte('tgl', t0).limit(2000)
+    ]);
+    setToday(tc.count ?? 0);
+    setYesterday(yc.count ?? 0);
+    setSlaAtRisk(sc.count ?? 0);
+    setFindings((fd.data as Finding[]) ?? []);
+    setRowsAll((ra.data as Report[]) ?? []);
+    setLastRefresh(new Date());
+    setRefreshing(false);
+  }
 
-    const slaDeadline = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
-    supabase.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'SUBMITTED').lt('submitted_at', slaDeadline).then(({ count }) => setSlaAtRisk(count ?? 0));
-
-    supabase.from('report_findings').select('id,status,tenggat').in('status', ['OPEN','PROSES']).limit(500).then(({ data }) => setFindings((data as Finding[]) ?? []));
-
-    supabase.from('reports').select('id,template_code,tgl,status,submitted_at').gte('tgl', daysAgo(7)).lte('tgl', t0).limit(2000).then(({ data }) => setRowsAll((data as Report[]) ?? []));
+  useEffect(() => {
+    loadAll();
+    const h = setInterval(loadAll, 2 * 60 * 1000);
+    return () => clearInterval(h);
   }, []);
 
   useEffect(() => {
@@ -69,9 +82,15 @@ export default function SpvDashboard() {
 
   return (
     <Shell>
-      <div style={{ marginBottom: 14 }}>
-        <h1 style={{ margin: 0, fontSize: 22 }}>Dashboard Utama</h1>
-        <div style={{ fontSize: 13, color: '#5b6b80' }}>Ringkasan semua laporan · {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 22 }}>Dashboard Utama</h1>
+          <div style={{ fontSize: 13, color: '#5b6b80' }}>Ringkasan semua laporan · {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#5b6b80' }}>Update: {lastRefresh.toLocaleTimeString('id-ID')}</span>
+          <button type="button" onClick={loadAll} disabled={refreshing} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: refreshing ? 'default' : 'pointer', fontSize: 12 }}>{refreshing ? '⟳ Memuat...' : '⟳ Refresh'}</button>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>

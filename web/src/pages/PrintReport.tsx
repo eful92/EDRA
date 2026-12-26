@@ -88,7 +88,13 @@ export default function PrintReport() {
       <div className="no-print">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div><h1 style={{ margin: 0, fontSize: 22 }}>Laporan cetak</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Pilih periode, kolom, dan format · Ctrl+P untuk cetak</div></div>
-          <button type="button" onClick={() => window.print()} style={{ minHeight: 40, padding: '0 20px', background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>🖨 Cetak</button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button type="button" onClick={() => {
+              const text = encodeURIComponent('Laporan ' + (tpl?.name || tplCode) + '\nPeriode: ' + from + ' s/d ' + to + '\nTotal: ' + stats.total + ' (' + stats.APPROVED + ' disetujui, ' + stats.SUBMITTED + ' menunggu, ' + stats.REJECTED + ' ditolak)');
+              window.open('https://wa.me/?text=' + text, '_blank');
+            }} style={{ minHeight: 40, padding: '0 16px', background: '#25D366', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>📱 Share WA</button>
+            <button type="button" onClick={() => window.print()} style={{ minHeight: 40, padding: '0 20px', background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>🖨 Cetak</button>
+          </div>
         </div>
         <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label style={{ fontSize: 12, fontWeight: 600 }}>Template<select value={tplCode} onChange={(e) => setTplCode(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }}>{tpls.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>

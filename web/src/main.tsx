@@ -9,6 +9,7 @@ import PicHistory from './pages/PicHistory';
 import PicLembur from './pages/PicLembur';
 import SpvDashboard from './pages/SpvDashboard';
 import SpvMyDashboard from './pages/SpvMyDashboard';
+import SpvLemburSummary from './pages/SpvLemburSummary';
 import SpvMobile from './pages/SpvMobile';
 import ReportReview from './pages/ReportReview';
 import AbnormalFollowup from './pages/AbnormalFollowup';
@@ -57,6 +58,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/pic/history" element={<Guard roles={Pic}><PicHistory /></Guard>} />
           <Route path="/spv" element={<Guard roles={Spv}><SpvDashboard /></Guard>} />
           <Route path="/spv/my" element={<Guard roles={Spv}><SpvMyDashboard /></Guard>} />
+          <Route path="/spv/lembur-summary" element={<Guard roles={Spv}><SpvLemburSummary /></Guard>} />
           <Route path="/spv/mobile" element={<Guard roles={Spv}><SpvMobile /></Guard>} />
           <Route path="/spv/review/:code" element={<Guard roles={Spv}><ReportReview /></Guard>} />
           <Route path="/spv/abnormal" element={<Guard roles={Spv}><AbnormalFollowup /></Guard>} />
