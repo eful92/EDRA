@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import PhotoInput from './PhotoInput';
+import SignaturePad from './SignaturePad';
 
 export type Field = {
   field_key: string;
@@ -72,10 +73,6 @@ export default function FieldInput({ field, value, onChange, reportId }: { field
     );
   }
   if (t === 'photo') return <PhotoInput value={value as { url?: string; name?: string } | undefined} onChange={onChange} reportId={reportId} fieldKey={field.field_key} />;
-  if (t === 'signature') return (
-    <div style={{ height: 110, border: '2px dashed #cfd9e4', borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5b6b80', fontSize: 13 }}>
-      Tanda tangan belum didukung di MVP
-    </div>
-  );
+  if (t === 'signature') return <SignaturePad value={value as string | undefined} onChange={onChange} />;
   return <input type="text" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} style={base} />;
 }

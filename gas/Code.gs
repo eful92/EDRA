@@ -13,6 +13,7 @@ function doPost(e) {
       case 'templates.activate': out = activateTemplate(user, req); break;
       case 'uploads.photo':    out = uploadPhoto(user, req); break;
       case 'metrics':          out = metrics(user, req); break;
+      case 'imports.rows':     out = importRows(user, req); break;
       default: throw new Error('Unknown action: ' + action);
     }
     return json({ ok: true, data: out });

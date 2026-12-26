@@ -1,0 +1,13 @@
+{
+  "name": "EDRA — Enterprise Dynamic Reporting & Analytics",
+  "short_name": "EDRA",
+  "description": "Sistem pelaporan warehouse dinamis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#102b46",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/apple-touch-icon.svg", "sizes": "180x180", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
