@@ -2,26 +2,39 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
 
-type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean };
+type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null };
 type OJ = { source?: string; options?: string[] } | null;
 type VJ = { min?: number; max?: number; custom?: string } | null;
 type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ };
+type G = { id: string; code: string; name: string };
 
 const types = ['text','textarea','number','date','time','month','select','radio','checkbox','photo','signature'];
+const tones = ['blue','green','orange','purple','amber','red'];
 const masterCats = ['ekspedisi','plant','kendaraan','keterangan','severity','lokasi_penyok','kategori_cuci','kotor','hasil_cuci','ot_kategori','checker'];
 
 export default function AdminBuilder() {
   const [tpls, setTpls] = useState<T[]>([]);
+  const [groups, setGroups] = useState<G[]>([]);
   const [sel, setSel] = useState<T | null>(null);
   const [fields, setFields] = useState<F[]>([]);
   const [msg, setMsg] = useState('');
   const [preview, setPreview] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [draft, setDraft] = useState<{ code: string; name: string; group_name: string; tone: string }>({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
+  const [newErr, setNewErr] = useState('');
 
-  async function load() { const { data } = await supabase.from('report_templates').select('*').order('name'); setTpls((data as T[]) ?? []); }
+  async function load() {
+    const [a, b] = await Promise.all([
+      supabase.from('report_templates').select('*').order('name'),
+      supabase.from('menu_groups').select('id,code,name').order('order_index')
+    ]);
+    setTpls((a.data as T[]) ?? []);
+    setGroups((b.data as G[]) ?? []);
+  }
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
-    if (!sel) return;
+    if (!sel) { setFields([]); return; }
     supabase.from('template_fields').select('*').eq('template_id', sel.id).order('order_index').then(({ data }) => setFields((data as F[]) ?? []));
   }, [sel]);
 
@@ -36,15 +49,18 @@ export default function AdminBuilder() {
   async function save() {
     if (!sel) return;
     for (const f of fields) {
-      if (!/^[a-z0-9_]+$/.test(f.field_key)) { setMsg('field_key harus huruf kecil/angka/underscore: ' + f.field_key); return; }
+      if (!/^[a-z0-9_]+$/.test(f.field_key)) { setMsg('❌ field_key harus huruf kecil/angka/underscore: ' + f.field_key); return; }
     }
     await supabase.from('template_fields').delete().eq('template_id', sel.id);
-    const insert = fields.map((f, i) => ({
-      template_id: sel.id, field_key: f.field_key, label: f.label, field_type: f.field_type, is_required: f.is_required,
-      order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json
-    }));
-    const { error } = await supabase.from('template_fields').insert(insert);
-    setMsg(error ? '❌ ' + error.message : '✓ Form tersimpan. PIC langsung lihat perubahan.');
+    if (fields.length) {
+      const insert = fields.map((f, i) => ({
+        template_id: sel.id, field_key: f.field_key, label: f.label, field_type: f.field_type, is_required: f.is_required,
+        order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json
+      }));
+      const { error } = await supabase.from('template_fields').insert(insert);
+      if (error) { setMsg('❌ ' + error.message); return; }
+    }
+    setMsg('✓ Form tersimpan. PIC langsung lihat perubahan.');
   }
 
   async function activate() {
@@ -54,34 +70,87 @@ export default function AdminBuilder() {
     load();
   }
 
+  async function createTpl() {
+    setNewErr('');
+    if (!draft.code.trim() || !/^[a-z0-9_]+$/.test(draft.code)) { setNewErr('Kode wajib huruf kecil/angka/underscore (mis. inspeksi)'); return; }
+    if (!draft.name.trim()) { setNewErr('Nama wajib'); return; }
+    if (tpls.some((t) => t.code === draft.code)) { setNewErr('Kode sudah dipakai'); return; }
+    const { data, error } = await supabase.from('report_templates').insert({ code: draft.code, name: draft.name, group_name: draft.group_name, tone: draft.tone, is_active: true, current_version: 1 }).select().single();
+    if (error) { setNewErr(error.message); return; }
+    setShowNew(false); setDraft({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
+    await load();
+    const newTpl = data as T;
+    setSel(newTpl);
+    setMsg('✓ Template ' + newTpl.name + ' dibuat. Tambahkan field lalu Aktifkan versi.');
+  }
+
+  async function duplicateTpl() {
+    if (!sel) return;
+    const baseCode = sel.code + '_copy';
+    let copyCode = baseCode, n = 1;
+    while (tpls.some((t) => t.code === copyCode)) { copyCode = baseCode + n; n++; }
+    const { data: newT, error } = await supabase.from('report_templates').insert({ code: copyCode, name: sel.name + ' (Copy)', group_name: sel.group_name, tone: sel.tone, is_active: true, current_version: 1 }).select().single();
+    if (error) { setMsg('❌ ' + error.message); return; }
+    if (fields.length) {
+      await supabase.from('template_fields').insert(fields.map((f, i) => ({ template_id: (newT as T).id, field_key: f.field_key, label: f.label, field_type: f.field_type, is_required: f.is_required, order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json })));
+    }
+    await load(); setSel(newT as T); setMsg('✓ Diduplikasi sebagai ' + copyCode);
+  }
+
+  async function toggleActive() {
+    if (!sel) return;
+    await supabase.from('report_templates').update({ is_active: !sel.is_active }).eq('id', sel.id);
+    setMsg('✓ Template ' + (sel.is_active ? 'dinonaktifkan' : 'diaktifkan')); load(); setSel({ ...sel, is_active: !sel.is_active });
+  }
+
+  async function deleteTpl() {
+    if (!sel) return;
+    if (!confirm('HAPUS template "' + sel.name + '" dan SEMUA laporannya? Aksi ini TIDAK bisa dibatalkan.\n\nKetik OK untuk lanjut.')) return;
+    const { error } = await supabase.from('report_templates').delete().eq('id', sel.id);
+    if (error) { setMsg('❌ ' + error.message + ' (Catatan: kalau ada laporan aktif, nonaktifkan saja template.)'); return; }
+    setSel(null); setFields([]); setMsg('✓ Template dihapus'); load();
+  }
+
   function parseOpts(text: string): string[] { return text.split(/\n|,/).map((s) => s.trim()).filter(Boolean); }
   function optsText(f: F): string { return (f.options_json?.options || []).join('\n'); }
 
   return (
     <Shell>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <div><h1 style={{ margin: 0, fontSize: 22 }}>Template & Form</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Edit field tanpa coding · Dukung opsi manual atau tarik dari Master Data</div></div>
-        {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: preview ? '#102b46' : '#fff', color: preview ? '#fff' : '#172536', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : 'Pratinjau →'}</button>}
+        <div><h1 style={{ margin: 0, fontSize: 22 }}>Template & Form</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Buat form baru tanpa coding. Dukung opsi manual atau tarik dari Master Data.</div></div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: preview ? '#102b46' : '#fff', color: preview ? '#fff' : '#172536', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : 'Pratinjau →'}</button>}
+          <button type="button" onClick={() => setShowNew(true)} style={{ minHeight: 36, padding: '0 16px', background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>+ Buat Form Baru</button>
+        </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 14 }}>
         <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, overflow: 'hidden' }}>
           {tpls.map((t) => (
-            <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 12, border: 0, borderBottom: '1px solid #e3e9f0', background: sel?.id === t.id ? '#eaf3fb' : '#fff', cursor: 'pointer' }}>
+            <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); setMsg(''); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 12, border: 0, borderBottom: '1px solid #e3e9f0', background: sel?.id === t.id ? '#eaf3fb' : '#fff', cursor: 'pointer' }}>
               <b>{t.name}</b><div style={{ fontSize: 11, color: '#5b6b80' }}>{t.code} · v{t.current_version}{!t.is_active && ' · Nonaktif'}</div>
             </button>
           ))}
+          {tpls.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: '#5b6b80', fontSize: 13 }}>Belum ada template. Klik "+ Buat Form Baru".</div>}
         </div>
         <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14 }}>
-          {!sel && <div style={{ color: '#5b6b80', padding: 20, textAlign: 'center' }}>Pilih template di kiri untuk mulai edit.</div>}
+          {!sel && <div style={{ color: '#5b6b80', padding: 20, textAlign: 'center' }}>Pilih template di kiri atau klik "+ Buat Form Baru" untuk membuat form baru.</div>}
           {sel && !preview && (
             <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, gap: 8, flexWrap: 'wrap' }}>
                 <h2 style={{ margin: 0, fontSize: 16 }}>{sel.name} <span style={{ fontSize: 12, color: '#5b6b80' }}>v{sel.current_version} · {fields.length} field</span></h2>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" onClick={save} style={{ minHeight: 40, padding: '0 14px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Simpan field</button>
-                  <button type="button" onClick={activate} style={{ minHeight: 40, padding: '0 14px', background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Aktifkan versi baru</button>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ minHeight: 36, padding: '0 12px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⧉ Duplikasi</button>
+                  <button type="button" onClick={toggleActive} style={{ minHeight: 36, padding: '0 12px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>{sel.is_active ? 'Nonaktifkan' : 'Aktifkan template'}</button>
+                  <button type="button" onClick={deleteTpl} style={{ minHeight: 36, padding: '0 12px', border: '1px solid #c43d42', background: '#fff', color: '#a8292f', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>🗑 Hapus</button>
+                  <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Simpan field</button>
+                  <button type="button" onClick={activate} style={{ minHeight: 36, padding: '0 14px', background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Aktifkan versi baru</button>
                 </div>
               </div>
+              {fields.length === 0 && (
+                <div style={{ padding: 30, textAlign: 'center', color: '#5b6b80', border: '1px dashed #cfd9e4', borderRadius: 10, marginBottom: 10 }}>
+                  Belum ada field. Klik "+ Tambah field" di bawah untuk mulai.
+                </div>
+              )}
               {fields.map((f, i) => {
                 const needsOpts = ['select','radio','checkbox'].includes(f.field_type);
                 const src = f.options_json?.source || '';
@@ -155,11 +224,52 @@ export default function AdminBuilder() {
                     ))}
                   </div>
                 ))}
+                {fields.length === 0 && <div style={{ textAlign: 'center', padding: 20, color: '#5b6b80' }}>Belum ada field untuk dipratinjau.</div>}
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {showNew && (
+        <div onClick={() => setShowNew(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 480 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>Buat Form Baru</h2>
+              <button type="button" onClick={() => setShowNew(false)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80', lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 14 }}>Form baru akan muncul di menu PIC dan dashboard SPV otomatis. Kode harus unik dan hanya huruf kecil/angka/underscore.</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Kode unik *
+                <input value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })} placeholder="mis. inspeksi, audit_5r, komplain" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, fontFamily: 'ui-monospace,monospace', boxSizing: 'border-box' }} autoFocus />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Nama tampilan *
+                <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="mis. Inspeksi Harian, Audit 5R" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Grup menu
+                <select value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }}>
+                  {Array.from(new Set(['LAPORAN', 'OPERASIONAL', 'QC', 'UTILITY', ...groups.map((g) => g.name)])).map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Warna tema
+                <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                  {tones.map((t) => {
+                    const colorMap: Record<string, string> = { blue: '#1769aa', green: '#16845b', orange: '#bd6a17', purple: '#7351b5', amber: '#d98a2b', red: '#c43d42' };
+                    return (
+                      <button key={t} type="button" onClick={() => setDraft({ ...draft, tone: t })} style={{ width: 40, height: 40, border: draft.tone === t ? '3px solid #102b46' : '1px solid #cfd9e4', background: colorMap[t], borderRadius: 8, cursor: 'pointer' }} title={t} />
+                    );
+                  })}
+                </div>
+              </label>
+              {newErr && <div style={{ color: '#a8292f', fontSize: 12 }}>{newErr}</div>}
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+              <button type="button" onClick={() => setShowNew(false)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={createTpl} style={{ flex: 1, minHeight: 44, background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Buat & Mulai Edit Field</button>
+            </div>
+          </div>
+        </div>
+      )}
     </Shell>
   );
 }
