@@ -20,6 +20,12 @@ export default function AdminUsers() {
   const [sel, setSel] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all'|'PIC'|'SPV'|'ADMIN'|'MANAGER'>('all');
   const [q, setQ] = useState('');
+  const [pinTarget, setPinTarget] = useState<Profile | null>(null);
+  const [pinValue, setPinValue] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinSaved, setPinSaved] = useState<{ name: string; pin: string } | null>(null);
+  const [pinShow, setPinShow] = useState(false);
   const qDeb = useDebounced(q, 200);
   const [showNew, setShowNew] = useState(false);
   const [draft, setDraft] = useState({ email: '', password: '', full_name: '', username: '', role: 'PIC', warehouse_id: '' });
@@ -109,6 +115,53 @@ export default function AdminUsers() {
     if (error) toast.error(error.message); else toast.success('Link reset dikirim ke ' + email);
   }
 
+  function openPinModal(u: Profile) {
+    setPinTarget(u);
+    setPinValue('');
+    setPinConfirm('');
+    setPinShow(false);
+    setPinSaved(null);
+  }
+
+  function closePinModal() {
+    setPinTarget(null);
+    setPinValue('');
+    setPinConfirm('');
+    setPinSaved(null);
+  }
+
+  function suggestPin(): string {
+    // Suggest: 3-digit random dari current timestamp — simple tapi beda tiap buka
+    const n = (Date.now() % 900) + 100;  // 100-999
+    return String(n);
+  }
+
+  async function savePin() {
+    if (!pinTarget) return;
+    const v = pinValue.trim();
+    if (v.length < 3) { toast.error('PIN minimal 3 karakter'); return; }
+    if (v !== pinConfirm.trim()) { toast.error('PIN & konfirmasi tidak sama'); return; }
+    setPinSaving(true);
+    const { error } = await supabase.rpc('admin_set_user_pin', { p_user_id: pinTarget.id, p_new_pin: v });
+    setPinSaving(false);
+    if (error) { toast.error(error.message); return; }
+    // Simpan PIN ke state saved untuk tampilkan ringkasan copy-ready (bukan di DB)
+    setPinSaved({ name: pinTarget.full_name, pin: v });
+    setPinValue(''); setPinConfirm('');
+    toast.success('PIN tersimpan');
+  }
+
+  async function copyInstruction() {
+    if (!pinSaved) return;
+    const msg = 'Halo ' + pinSaved.name + ', login EDRA kamu sudah siap:\n\n1. Buka ' + window.location.origin + window.location.pathname + '\n2. Pilih tab "Pilih Nama"\n3. Pilih nama kamu: ' + pinSaved.name + '\n4. Masukkan PIN: ' + pinSaved.pin + '\n5. Masuk\n\nSimpan PIN ini. Kalau lupa, hubungi admin.';
+    try {
+      await navigator.clipboard.writeText(msg);
+      toast.success('Instruksi disalin — paste ke WA');
+    } catch {
+      toast.error('Clipboard tidak support — copy manual');
+    }
+  }
+
   const filtered = users.filter((u) => (filter === 'all' || u.role === filter) && (!qDeb || (u.full_name + ' ' + u.username).toLowerCase().includes(qDeb.toLowerCase())));
   const cur = users.find((u) => u.id === sel);
 
@@ -177,7 +230,8 @@ export default function AdminUsers() {
                   <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, color: 'var(--gray-700)' }}>
                     <input type="checkbox" checked={cur.is_active} onChange={() => toggleActive(cur)} />Aktif
                   </label>
-                  <button type="button" onClick={() => resetPwd(cur)} className="btn" style={{ height: 30, padding: '0 10px', fontSize: 11 }}><Icon.Key size={11} /> Reset</button>
+                  <button type="button" onClick={() => openPinModal(cur)} className="btn btn-primary" style={{ height: 30, padding: '0 10px', fontSize: 11 }}><Icon.Key size={11} color="#fff" /> Set PIN</button>
+                  <button type="button" onClick={() => resetPwd(cur)} className="btn" style={{ height: 30, padding: '0 10px', fontSize: 11 }}>Email Reset</button>
                 </div>
               </div>
 
@@ -258,6 +312,113 @@ export default function AdminUsers() {
               <button type="button" onClick={() => setShowNew(false)} className="btn">Tutup</button>
               <button type="button" onClick={createUser} className="btn btn-primary" style={{ flex: 1 }}><Icon.UserPlus size={13} color="#fff" /> Buat User</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* PIN Modal — presisi per user */}
+      {pinTarget && (
+        <div onClick={() => !pinSaving && closePinModal()} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,26,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, backdropFilter: 'blur(3px)' }}>
+          <div onClick={(e) => e.stopPropagation()} className="card" style={{ padding: 20, width: '100%', maxWidth: 440 }}>
+            {/* Header dengan avatar user */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, paddingBottom: 14, borderBottom: 'var(--border)' }}>
+              <span style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17, fontWeight: 700, flexShrink: 0 }}>
+                {pinTarget.full_name[0]?.toUpperCase()}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--gray-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pinTarget.full_name}</div>
+                <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>
+                  <span className="badge" style={{ fontSize: 9 }}>{pinTarget.role}</span>
+                  {pinTarget.username && <span style={{ marginLeft: 6, fontFamily: 'var(--font-mono)' }}>{pinTarget.username}</span>}
+                </div>
+              </div>
+              <button type="button" onClick={closePinModal} disabled={pinSaving} className="edra-icon-btn" style={{ background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--gray-500)', width: 28, height: 28 }}><Icon.X size={16} /></button>
+            </div>
+
+            {!pinSaved ? (
+              <>
+                <div style={{ marginBottom: 12, fontSize: 12, color: 'var(--gray-700)', lineHeight: 1.5 }}>
+                  Set <b>PIN baru</b> untuk login. PIC cukup pilih nama lalu masukkan PIN ini di halaman Login. <br />
+                  <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Minimal 3 karakter. Contoh: <code style={{ background: 'var(--gray-100)', padding: '1px 5px', borderRadius: 3, fontFamily: 'var(--font-mono)' }}>123</code> atau <code style={{ background: 'var(--gray-100)', padding: '1px 5px', borderRadius: 3, fontFamily: 'var(--font-mono)' }}>1234</code></span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>PIN Baru</span>
+                    <div style={{ position: 'relative' }}>
+                      <input
+                        type={pinShow ? 'text' : 'password'}
+                        value={pinValue}
+                        onChange={(e) => setPinValue(e.target.value)}
+                        placeholder="Ketik PIN..."
+                        className="input"
+                        style={{ height: 40, paddingRight: 72, fontFamily: 'var(--font-mono)', fontSize: 15, letterSpacing: pinShow ? 'normal' : 4 }}
+                        inputMode="numeric"
+                        autoFocus
+                      />
+                      <div style={{ position: 'absolute', right: 4, top: 4, display: 'flex', gap: 2 }}>
+                        <button type="button" onClick={() => { const p = suggestPin(); setPinValue(p); setPinConfirm(p); setPinShow(true); }} title="Generate PIN acak 3 digit" className="edra-icon-btn" style={{ height: 32, padding: '0 8px', background: 'transparent', border: 0, color: 'var(--accent)', cursor: 'pointer', borderRadius: 4, fontSize: 10, fontWeight: 600 }}>
+                          Acak
+                        </button>
+                        <button type="button" onClick={() => setPinShow(!pinShow)} className="edra-icon-btn" style={{ height: 32, width: 32, background: 'transparent', border: 0, color: 'var(--gray-500)', cursor: 'pointer', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }} tabIndex={-1}>
+                          {pinShow ? <Icon.EyeOff size={14} /> : <Icon.Eye size={14} />}
+                        </button>
+                      </div>
+                    </div>
+                  </label>
+
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Konfirmasi PIN</span>
+                    <input
+                      type={pinShow ? 'text' : 'password'}
+                      value={pinConfirm}
+                      onChange={(e) => setPinConfirm(e.target.value)}
+                      placeholder="Ketik ulang PIN yang sama"
+                      className="input"
+                      style={{ height: 40, fontFamily: 'var(--font-mono)', fontSize: 15, letterSpacing: pinShow ? 'normal' : 4, borderColor: pinConfirm && pinConfirm !== pinValue ? 'var(--danger)' : undefined }}
+                      inputMode="numeric"
+                    />
+                    {pinConfirm && pinConfirm !== pinValue && (
+                      <span style={{ fontSize: 10, color: 'var(--danger)' }}><Icon.Alert size={10} color="currentColor" /> PIN tidak sama</span>
+                    )}
+                    {pinValue && pinConfirm === pinValue && pinValue.length >= 3 && (
+                      <span style={{ fontSize: 10, color: 'var(--success)' }}><Icon.Check size={10} color="currentColor" /> PIN cocok</span>
+                    )}
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', gap: 6, marginTop: 16 }}>
+                  <button type="button" onClick={closePinModal} disabled={pinSaving} className="btn" style={{ flex: 1 }}>Batal</button>
+                  <button type="button" onClick={savePin} disabled={pinSaving || pinValue.length < 3 || pinValue !== pinConfirm} className="btn btn-primary" style={{ flex: 2 }}>
+                    <Icon.Key size={13} color="#fff" /> {pinSaving ? 'Menyimpan...' : 'Simpan PIN'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Success state — copy-ready card */}
+                <div style={{ padding: 14, background: 'var(--success-soft)', border: '1px solid rgba(13,138,96,.25)', borderRadius: 'var(--r-md)', marginBottom: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, color: 'var(--success)' }}>
+                    <Icon.Check size={16} color="currentColor" />
+                    <b style={{ fontSize: 13 }}>PIN berhasil di-set</b>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--gray-600)', marginBottom: 10 }}>Beritahu PIC caranya login:</div>
+                  <div style={{ padding: 10, background: 'var(--surface)', borderRadius: 'var(--r-sm)', border: 'var(--border)', fontSize: 12, color: 'var(--gray-800)', lineHeight: 1.7 }}>
+                    <div style={{ marginBottom: 4 }}>1. Buka EDRA</div>
+                    <div style={{ marginBottom: 4 }}>2. Tab <b>"Pilih Nama"</b></div>
+                    <div style={{ marginBottom: 4 }}>3. Pilih nama: <b>{pinSaved.name}</b></div>
+                    <div>4. PIN: <code style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)', padding: '2px 8px', borderRadius: 4, fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 14 }}>{pinSaved.pin}</code></div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" onClick={copyInstruction} className="btn btn-primary" style={{ flex: 2 }}>
+                    <Icon.Download size={13} color="#fff" /> Salin Pesan ke WA
+                  </button>
+                  <button type="button" onClick={closePinModal} className="btn" style={{ flex: 1 }}>Tutup</button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

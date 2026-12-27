@@ -5,7 +5,7 @@
  * - Images / Drive: cache-first with 7-day expiration
  * - Bump VERSION setiap deploy untuk invalidate cache lama
  */
-const VERSION = 'edra-v35';
+const VERSION = 'edra-v36';
 const APP_SHELL = 'edra-shell-' + VERSION;
 const RUNTIME_API = 'edra-api-' + VERSION;
 const RUNTIME_IMG = 'edra-img-' + VERSION;
