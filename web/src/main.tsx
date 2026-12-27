@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
+import './index.css';
 import { AuthProvider, useAuth } from './lib/auth';
 import Login from './pages/Login';
 import PicHome from './pages/PicHome';

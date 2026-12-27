@@ -1,0 +1,70 @@
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+body { margin: 0; -webkit-text-size-adjust: 100%; }
+input, textarea, select, button { font-family: inherit; font-size: 14px; }
+
+/* Mobile breakpoint < 768px */
+@media (max-width: 768px) {
+  .edra-sidebar { display: none !important; }
+  .edra-sidebar.open { display: flex !important; position: fixed !important; top: 0; left: 0; width: 82% !important; max-width: 320px; z-index: 200; box-shadow: 4px 0 20px rgba(0,0,0,.3); }
+  .edra-main { padding: 14px !important; }
+  .edra-header { padding: 10px 14px !important; }
+  .edra-hamburger { display: inline-flex !important; align-items: center; justify-content: center; }
+  .edra-overlay { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 150; }
+  .edra-overlay.hidden { display: none; }
+  .edra-hide-mobile { display: none !important; }
+  .edra-breadcrumb { font-size: 11px !important; overflow-x: auto; white-space: nowrap; }
+
+  /* Collapse 2-col layouts (sidebar+content) to stack */
+  [style*="grid-template-columns: 240px 1fr"],
+  [style*="grid-template-columns: 246px 1fr"],
+  [style*="grid-template-columns: 220px 1fr"],
+  [style*="grid-template-columns: 280px 1fr"],
+  [style*="grid-template-columns: 300px 1fr"],
+  [style*="grid-template-columns: 2fr 1fr"],
+  [style*="grid-template-columns: 1fr 340px"],
+  [style*="grid-template-columns: 1fr 360px"],
+  [style*="grid-template-columns: 2fr 3fr"],
+  [style*="grid-template-columns: 180px 1fr"],
+  [style*="grid-template-columns: 160px 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+  /* KPI multi-col tiles become 2 cols */
+  [style*="grid-template-columns: repeat(3, 1fr)"],
+  [style*="grid-template-columns: repeat(4, 1fr)"],
+  [style*="grid-template-columns: repeat(5, 1fr)"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  /* repeat(auto-fit, minmax(X, 1fr)) sudah responsive; biar aman set min lebih kecil */
+  /* Font responsive */
+  h1 { font-size: 18px !important; }
+  h2 { font-size: 15px !important; }
+  /* Sticky sidebar panels (admin kanan) jadi inline di mobile */
+  [style*="position: sticky"][style*="top: 60"] { position: static !important; max-height: none !important; }
+  /* Table dalam card jadi scroll horizontal */
+  table { min-width: 100%; }
+  /* Modal fullwidth di mobile */
+  [style*="max-width: 440px"],
+  [style*="max-width: 480px"],
+  [style*="max-width: 520px"],
+  [style*="max-width: 560px"] { max-width: 100% !important; }
+  /* Grid card images */
+  img[style*="maxWidth: 200px"] { max-width: 100% !important; height: auto !important; }
+}
+@media (min-width: 769px) {
+  .edra-hamburger { display: none !important; }
+  .edra-overlay { display: none; }
+}
+
+/* Small table wrap helper */
+.edra-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f7f9fc; }
+::-webkit-scrollbar-thumb { background: #cfd9e4; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9fb8d0; }
+
+/* Prevent input zoom on iOS */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
+}
