@@ -1,13 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <rect width="180" height="180" rx="34" fill="#102b46"/>
-  <rect x="28" y="34" width="124" height="112" rx="8" fill="none" stroke="#5ab0ee" stroke-width="6"/>
-  <rect x="28" y="34" width="124" height="22" fill="#1769aa"/>
-  <circle cx="40" cy="45" r="3.4" fill="#5ab0ee"/>
-  <circle cx="52" cy="45" r="3.4" fill="#5ab0ee"/>
-  <circle cx="64" cy="45" r="3.4" fill="#5ab0ee"/>
-  <rect x="44" y="80" width="18" height="52" fill="#1769aa"/>
-  <rect x="68" y="96" width="18" height="36" fill="#5ab0ee"/>
-  <rect x="92" y="68" width="18" height="64" fill="#16845b"/>
-  <rect x="116" y="86" width="18" height="46" fill="#d98a2b"/>
-  <text x="90" y="170" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#c5d8ea">EDRA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <rect width="180" height="180" rx="40" fill="#0d8a60"/>
+  <rect x="45" y="39" width="90" height="18" rx="6" fill="#fff"/>
+  <rect x="45" y="81" width="68" height="18" rx="6" fill="#fff"/>
+  <rect x="45" y="123" width="90" height="18" rx="6" fill="#fff"/>
 </svg>

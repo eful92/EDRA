@@ -3,8 +3,10 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { cachedQuery } from '../lib/qcache';
+import { prefetchRoute, routeKeyFromPath } from '../lib/prefetch';
 import { Icon } from './Icon';
 import { getIconComp } from './IconPicker';
+import { Logo } from './Logo';
 
 type Item = { to: string; label: string; iconKey?: string | null };
 type NavGroup = { group: string; items: Item[] };
@@ -121,8 +123,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       <aside className={'edra-sidebar ' + (open ? 'open' : '')} style={{ width: 232, background: '#fff', borderRight: 'var(--border)', padding: '0', display: 'flex', flexDirection: 'column', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', flexShrink: 0 }}>
         {/* Brand */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: 'var(--border)', minHeight: 56 }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <div style={{ width: 24, height: 24, borderRadius: 6, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 12 }}>E</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <Logo size={22} color="var(--accent)" variant="mark" />
             <div style={{ fontWeight: 600, fontSize: 14, letterSpacing: '-0.01em' }}>EDRA</div>
           </div>
           <button type="button" onClick={() => setOpen(false)} className="edra-hamburger edra-icon-btn" style={{ display: 'none', background: 'transparent', border: 0, color: 'var(--gray-600)', cursor: 'pointer', width: 28, height: 28, borderRadius: 'var(--r-sm)' }}>
@@ -148,13 +150,17 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               {g.group && <div style={{ color: 'var(--gray-500)', fontSize: 10, fontWeight: 600, padding: '8px 8px 4px', letterSpacing: 0.6, textTransform: 'uppercase' }}>{g.group}</div>}
               {g.items.map((i) => {
                 const IconC = i.iconKey !== undefined ? getIconComp(i.iconKey) : null;
+                const prefetchKey = routeKeyFromPath(i.to);
                 return (
-                  <NavLink key={i.to} to={i.to} end={i.to === '/spv'} style={({ isActive }) => ({
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 'var(--r-md)',
-                    color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
-                    background: isActive ? 'var(--accent-soft)' : 'transparent',
-                    textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
-                  })}>
+                  <NavLink key={i.to} to={i.to} end={i.to === '/spv'}
+                    onMouseEnter={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
+                    onTouchStart={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
+                    style={({ isActive }) => ({
+                      display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 'var(--r-md)',
+                      color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
+                      background: isActive ? 'var(--accent-soft)' : 'transparent',
+                      textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
+                    })}>
                     {IconC && <IconC size={14} color="currentColor" />}
                     <span>{i.label}</span>
                   </NavLink>

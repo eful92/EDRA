@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -25,7 +26,9 @@ export default function Login() {
       <div style={{ width: '100%', maxWidth: 380 }}>
         {/* Logo + brand */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 10, background: 'var(--accent)', margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#fff', fontWeight: 700 }}>E</div>
+          <div style={{ display: 'inline-flex', marginBottom: 16 }}>
+            <Logo size={44} color="var(--accent)" variant="mark" />
+          </div>
           <h1 style={{ fontSize: 22, letterSpacing: '-0.02em', margin: 0 }}>Masuk ke EDRA</h1>
           <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Enterprise Dynamic Reporting & Analytics</div>
         </div>

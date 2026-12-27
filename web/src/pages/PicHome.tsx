@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import MobileTabBar from '../components/MobileTabBar';
 import { Icon } from '../components/Icon';
 import { getIconComp } from '../components/IconPicker';
+import { Logo } from '../components/Logo';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
 type ExternalApp = { id: string; name: string; url: string; category: string; color: string | null; description: string | null };
@@ -57,10 +58,13 @@ export default function PicHome() {
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: 'var(--gray-50)', paddingBottom: 96 }}>
       {/* Header */}
-      <header style={{ padding: '16px 16px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: 'var(--border)', background: '#fff' }}>
-        <div>
-          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 500 }}>EDRA · PIC</div>
-          <h1 style={{ fontSize: 16, marginTop: 2 }}>{profile?.full_name?.split(' ')[0] || 'PIC'}</h1>
+      <header style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: 'var(--border)', background: '#fff' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Logo size={28} color="var(--accent)" variant="mark" />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em' }}>{profile?.full_name?.split(' ')[0] || 'PIC'}</div>
+            <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4 }}>EDRA · {profile?.role || 'PIC'}</div>
+          </div>
         </div>
         <Link to="/spv/notifications" className="edra-icon-btn" style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', border: 'var(--border)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-700)' }}>
           <Icon.Bell size={16} />

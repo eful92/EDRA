@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import MobileTabBar from '../components/MobileTabBar';
 import { Icon } from '../components/Icon';
 import { getIconComp } from '../components/IconPicker';
+import { useDebounced } from '../lib/useDebounced';
 
 type Report = { id: string; no: string; template_code: string; tgl: string; status: string; reject_reason: string | null; payload_json: Record<string, unknown>; created_at: string };
 const label: Record<string, string> = { DRAFT: 'Draft', SUBMITTED: 'Menunggu', REVIEWED: 'Direview', APPROVED: 'Disetujui', REJECTED: 'Ditolak' };
@@ -35,6 +36,7 @@ export default function PicHistory() {
   const [filter, setFilter] = useState<'all'|'DRAFT'|'SUBMITTED'|'APPROVED'|'REJECTED'>('all');
   const [tplFilter, setTplFilter] = useState('');
   const [q, setQ] = useState('');
+  const qDeb = useDebounced(q, 200);
   const [sel, setSel] = useState<Report | null>(null);
   const [tplNames, setTplNames] = useState<Record<string, string>>({});
   const [tplIcons, setTplIcons] = useState<Record<string, string | null>>({});
@@ -53,12 +55,15 @@ export default function PicHistory() {
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [user]);
 
-  const filtered = useMemo(() => rows.filter((r) => {
-    if (filter !== 'all' && r.status !== filter) return false;
-    if (tplFilter && r.template_code !== tplFilter) return false;
-    if (q && !((r.no + ' ' + JSON.stringify(r.payload_json)).toLowerCase().includes(q.toLowerCase()))) return false;
-    return true;
-  }), [rows, filter, tplFilter, q]);
+  const filtered = useMemo(() => {
+    const qLow = qDeb.toLowerCase();
+    return rows.filter((r) => {
+      if (filter !== 'all' && r.status !== filter) return false;
+      if (tplFilter && r.template_code !== tplFilter) return false;
+      if (qLow && !((r.no + ' ' + JSON.stringify(r.payload_json)).toLowerCase().includes(qLow))) return false;
+      return true;
+    });
+  }, [rows, filter, tplFilter, qDeb]);
 
   const grouped = useMemo(() => {
     const m: Record<string, Report[]> = {};
