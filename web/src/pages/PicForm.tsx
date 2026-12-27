@@ -6,12 +6,13 @@ import { useAuth } from '../lib/auth';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft';
 import FieldInput, { type Field } from '../components/FieldInput';
 import { Icon } from '../components/Icon';
+import { type Rule, runRules } from '../lib/rules';
 
 export default function PicForm() {
   const { code = '' } = useParams();
   const { token } = useAuth();
   const nav = useNavigate();
-  const [template, setTemplate] = useState<{ id: string; name: string; form_code?: string | null } | null>(null);
+  const [template, setTemplate] = useState<{ id: string; name: string; form_code?: string | null; rules_json?: Rule[] } | null>(null);
   const [fields, setFields] = useState<Field[]>([]);
   const [values, setValues] = useState<Record<string, unknown>>(() => loadDraft<Record<string, unknown>>(code) ?? {});
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -22,9 +23,9 @@ export default function PicForm() {
   const cid = useMemo(() => clientSubmissionId(), []);
 
   useEffect(() => {
-    supabase.from('report_templates').select('id,name,form_code').eq('code', code).single().then(({ data }) => {
+    supabase.from('report_templates').select('id,name,form_code,rules_json').eq('code', code).single().then(({ data }) => {
       if (!data) return;
-      setTemplate(data as { id: string; name: string; form_code?: string | null });
+      setTemplate(data as { id: string; name: string; form_code?: string | null; rules_json?: Rule[] });
       supabase.from('template_fields').select('*').eq('template_id', (data as { id: string }).id).order('order_index').then(({ data: f }) => setFields((f as Field[]) ?? []));
     });
   }, [code]);
@@ -66,6 +67,14 @@ export default function PicForm() {
       }
     }
     if (code === 'muat' && values.keterangan && values.keterangan !== 'CUKUP' && !String(values.abnormal || '').trim()) e.abnormal = 'Uraian abnormal wajib diisi';
+    // JSON Rules Engine — data-driven validations (menambah hardcoded di atas, tidak menggantikan)
+    const rules = template?.rules_json;
+    if (rules && rules.length) {
+      const results = runRules(rules, values);
+      for (const r of results) {
+        if (r.level === 'error' && !e[r.field]) e[r.field] = r.message;
+      }
+    }
     return e;
   }
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { extractSheetsIdFromUrl, fetchSheetsOptions } from '../lib/gsheets';
+import { type Rule, runRules } from '../lib/rules';
 import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
 
-type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null };
+type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; rules_json?: Rule[] };
 type OJ = { source?: string; options?: string[] } | null;
 type VJ = { min?: number; max?: number; custom?: string; formula?: string } | null;
 type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ };
@@ -61,6 +62,8 @@ export default function AdminBuilder() {
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
   const [previewErrs, setPreviewErrs] = useState<Record<string, string>>({});
   const [previewDevice, setPreviewDevice] = useState<'mobile'|'desktop'>('mobile');
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [showRules, setShowRules] = useState(false);
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -73,8 +76,9 @@ export default function AdminBuilder() {
   useEffect(() => { load(); }, []);
 
   useEffect(() => {
-    if (!sel) { setFields([]); return; }
+    if (!sel) { setFields([]); setRules([]); return; }
     supabase.from('template_fields').select('*').eq('template_id', sel.id).order('order_index').then(({ data }) => setFields((data as F[]) ?? []));
+    setRules((sel.rules_json as Rule[]) || []);
   }, [sel]);
 
   function updF(i: number, patch: Partial<F>) { setFields(fields.map((f, j) => j === i ? { ...f, ...patch } : f)); }
@@ -94,6 +98,10 @@ export default function AdminBuilder() {
     for (const f of fields) {
       if (!/^[a-z0-9_]+$/.test(f.field_key)) { setMsg('❌ field_key harus huruf kecil/angka/underscore: ' + f.field_key); return; }
     }
+    // Save rules to report_templates
+    const { error: rErr } = await supabase.from('report_templates').update({ rules_json: rules }).eq('id', sel.id);
+    if (rErr) { setMsg('❌ Rules: ' + rErr.message); return; }
+    // Save fields
     await supabase.from('template_fields').delete().eq('template_id', sel.id);
     if (fields.length) {
       const insert = fields.map((f, i) => ({
@@ -103,8 +111,13 @@ export default function AdminBuilder() {
       const { error } = await supabase.from('template_fields').insert(insert);
       if (error) { setMsg('❌ ' + error.message); return; }
     }
-    setMsg('✓ Tersimpan ' + fields.length + ' field. PIC langsung lihat perubahan di menu "' + (sel.group_name || 'Lainnya') + '" → ' + sel.name + '.');
+    setMsg('✓ Tersimpan ' + fields.length + ' field' + (rules.length ? ' + ' + rules.length + ' rules' : '') + '. PIC langsung lihat perubahan di menu "' + (sel.group_name || 'Lainnya') + '" → ' + sel.name + '.');
   }
+
+  function addRule() { setRules([...rules, { when: '', then: { action: 'error', message: '' } }]); }
+  function updRule(i: number, patch: Partial<Rule>) { setRules(rules.map((r, j) => j === i ? { ...r, ...patch } : r)); }
+  function updRuleThen(i: number, patch: Partial<Rule['then']>) { setRules(rules.map((r, j) => j === i ? { ...r, then: { ...r.then, ...patch } } : r)); }
+  function removeRule(i: number) { if (!confirm('Hapus rule ini?')) return; setRules(rules.filter((_, j) => j !== i)); }
 
   async function activate() {
     if (!sel) return;
@@ -446,6 +459,59 @@ export default function AdminBuilder() {
                 </div>
               </div>
 
+              {/* Business Rules editor (JSON Rules Engine) */}
+              <div style={{ background: '#fff', borderRadius: 10, padding: 0, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderLeft: '4px solid #8b5cf6', overflow: 'hidden' }}>
+                <button type="button" onClick={() => setShowRules(!showRules)} style={{ display: 'flex', width: '100%', padding: 16, border: 0, background: 'transparent', cursor: 'pointer', alignItems: 'center', gap: 10, textAlign: 'left' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: '#e9d5ff', color: '#7e22ce', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>Σ</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1a2847' }}>Business Rules <span style={{ fontSize: 11, color: '#64748b', fontWeight: 500 }}>({rules.length} rule)</span></div>
+                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Validasi lintas-field data-driven (opsional) — tidak perlu coding</div>
+                  </div>
+                  <span style={{ color: '#64748b', fontSize: 14 }}>{showRules ? '▼' : '▶'}</span>
+                </button>
+                {showRules && (
+                  <div style={{ padding: '0 16px 16px' }}>
+                    <div style={{ padding: 12, background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: 8, fontSize: 11, color: '#7e22ce', lineHeight: 1.6, marginBottom: 10 }}>
+                      <b>Cara pakai:</b> rule berjalan saat PIC submit laporan.<br />
+                      <b>Expression (WHEN):</b> pakai field_key sebagai variable. Contoh: <code>afkir &gt; qty</code>, <code>keterangan != 'CUKUP'</code>, <code>jam &gt; 8 and kategori == 'Lanjutan Muat'</code><br />
+                      <b>Operator:</b> + - * / % &gt; &lt; == != &gt;= &lt;= and or, fungsi: min max round abs if<br />
+                      <b>Action:</b> error (blok submit) · warn (notif saja) · require (wajibkan field lain diisi)
+                    </div>
+                    {rules.map((r, i) => (
+                      <div key={i} style={{ border: '1px solid #e9d5ff', borderRadius: 8, padding: 12, marginBottom: 8 }}>
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ background: '#8b5cf6', color: '#fff', padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700 }}>IF</span>
+                          <input value={r.when} onChange={(e) => updRule(i, { when: e.target.value })} placeholder="afkir > qty" style={{ flex: 1, minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 13, fontFamily: 'ui-monospace,monospace' }} />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '80px 130px 1fr auto', gap: 8, alignItems: 'center' }}>
+                          <span style={{ background: '#16a34a', color: '#fff', padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700, textAlign: 'center' }}>THEN</span>
+                          <select value={r.then.action} onChange={(e) => updRuleThen(i, { action: e.target.value as Rule['then']['action'] })} style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+                            <option value="error">❌ error (blok)</option>
+                            <option value="warn">⚠ warn (notif)</option>
+                            <option value="require">⚡ require (wajibkan)</option>
+                          </select>
+                          {r.then.action === 'require' ? (
+                            <select value={r.then.field || ''} onChange={(e) => updRuleThen(i, { field: e.target.value })} style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+                              <option value="">(pilih field)</option>
+                              {fields.map((f) => <option key={f.field_key} value={f.field_key}>{f.label} ({f.field_key})</option>)}
+                            </select>
+                          ) : (
+                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan untuk PIC" style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 12 }} />
+                          )}
+                          <button type="button" onClick={() => removeRule(i)} style={{ padding: '6px 10px', border: '1px solid #fca5a5', background: '#fff', color: '#dc2626', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>🗑</button>
+                        </div>
+                        {r.then.action === 'require' && (
+                          <div style={{ marginTop: 6 }}>
+                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan error (opsional, default: '[field] wajib diisi')" style={{ width: '100%', minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 12, boxSizing: 'border-box' }} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    <button type="button" onClick={addRule} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', minHeight: 42, border: '1px dashed #c4b5fd', background: '#faf5ff', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#7e22ce' }}>+ Tambah Rule</button>
+                  </div>
+                )}
+              </div>
+
               {/* Fields as Google-Forms style question cards */}
               {fields.length === 0 && (
                 <div style={{ padding: 40, textAlign: 'center', color: '#64748b', border: '1px dashed #e5eaf0', borderRadius: 10, background: '#fff' }}>
@@ -664,6 +730,13 @@ export default function AdminBuilder() {
                   const max = (f.validation_json as { max?: number } | null)?.max;
                   if (min !== undefined && n < min) e[f.field_key] = 'Minimal ' + min;
                   if (max !== undefined && n > max) e[f.field_key] = 'Maksimal ' + max;
+                }
+              }
+              // Business rules
+              if (rules && rules.length) {
+                const results = runRules(rules, previewValues);
+                for (const r of results) {
+                  if (r.level === 'error' && !e[r.field]) e[r.field] = r.message;
                 }
               }
               setPreviewErrs(e);
