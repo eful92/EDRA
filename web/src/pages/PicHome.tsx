@@ -30,15 +30,36 @@ export default function PicHome() {
   const [tplNames, setTplNames] = useState<Record<string, string>>({});
   const [kpi, setKpi] = useState({ today: 0, waiting: 0, approved: 0 });
 
+  async function loadTemplates() {
+    if (!user) { setLoadedTpl(true); return; }
+    const role = profile?.role;
+    let codes: string[] | null = null;
+    // PIC hanya lihat form yang di-grant can_input via form_access.
+    // ADMIN/SPV/MANAGER lihat semua form aktif (testing & review).
+    if (role === 'PIC') {
+      const { data: fa } = await supabase.from('form_access').select('template_code').eq('user_id', user.id).eq('can_input', true);
+      const list = (fa as { template_code: string }[] | null) ?? [];
+      codes = list.map((x) => x.template_code);
+      if (codes.length === 0) { setTemplates([]); setTplNames({}); setLoadedTpl(true); return; }
+    }
+    let q = supabase.from('report_templates').select('code,name,group_name,tone,icon').eq('is_active', true);
+    if (codes) q = q.in('code', codes);
+    const { data } = await q.order('group_name');
+    const tplList = (data as Template[]) ?? [];
+    setTemplates(tplList);
+    setTplNames(Object.fromEntries(tplList.map((t) => [t.code, t.name])));
+    setLoadedTpl(true);
+  }
+
   useEffect(() => {
-    supabase.from('report_templates').select('code,name,group_name,tone,icon').eq('is_active', true).order('group_name').then(({ data }) => {
-      const list = (data as Template[]) ?? [];
-      setTemplates(list);
-      setTplNames(Object.fromEntries(list.map((t) => [t.code, t.name])));
-      setLoadedTpl(true);
-    });
+    loadTemplates();
     supabase.from('external_apps').select('id,name,url,category,color,description').eq('is_active', true).order('category').then(({ data }) => setApps((data as ExternalApp[]) ?? []));
-  }, []);
+    // Refresh templates saat page kembali visible (admin mungkin ganti akses saat PIC away)
+    function onVis() { if (document.visibilityState === 'visible') loadTemplates(); }
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, profile?.role]);
 
   useEffect(() => {
     if (!user) return;

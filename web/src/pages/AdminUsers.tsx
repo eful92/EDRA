@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import EmptyState from '../components/EmptyState';
 import { toast } from '../lib/toast';
 import { useDebounced } from '../lib/useDebounced';
+import { invalidate } from '../lib/qcache';
 
 type Profile = { id: string; username: string; full_name: string; role: string; warehouse_id: string | null; is_active: boolean };
 type Template = { code: string; name: string };
@@ -49,6 +50,9 @@ export default function AdminUsers() {
     const { error } = await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
     if (error) { toast.error('Gagal simpan: ' + error.message); return; }
     setAccess(access.some((a) => a.template_code === code) ? access.map((a) => a.template_code === code ? { ...a, ...patch } : a) : [...access, next]);
+    // Invalidate sidebar cache user tersebut supaya menu-nya auto-refresh
+    invalidate('sidebar:form_access:' + sel);
+    invalidate('sidebar:templates:*');
     toast.success('Tersimpan');
   }
   async function bulkAcc(scope: 'input'|'view'|'review', on: boolean) {
@@ -60,6 +64,8 @@ export default function AdminUsers() {
     const { error } = await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
     if (error) { toast.error('Gagal bulk: ' + error.message); return; }
     setAccess(next);
+    invalidate('sidebar:form_access:' + sel);
+    invalidate('sidebar:templates:*');
     toast.success((on ? 'Aktifkan' : 'Nonaktifkan') + ' ' + scope + ' untuk semua form');
   }
 
