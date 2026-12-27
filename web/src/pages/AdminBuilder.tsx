@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { extractSheetsIdFromUrl, fetchSheetsOptions } from '../lib/gsheets';
 import Shell from '../components/Shell';
+import FieldInput, { type Field as PicField } from '../components/FieldInput';
 
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null };
 type OJ = { source?: string; options?: string[] } | null;
@@ -57,6 +58,9 @@ export default function AdminBuilder() {
   const [sheetsBusy, setSheetsBusy] = useState(false);
   const [sheetsErr, setSheetsErr] = useState('');
   const [activeIdx, setActiveIdx] = useState<number>(-1);
+  const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
+  const [previewErrs, setPreviewErrs] = useState<Record<string, string>>({});
+  const [previewDevice, setPreviewDevice] = useState<'mobile'|'desktop'>('mobile');
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -618,47 +622,111 @@ export default function AdminBuilder() {
             </div>
           )}
 
-          {sel && preview && (
-            <div style={{ maxWidth: 680, margin: '0 auto' }}>
-              <div style={{ background: '#fff', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '10px solid ' + (toneColors[sel.tone || 'blue'] || '#1a73e8'), marginBottom: 14 }}>
-                <h2 style={{ margin: 0, fontSize: 24, color: '#1a2847', fontWeight: 400 }}>{sel.name}</h2>
-                <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>Pratinjau tampilan form untuk PIC · {fields.length} pertanyaan</div>
-              </div>
-              {Array.from(new Set(fields.map((f) => f.section || 'Umum'))).map((s) => (
-                <div key={s} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, padding: '0 4px 8px' }}>{s}</div>
-                  {fields.filter((f) => (f.section || 'Umum') === s).map((f) => {
-                    const meta = typeMeta[f.field_type] || typeMeta.text;
-                    return (
-                      <div key={f.field_key} style={{ background: '#fff', borderRadius: 8, padding: 18, boxShadow: '0 1px 2px rgba(0,0,0,.05)', marginBottom: 8 }}>
-                        <div style={{ fontSize: 15, color: '#1a2847', fontWeight: 500 }}>
-                          {f.label}
-                          {f.is_required && <span style={{ color: '#d93025', marginLeft: 4 }}>*</span>}
-                        </div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
-                          {meta.icon} {meta.label}
-                          {f.options_json?.source ? ' · sumber: ' + f.options_json.source : ''}
-                          {f.options_json?.options?.length ? ' · ' + f.options_json.options.length + ' opsi' : ''}
-                        </div>
-                        {f.options_json?.options?.length ? (
-                          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                            {f.options_json.options.slice(0, 5).map((o, oi) => (
-                              <div key={oi} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#1a2847' }}>
-                                <span style={{ color: '#64748b' }}>{f.field_type === 'radio' ? '○' : f.field_type === 'checkbox' ? '☐' : '▪'}</span>
-                                {o}
-                              </div>
-                            ))}
-                            {f.options_json.options.length > 5 && <div style={{ fontSize: 11, color: '#64748b', fontStyle: 'italic' }}>... dan {f.options_json.options.length - 5} opsi lagi</div>}
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+          {sel && preview && (() => {
+            // Interactive preview — isi form seperti PIC, tapi tidak submit ke DB
+            function previewSet(k: string, v: unknown) {
+              setPreviewValues({ ...previewValues, [k]: v });
+              if (previewErrs[k]) { const { [k]: _, ...rest } = previewErrs; setPreviewErrs(rest); void _; }
+            }
+            function previewValidate() {
+              const e: Record<string, string> = {};
+              for (const f of fields) {
+                const v = previewValues[f.field_key];
+                const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !(v as { url?: string }).url);
+                if (f.is_required && empty) e[f.field_key] = 'Wajib diisi';
+                if (f.field_type === 'number' && v !== '' && v != null) {
+                  const n = Number(v);
+                  const min = (f.validation_json as { min?: number } | null)?.min;
+                  const max = (f.validation_json as { max?: number } | null)?.max;
+                  if (min !== undefined && n < min) e[f.field_key] = 'Minimal ' + min;
+                  if (max !== undefined && n > max) e[f.field_key] = 'Maksimal ' + max;
+                }
+              }
+              setPreviewErrs(e);
+              if (Object.keys(e).length === 0) alert('✓ Semua isian valid! Form siap digunakan PIC.\n\nIni hanya simulasi — data tidak tersimpan.');
+              else alert('❌ ' + Object.keys(e).length + ' field belum valid. Lihat tanda merah di form.');
+            }
+            function previewReset() { setPreviewValues({}); setPreviewErrs({}); }
+            const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
+            const frameWidth = previewDevice === 'mobile' ? 420 : 720;
+            const tone = toneColors[sel.tone || 'blue'] || '#1a73e8';
+
+            return (
+              <div style={{ maxWidth: 820, margin: '0 auto' }}>
+                {/* Toolbar preview */}
+                <div style={{ background: '#1a2847', color: '#fff', borderRadius: 10, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>👁 Mode Pratinjau Interaktif</div>
+                    <div style={{ fontSize: 11, color: '#9fb8d0' }}>Isi form seperti PIC — data TIDAK tersimpan</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,.1)', borderRadius: 8, padding: 3 }}>
+                      {(['mobile','desktop'] as const).map((d) => (
+                        <button key={d} type="button" onClick={() => setPreviewDevice(d)} style={{ padding: '6px 12px', border: 0, borderRadius: 6, background: previewDevice === d ? '#fff' : 'transparent', color: previewDevice === d ? '#1a2847' : '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>{d === 'mobile' ? '📱 Mobile' : '🖥 Desktop'}</button>
+                      ))}
+                    </div>
+                    <button type="button" onClick={previewReset} style={{ padding: '7px 14px', background: 'rgba(255,255,255,.1)', border: 0, color: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>↺ Reset isian</button>
+                    <button type="button" onClick={previewValidate} style={{ padding: '7px 14px', background: '#16845b', color: '#fff', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>✓ Test Validasi</button>
+                  </div>
                 </div>
-              ))}
-              {fields.length === 0 && <div style={{ textAlign: 'center', padding: 40, color: '#64748b', background: '#fff', borderRadius: 8, border: '1px dashed #e5eaf0' }}>Belum ada pertanyaan. Kembali ke edit untuk menambah.</div>}
-            </div>
-          )}
+
+                {/* Device frame */}
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <div style={{ width: frameWidth, maxWidth: '100%', background: previewDevice === 'mobile' ? '#1a2847' : 'transparent', borderRadius: previewDevice === 'mobile' ? 32 : 0, padding: previewDevice === 'mobile' ? '48px 10px 24px' : 0, transition: 'all .2s' }}>
+                    <div style={{ background: '#f0f4f2', borderRadius: previewDevice === 'mobile' ? 22 : 10, overflow: 'hidden', minHeight: 400 }}>
+                      {/* Simulated PIC form header */}
+                      <div style={{ background: tone, color: '#fff', padding: '18px 18px 20px', borderRadius: previewDevice === 'mobile' ? '22px 22px 22px 22px' : '10px 10px 0 0' }}>
+                        <div style={{ fontSize: 11, opacity: 0.85 }}>PT Wahana Duta Jaya Rucika</div>
+                        <h2 style={{ margin: '4px 0 0', fontSize: 20, fontWeight: 700 }}>{sel.name}</h2>
+                        <div style={{ fontSize: 12, opacity: 0.85, marginTop: 4 }}>{fields.length} pertanyaan · {fields.filter((f) => f.is_required).length} wajib</div>
+                      </div>
+
+                      {/* Form body */}
+                      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {fields.length === 0 && (
+                          <div style={{ padding: 30, textAlign: 'center', color: '#6b7a74', fontSize: 13 }}>
+                            Belum ada pertanyaan. Kembali ke edit untuk menambah.
+                          </div>
+                        )}
+                        {sections.map((s) => (
+                          <div key={s} style={{ background: '#fff', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                            <h3 style={{ margin: 0, fontSize: 12, color: '#6b7a74', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700 }}>{s}</h3>
+                            {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
+                              <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: '#0f1e18' }}>
+                                <span>
+                                  {f.label || <span style={{ color: '#9fb8b0', fontStyle: 'italic' }}>(tanpa label)</span>}
+                                  {f.is_required && <span style={{ color: '#d93025' }}> *</span>}
+                                </span>
+                                <FieldInput field={f as PicField} value={previewValues[f.field_key]} onChange={(v) => previewSet(f.field_key, v)} />
+                                {previewErrs[f.field_key] && <span style={{ color: '#a8292f', fontSize: 11, padding: '4px 8px', background: '#fdd4d6', borderRadius: 6 }}>⚠ {previewErrs[f.field_key]}</span>}
+                              </label>
+                            ))}
+                          </div>
+                        ))}
+                        {fields.length > 0 && (
+                          <>
+                            <div style={{ fontSize: 11, color: '#6b7a74', textAlign: 'center' }}>Simulasi · data tidak tersimpan</div>
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <button type="button" onClick={previewReset} style={{ minHeight: 44, padding: '0 16px', border: '1px solid #e5ebe8', borderRadius: 12, background: '#fff', fontWeight: 600, color: '#6b7a74', cursor: 'pointer' }}>Reset</button>
+                              <button type="button" onClick={previewValidate} style={{ flex: 1, minHeight: 44, border: 0, borderRadius: 12, background: tone, color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>✓ Test Kirim (simulasi)</button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submitted values peek */}
+                {Object.keys(previewValues).length > 0 && (
+                  <details style={{ marginTop: 20, background: '#fff', borderRadius: 10, padding: 14, border: '1px solid #e5eaf0' }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#1a2847' }}>🔎 Lihat isian JSON ({Object.keys(previewValues).length} field terisi)</summary>
+                    <pre style={{ background: '#f8f9fa', padding: 12, borderRadius: 6, fontSize: 11, overflow: 'auto', marginTop: 8 }}>{JSON.stringify(previewValues, null, 2)}</pre>
+                  </details>
+                )}
+              </div>
+            );
+          })()}
         </section>
       </div>
 
