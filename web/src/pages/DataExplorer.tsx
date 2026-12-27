@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
-import { Bars, VBars, Donut } from '../components/Chart';
+import { Bars, VBars, Donut, LineChart, PieChart } from '../components/Chart';
+import { chartPalette } from '../lib/sheetDashboard';
+import EmptyState from '../components/EmptyState';
+import { SkeletonList } from '../components/Skeleton';
+import { Icon } from '../components/Icon';
+import { useDebounced } from '../lib/useDebounced';
 
 type Template = { id: string; code: string; name: string; group_name: string | null; tone: string | null };
 type Field = { field_key: string; label: string; field_type: string };
@@ -22,7 +27,7 @@ function rangeOf(p: '7d'|'30d'|'90d'|'ytd'|'all'|'custom', from?: string, to?: s
   return [iso(f), t];
 }
 
-const palette = ['#0d9488','#1a73e8','#f59e0b','#8b5cf6','#ef4444','#10b981','#0ea5e9','#f97316','#14b8a6','#a855f7'];
+type ChartKind = 'bar' | 'vbar' | 'line' | 'donut' | 'pie';
 
 export default function DataExplorer() {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -39,16 +44,18 @@ export default function DataExplorer() {
   const [status, setStatus] = useState<string>('');
   const [whId, setWhId] = useState<string>('');
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
+  const colFiltersDeb = useDebounced(colFilters, 200);
 
   // View
   const [view, setView] = useState<'table'|'pivot'|'chart'>('table');
   const [pivotCol, setPivotCol] = useState<string>('status');
   const [pivotAgg, setPivotAgg] = useState<'count'|'sum'|'avg'>('count');
   const [pivotField, setPivotField] = useState<string>('');
-  const [chartType, setChartType] = useState<'bar'|'vbar'|'donut'>('bar');
+  const [chartType, setChartType] = useState<ChartKind>('bar');
   const [sortCol, setSortCol] = useState<string>('tgl');
   const [sortDesc, setSortDesc] = useState(true);
   const [visibleCols, setVisibleCols] = useState<Set<string>>(new Set());
+  const [showColsPicker, setShowColsPicker] = useState(false);
 
   useEffect(() => {
     supabase.from('report_templates').select('id,code,name,group_name,tone').eq('is_active', true).order('name').then(({ data }) => setTemplates((data as Template[]) ?? []));
@@ -100,12 +107,12 @@ export default function DataExplorer() {
 
   const filtered = useMemo(() => {
     let out = rows;
-    for (const [col, val] of Object.entries(colFilters)) {
+    for (const [col, val] of Object.entries(colFiltersDeb)) {
       if (!val) continue;
       out = out.filter((r) => String(getCell(r, col)).toLowerCase().includes(val.toLowerCase()));
     }
     return out;
-  }, [rows, colFilters]);
+  }, [rows, colFiltersDeb, warehouses, profiles]);
 
   const sorted = useMemo(() => {
     const arr = [...filtered];
@@ -154,7 +161,12 @@ export default function DataExplorer() {
   }
   function clearFilters() { setColFilters({}); }
 
-  function statusColor(s: string) { return s === 'APPROVED' ? '#0d8a60' : s === 'REJECTED' ? '#a8292f' : s === 'SUBMITTED' ? '#a85c10' : '#64748b'; }
+  function statusBadgeClass(s: string) {
+    if (s === 'APPROVED') return 'badge badge-success';
+    if (s === 'REJECTED') return 'badge badge-danger';
+    if (s === 'SUBMITTED') return 'badge badge-warning';
+    return 'badge';
+  }
 
   const stats = {
     total: filtered.length,
@@ -163,29 +175,34 @@ export default function DataExplorer() {
     rejected: filtered.filter((r) => r.status === 'REJECTED').length,
   };
   const numericFields = fields.filter((f) => f.field_type === 'number');
+  const hasColFilter = Object.values(colFilters).some(Boolean);
 
   return (
     <Shell>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 10, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24, color: '#1a2847', fontWeight: 800 }}>🔎 Data Explorer</h1>
-          <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>Klik-klik aja — filter, sort, pivot, chart, export semua data laporan</div>
+          <h1>Data Explorer</h1>
+          <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Filter, sort, pivot, chart, dan export data laporan.</div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={load} disabled={busy} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: busy ? 'default' : 'pointer', fontSize: 12 }}>{busy ? '⟳ Memuat...' : '⟳ Refresh'}</button>
-          <button type="button" onClick={exportCsv} style={{ minHeight: 36, padding: '0 14px', background: '#0d9488', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>⬇ Export CSV ({sorted.length})</button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" onClick={load} disabled={busy} className="btn">
+            <Icon.Refresh size={13} /> {busy ? 'Memuat...' : 'Refresh'}
+          </button>
+          <button type="button" onClick={exportCsv} className="btn btn-primary">
+            <Icon.Download size={13} color="#fff" /> CSV ({sorted.length})
+          </button>
         </div>
       </div>
 
       {/* Filter bar */}
-      <div style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 12, padding: 14, marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
-        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>LAPORAN
-          <select value={tplCode} onChange={(e) => setTplCode(e.target.value)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }}>
+      <div className="card" style={{ padding: 12, marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+        <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Laporan
+          <select value={tplCode} onChange={(e) => setTplCode(e.target.value)} className="input" style={{ marginTop: 4 }}>
             {templates.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
         </label>
-        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>PERIODE
-          <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }}>
+        <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Periode
+          <select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="input" style={{ marginTop: 4 }}>
             <option value="7d">7 hari terakhir</option>
             <option value="30d">30 hari terakhir</option>
             <option value="90d">90 hari terakhir</option>
@@ -195,61 +212,73 @@ export default function DataExplorer() {
           </select>
         </label>
         {period === 'custom' && <>
-          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>DARI<input type="date" value={cFrom} onChange={(e) => setCFrom(e.target.value)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }} /></label>
-          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>SAMPAI<input type="date" value={cTo} onChange={(e) => setCTo(e.target.value)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Dari<input type="date" value={cFrom} onChange={(e) => setCFrom(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Sampai<input type="date" value={cTo} onChange={(e) => setCTo(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
         </>}
-        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>STATUS
-          <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }}>
+        <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Status
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="input" style={{ marginTop: 4 }}>
             <option value="">Semua</option><option value="SUBMITTED">Menunggu</option><option value="APPROVED">Disetujui</option><option value="REJECTED">Ditolak</option><option value="DRAFT">Draft</option>
           </select>
         </label>
-        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>GUDANG
-          <select value={whId} onChange={(e) => setWhId(e.target.value)} style={{ width: '100%', minHeight: 38, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 13 }}>
+        <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Gudang
+          <select value={whId} onChange={(e) => setWhId(e.target.value)} className="input" style={{ marginTop: 4 }}>
             <option value="">Semua gudang</option>
             {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
         </label>
       </div>
 
-      {/* KPI Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14 }}>
-        {[['Total', stats.total, '#1a2847'], ['Menunggu', stats.waiting, '#a85c10'], ['Disetujui', stats.approved, '#0d8a60'], ['Ditolak', stats.rejected, '#a8292f']].map(([l, v, c]) => (
-          <div key={l as string} style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 10, padding: 12 }}>
-            <div style={{ fontSize: 10, color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>{l}</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: c as string }}>{(v as number).toLocaleString('id-ID')}</div>
+      {/* KPI row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: 12 }}>
+        {[
+          { l: 'Total', v: stats.total, c: undefined },
+          { l: 'Menunggu', v: stats.waiting, c: 'var(--warning)' },
+          { l: 'Disetujui', v: stats.approved, c: 'var(--success)' },
+          { l: 'Ditolak', v: stats.rejected, c: 'var(--danger)' }
+        ].map((k) => (
+          <div key={k.l} className="card" style={{ padding: 12 }}>
+            <div style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4 }}>{k.l}</div>
+            <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-0.02em', color: k.v > 0 ? (k.c || 'var(--gray-900)') : 'var(--gray-400)' }}>{k.v.toLocaleString('id-ID')}</div>
           </div>
         ))}
       </div>
 
-      {/* View toggle */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'inline-flex', background: '#fff', border: '1px solid #e5eaf0', borderRadius: 10, padding: 3 }}>
+      {/* View toggle + context controls */}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {(['table','pivot','chart'] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setView(v)} style={{ minHeight: 32, padding: '0 14px', border: 0, borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, background: view === v ? '#0d9488' : 'transparent', color: view === v ? '#fff' : '#64748b' }}>
-              {v === 'table' ? '📋 Tabel' : v === 'pivot' ? '📊 Pivot' : '📈 Chart'}
+            <button key={v} type="button" onClick={() => setView(v)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: view === v ? 'var(--gray-100)' : 'transparent', color: view === v ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>
+              {v === 'table' ? 'Tabel' : v === 'pivot' ? 'Pivot' : 'Chart'}
             </button>
           ))}
         </div>
         {view === 'table' && (
           <>
-            <button type="button" onClick={clearFilters} disabled={!Object.values(colFilters).some(Boolean)} style={{ minHeight: 32, padding: '0 12px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>✕ Clear filter kolom</button>
-            <details style={{ marginLeft: 'auto' }}>
-              <summary style={{ cursor: 'pointer', fontSize: 12, color: '#64748b', padding: '6px 12px', background: '#fff', border: '1px solid #e5eaf0', borderRadius: 8 }}>⚙ Pilih kolom ({activeCols.length}/{allCols.length})</summary>
-              <div style={{ position: 'absolute', zIndex: 20, marginTop: 6, background: '#fff', border: '1px solid #e5eaf0', borderRadius: 8, padding: 12, boxShadow: '0 4px 12px rgba(0,0,0,.1)', maxHeight: 300, overflowY: 'auto' }}>
-                {allCols.map((c) => (
-                  <label key={c.key} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '4px 0', fontSize: 12 }}>
-                    <input type="checkbox" checked={visibleCols.has(c.key)} onChange={() => toggleCol(c.key)} />
-                    {c.label}
-                  </label>
-                ))}
-              </div>
-            </details>
+            {hasColFilter && <button type="button" onClick={clearFilters} className="btn" style={{ height: 28, padding: '0 10px', fontSize: 11, color: 'var(--danger)' }}><Icon.X size={12} color="currentColor" /> Clear</button>}
+            <div style={{ position: 'relative', marginLeft: 'auto' }}>
+              <button type="button" onClick={() => setShowColsPicker(!showColsPicker)} className="btn" style={{ height: 28, padding: '0 10px', fontSize: 11 }}>
+                <Icon.Filter size={12} /> Kolom ({activeCols.length}/{allCols.length})
+              </button>
+              {showColsPicker && (
+                <>
+                  <div onClick={() => setShowColsPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 20 }} />
+                  <div className="card" style={{ position: 'absolute', zIndex: 21, right: 0, top: 'calc(100% + 4px)', padding: 10, maxHeight: 320, overflowY: 'auto', minWidth: 220, boxShadow: 'var(--shadow-dropdown)' }}>
+                    {allCols.map((c) => (
+                      <label key={c.key} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '5px 4px', fontSize: 12, cursor: 'pointer' }}>
+                        <input type="checkbox" checked={visibleCols.has(c.key)} onChange={() => toggleCol(c.key)} />
+                        {c.label}
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </>
         )}
         {(view === 'pivot' || view === 'chart') && (
           <>
-            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Group by:
-              <select value={pivotCol} onChange={(e) => setPivotCol(e.target.value)} style={{ marginLeft: 6, minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+            <label style={{ fontSize: 11, color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>Group by
+              <select value={pivotCol} onChange={(e) => setPivotCol(e.target.value)} className="input" style={{ height: 28, fontSize: 12, padding: '0 6px', width: 'auto' }}>
                 <option value="status">Status</option>
                 <option value="warehouse">Gudang</option>
                 <option value="created_by">PIC</option>
@@ -257,24 +286,24 @@ export default function DataExplorer() {
                 {fields.filter((f) => !['photo','signature','textarea'].includes(f.field_type)).map((f) => <option key={f.field_key} value={f.field_key}>{f.label}</option>)}
               </select>
             </label>
-            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Agregasi:
-              <select value={pivotAgg} onChange={(e) => setPivotAgg(e.target.value as typeof pivotAgg)} style={{ marginLeft: 6, minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
-                <option value="count">Jumlah laporan</option>
-                {numericFields.length > 0 && <option value="sum">Total (sum)</option>}
-                {numericFields.length > 0 && <option value="avg">Rata-rata (avg)</option>}
+            <label style={{ fontSize: 11, color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>Agg
+              <select value={pivotAgg} onChange={(e) => setPivotAgg(e.target.value as typeof pivotAgg)} className="input" style={{ height: 28, fontSize: 12, padding: '0 6px', width: 'auto' }}>
+                <option value="count">Count</option>
+                {numericFields.length > 0 && <option value="sum">Sum</option>}
+                {numericFields.length > 0 && <option value="avg">Avg</option>}
               </select>
             </label>
             {pivotAgg !== 'count' && numericFields.length > 0 && (
-              <label style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>Field numerik:
-                <select value={pivotField} onChange={(e) => setPivotField(e.target.value)} style={{ marginLeft: 6, minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+              <label style={{ fontSize: 11, color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: 6 }}>Field
+                <select value={pivotField} onChange={(e) => setPivotField(e.target.value)} className="input" style={{ height: 28, fontSize: 12, padding: '0 6px', width: 'auto' }}>
                   {numericFields.map((f) => <option key={f.field_key} value={f.field_key}>{f.label}</option>)}
                 </select>
               </label>
             )}
             {view === 'chart' && (
-              <div style={{ display: 'inline-flex', background: '#fff', border: '1px solid #e5eaf0', borderRadius: 8, padding: 2 }}>
-                {(['bar','vbar','donut'] as const).map((c) => (
-                  <button key={c} type="button" onClick={() => setChartType(c)} style={{ minHeight: 28, padding: '0 10px', border: 0, borderRadius: 6, cursor: 'pointer', fontWeight: 700, fontSize: 11, background: chartType === c ? '#f1f5f9' : 'transparent' }}>{c === 'bar' ? '📊 Horizontal' : c === 'vbar' ? '📈 Vertikal' : '🍩 Donut'}</button>
+              <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginLeft: 'auto' }}>
+                {(['bar','vbar','line','donut','pie'] as const).map((c) => (
+                  <button key={c} type="button" onClick={() => setChartType(c)} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 11, background: chartType === c ? 'var(--gray-100)' : 'transparent', color: chartType === c ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{c}</button>
                 ))}
               </div>
             )}
@@ -284,60 +313,66 @@ export default function DataExplorer() {
 
       {/* Content */}
       {view === 'table' && (
-        <div style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 12, overflow: 'hidden' }}>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-              <thead style={{ background: '#f5f7fa' }}>
-                <tr>
-                  {activeCols.map((c) => (
-                    <th key={c.key} style={{ textAlign: 'left', padding: '10px 14px', borderBottom: '1px solid #e5eaf0', color: '#1a2847', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer' }} onClick={() => { if (sortCol === c.key) setSortDesc(!sortDesc); else { setSortCol(c.key); setSortDesc(false); } }}>
-                      {c.label}{sortCol === c.key && (sortDesc ? ' ▼' : ' ▲')}
-                    </th>
-                  ))}
-                </tr>
-                <tr style={{ background: '#fafbfc' }}>
-                  {activeCols.map((c) => (
-                    <th key={c.key} style={{ padding: '6px 10px', borderBottom: '1px solid #e5eaf0' }}>
-                      <input value={colFilters[c.key] || ''} onChange={(e) => setColFilters({ ...colFilters, [c.key]: e.target.value })} placeholder="🔍" style={{ width: '100%', minHeight: 26, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 6px', fontSize: 11, boxSizing: 'border-box' }} />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((r) => (
-                  <tr key={r.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    {activeCols.map((c) => {
-                      const val = getCell(r, c.key);
-                      if (c.key === 'status') return <td key={c.key} style={{ padding: '8px 14px' }}><span style={{ fontSize: 10, fontWeight: 700, color: statusColor(String(val)), background: statusColor(String(val)) + '20', padding: '2px 8px', borderRadius: 10 }}>{String(val)}</span></td>;
-                      return <td key={c.key} style={{ padding: '8px 14px', color: '#1a2847' }}>{String(val) || <span style={{ color: '#cbd5e0' }}>—</span>}</td>;
-                    })}
+        busy ? <SkeletonList count={5} /> : (
+          <div className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead>
+                  <tr style={{ background: 'var(--gray-50)' }}>
+                    {activeCols.map((c) => (
+                      <th key={c.key} style={{ textAlign: 'left', padding: '8px 12px', borderBottom: 'var(--border)', color: 'var(--gray-700)', fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: 0.4 }} onClick={() => { if (sortCol === c.key) setSortDesc(!sortDesc); else { setSortCol(c.key); setSortDesc(false); } }}>
+                        {c.label}{sortCol === c.key && (sortDesc ? ' ↓' : ' ↑')}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-                {sorted.length === 0 && <tr><td colSpan={activeCols.length} style={{ padding: 30, textAlign: 'center', color: '#64748b' }}>Tidak ada data yang cocok filter.</td></tr>}
-              </tbody>
-            </table>
+                  <tr>
+                    {activeCols.map((c) => (
+                      <th key={c.key} style={{ padding: '6px 8px', borderBottom: 'var(--border)' }}>
+                        <input value={colFilters[c.key] || ''} onChange={(e) => setColFilters({ ...colFilters, [c.key]: e.target.value })} placeholder="filter..." className="input" style={{ height: 24, padding: '0 6px', fontSize: 11 }} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sorted.map((r) => (
+                    <tr key={r.id} style={{ borderBottom: 'var(--border)' }}>
+                      {activeCols.map((c) => {
+                        const val = getCell(r, c.key);
+                        if (c.key === 'status') return <td key={c.key} style={{ padding: '8px 12px' }}><span className={statusBadgeClass(String(val))}>{String(val)}</span></td>;
+                        return <td key={c.key} style={{ padding: '8px 12px', color: 'var(--gray-800)' }}>{String(val) || <span style={{ color: 'var(--gray-300)' }}>—</span>}</td>;
+                      })}
+                    </tr>
+                  ))}
+                  {sorted.length === 0 && (
+                    <tr><td colSpan={activeCols.length} style={{ padding: 0 }}>
+                      <EmptyState icon={Icon.Filter} title="Tidak ada data" description={hasColFilter ? 'Coba hapus filter kolom atau ubah periode.' : 'Belum ada laporan untuk filter ini.'} compact />
+                    </td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ padding: '8px 14px', borderTop: 'var(--border)', background: 'var(--gray-50)', fontSize: 11, color: 'var(--gray-500)', display: 'flex', justifyContent: 'space-between' }}>
+              <span>{sorted.length} baris · {activeCols.length} kolom · klik header untuk sort</span>
+              <span>{from} — {to}</span>
+            </div>
           </div>
-          <div style={{ padding: '10px 14px', borderTop: '1px solid #e5eaf0', background: '#fafbfc', fontSize: 11, color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
-            <span>{sorted.length} baris · {activeCols.length} kolom · klik header untuk sort, kolom filter untuk cari</span>
-            <span>Periode: {from} — {to}</span>
-          </div>
-        </div>
+        )
       )}
 
       {view === 'pivot' && (
-        <div style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 12, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 18px', borderBottom: '1px solid #e5eaf0', background: '#f5f7fa' }}>
-            <b style={{ fontSize: 14, color: '#1a2847' }}>Pivot: {pivotAgg === 'count' ? 'Jumlah laporan' : pivotAgg === 'sum' ? 'Total ' + pivotField : 'Rata-rata ' + pivotField} per {pivotCol}</b>
-            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>{pivot.length} grup · total {filtered.length} laporan</div>
+        <div className="card" style={{ overflow: 'hidden' }}>
+          <div style={{ padding: '10px 14px', borderBottom: 'var(--border)' }}>
+            <h2>Pivot: {pivotAgg === 'count' ? 'Count' : pivotAgg === 'sum' ? 'Sum ' + pivotField : 'Avg ' + pivotField} per {pivotCol}</h2>
+            <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>{pivot.length} grup · total {filtered.length} laporan</div>
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead style={{ background: '#fafbfc' }}>
-              <tr>
-                <th style={{ textAlign: 'left', padding: '10px 14px', borderBottom: '1px solid #e5eaf0', width: 40 }}>#</th>
-                <th style={{ textAlign: 'left', padding: '10px 14px', borderBottom: '1px solid #e5eaf0' }}>{pivotCol}</th>
-                <th style={{ textAlign: 'right', padding: '10px 14px', borderBottom: '1px solid #e5eaf0' }}>Nilai</th>
-                <th style={{ textAlign: 'left', padding: '10px 14px', borderBottom: '1px solid #e5eaf0', width: '40%' }}>Distribusi</th>
-                <th style={{ textAlign: 'right', padding: '10px 14px', borderBottom: '1px solid #e5eaf0', width: 60 }}>%</th>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead>
+              <tr style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.4 }}>
+                <th style={{ textAlign: 'left', padding: '10px 14px', width: 40 }}>#</th>
+                <th style={{ textAlign: 'left', padding: '10px 14px' }}>{pivotCol}</th>
+                <th style={{ textAlign: 'right', padding: '10px 14px' }}>Nilai</th>
+                <th style={{ textAlign: 'left', padding: '10px 14px', width: '40%' }}>Distribusi</th>
+                <th style={{ textAlign: 'right', padding: '10px 14px', width: 60 }}>%</th>
               </tr>
             </thead>
             <tbody>
@@ -345,30 +380,32 @@ export default function DataExplorer() {
                 const total = pivot.reduce((a, b) => a + b.value, 0) || 1;
                 const pct = (p.value / total) * 100;
                 return (
-                  <tr key={p.label} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '8px 14px', color: '#64748b' }}>{i + 1}</td>
-                    <td style={{ padding: '8px 14px', color: '#1a2847', fontWeight: 600 }}>{p.label}</td>
-                    <td style={{ padding: '8px 14px', textAlign: 'right', fontWeight: 700, color: '#0d9488' }}>{Math.round(p.value * 100) / 100}</td>
-                    <td style={{ padding: '8px 14px' }}><div style={{ height: 8, background: '#f1f5f9', borderRadius: 4, overflow: 'hidden' }}><div style={{ height: '100%', width: pct + '%', background: palette[i % palette.length] }} /></div></td>
-                    <td style={{ padding: '8px 14px', textAlign: 'right', color: '#64748b', fontSize: 11 }}>{pct.toFixed(1)}%</td>
+                  <tr key={p.label} style={{ borderTop: 'var(--border)' }}>
+                    <td style={{ padding: '8px 14px', color: 'var(--gray-500)' }}>{i + 1}</td>
+                    <td style={{ padding: '8px 14px', fontWeight: 500 }}>{p.label}</td>
+                    <td style={{ padding: '8px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--accent)' }}>{Math.round(p.value * 100) / 100}</td>
+                    <td style={{ padding: '8px 14px' }}><div style={{ height: 6, background: 'var(--gray-100)', borderRadius: 999, overflow: 'hidden' }}><div style={{ height: '100%', width: pct + '%', background: chartPalette[i % chartPalette.length], borderRadius: 999 }} /></div></td>
+                    <td style={{ padding: '8px 14px', textAlign: 'right', color: 'var(--gray-500)' }}>{pct.toFixed(1)}%</td>
                   </tr>
                 );
               })}
-              {pivot.length === 0 && <tr><td colSpan={5} style={{ padding: 30, textAlign: 'center', color: '#64748b' }}>Tidak ada data.</td></tr>}
+              {pivot.length === 0 && <tr><td colSpan={5} style={{ padding: 0 }}><EmptyState icon={Icon.ChartBar} title="Tidak ada data" compact /></td></tr>}
             </tbody>
           </table>
         </div>
       )}
 
       {view === 'chart' && (
-        <div style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 12, padding: 20 }}>
-          <div style={{ marginBottom: 16 }}>
-            <b style={{ fontSize: 14, color: '#1a2847' }}>Chart: {pivotAgg === 'count' ? 'Jumlah laporan' : pivotAgg === 'sum' ? 'Total ' + pivotField : 'Rata-rata ' + pivotField} per {pivotCol}</b>
+        <div className="card" style={{ padding: 16 }}>
+          <div style={{ marginBottom: 14 }}>
+            <h2>{pivotAgg === 'count' ? 'Count' : pivotAgg === 'sum' ? 'Sum ' + pivotField : 'Avg ' + pivotField} per {pivotCol}</h2>
           </div>
-          {pivot.length === 0 && <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}>Tidak ada data untuk chart.</div>}
-          {pivot.length > 0 && chartType === 'bar' && <Bars items={pivot} color="#0d9488" />}
-          {pivot.length > 0 && chartType === 'vbar' && <VBars items={pivot} color="#0d9488" height={300} />}
-          {pivot.length > 0 && chartType === 'donut' && <Donut items={pivot.slice(0, 10).map((p, i) => ({ label: p.label, value: p.value, color: palette[i % palette.length] }))} size={280} />}
+          {pivot.length === 0 && <EmptyState icon={Icon.ChartBar} title="Tidak ada data untuk chart" compact />}
+          {pivot.length > 0 && chartType === 'bar' && <Bars items={pivot} color="var(--accent)" />}
+          {pivot.length > 0 && chartType === 'vbar' && <VBars items={pivot} color="var(--accent)" height={280} />}
+          {pivot.length > 0 && chartType === 'line' && <LineChart items={pivot} color="var(--accent)" height={240} filled />}
+          {pivot.length > 0 && chartType === 'donut' && <Donut items={pivot.slice(0, 10).map((p, i) => ({ label: p.label, value: p.value, color: chartPalette[i % chartPalette.length] }))} size={240} />}
+          {pivot.length > 0 && chartType === 'pie' && <PieChart items={pivot.slice(0, 10).map((p, i) => ({ label: p.label, value: p.value, color: chartPalette[i % chartPalette.length] }))} size={240} />}
         </div>
       )}
     </Shell>
