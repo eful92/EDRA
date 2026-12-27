@@ -1,10 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
-import { KPI, Bars } from '../components/Chart';
+import { Icon } from '../components/Icon';
+import { getIconComp } from '../components/IconPicker';
+import SheetWidget, { widgetSize } from '../components/SheetWidget';
+import EmptyState from '../components/EmptyState';
+import { SkeletonStat } from '../components/Skeleton';
+import { toast } from '../lib/toast';
+import type { Widget, ChartType, Aggregation, Row } from '../lib/sheetDashboard';
+import { chartPalette, chartTypeLabel } from '../lib/sheetDashboard';
 
-type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown> };
+type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
+type TemplateField = { template_id: string; field_key: string; label: string; field_type: string };
+type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown>; created_at: string };
 type Period = 'minggu' | 'bulan' | 'tahun';
+
+const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'donut'];
+const AGGS: { value: Aggregation; label: string }[] = [
+  { value: 'count', label: 'Count' },
+  { value: 'sum', label: 'Sum' },
+  { value: 'avg', label: 'Average' },
+  { value: 'min', label: 'Min' },
+  { value: 'max', label: 'Max' },
+  { value: 'distinct', label: 'Distinct' },
+];
 
 function range(p: Period): [string, string] {
   const now = new Date();
@@ -16,81 +35,151 @@ function range(p: Period): [string, string] {
   return [from.toISOString().slice(0, 10), to];
 }
 
-function weekBuckets(rows: Report[]) {
-  const b: Record<string, number> = { W1: 0, W2: 0, W3: 0, W4: 0, W5: 0 };
-  rows.forEach((r) => { const d = Number(r.tgl.slice(-2)); b['W' + Math.min(5, Math.floor((d - 1) / 7) + 1)]++; });
-  return Object.entries(b).map(([label, value]) => ({ label, value }));
-}
-function dayBuckets(rows: Report[]) {
-  const names = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
-  const b: Record<string, number> = Object.fromEntries(names.map((n) => [n, 0]));
-  rows.forEach((r) => { b[names[new Date(r.tgl).getDay()]]++; });
-  return names.map((n) => ({ label: n, value: b[n] }));
-}
-function monthBuckets(rows: Report[]) {
-  const names = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-  const b = names.map(() => 0);
-  rows.forEach((r) => { const m = Number(r.tgl.slice(5, 7)) - 1; if (m >= 0 && m < 12) b[m]++; });
-  return names.map((n, i) => ({ label: n, value: b[i] }));
+/**
+ * Convert reports + template fields jadi grid rows siap konsumsi widget engine.
+ * Setiap row punya: tgl, status, created_at + flattened payload_json fields.
+ */
+function reportsToRows(reports: Report[]): Row[] {
+  return reports.map((r) => {
+    const flat: Row = { tgl: r.tgl, status: r.status, _week: weekOf(r.tgl), _bulan: r.tgl.slice(0, 7), _hari: dayName(r.tgl) };
+    for (const [k, v] of Object.entries(r.payload_json || {})) {
+      if (v === null || v === undefined) { flat[k] = null; continue; }
+      if (typeof v === 'object') continue;  // skip nested (photo, geo)
+      if (typeof v === 'boolean') flat[k] = v ? 1 : 0;
+      else flat[k] = v as string | number;
+    }
+    return flat;
+  });
 }
 
-const palette: Record<string, string> = { muat: '#1769aa', penyok: '#bd6a17', cuci: '#16845b', meter: '#7351b5', lembur: '#d98a2b' };
+function weekOf(d: string): string {
+  const day = Number(d.slice(-2));
+  return 'W' + Math.min(5, Math.floor((day - 1) / 7) + 1);
+}
+function dayName(d: string): string {
+  const names = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  return names[new Date(d).getDay()] || '?';
+}
+
+/**
+ * Auto-suggest 2 widget untuk template berdasarkan field-nya.
+ * - KPI pertama: total laporan (count)
+ * - Chart kedua: sum numeric field pertama by period atau count by status
+ */
+function suggestWidgets(templateCode: string, fields: TemplateField[], period: Period): Widget[] {
+  const numField = fields.find((f) => f.field_type === 'number');
+  const color = chartPalette[hash(templateCode) % chartPalette.length];
+  const trendDim = period === 'minggu' ? '_hari' : period === 'bulan' ? '_week' : '_bulan';
+  const trendLabel = period === 'minggu' ? 'hari' : period === 'bulan' ? 'minggu' : 'bulan';
+  const w1: Widget = { id: 'kpi', type: 'kpi', title: 'Total Laporan', agg: 'count', filters: [], w: 6, h: 1, color };
+  const w2: Widget = numField
+    ? { id: 'trend', type: 'vbar', title: 'Sum ' + numField.label + ' per ' + trendLabel, dimension: trendDim, metric: numField.field_key, agg: 'sum', filters: [], w: 12, h: 2, color, topN: 20 }
+    : { id: 'trend', type: 'vbar', title: 'Jumlah laporan per ' + trendLabel, dimension: trendDim, agg: 'count', filters: [], w: 12, h: 2, color, topN: 20 };
+  return [w1, w2];
+}
+
+function hash(s: string): number {
+  let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+const STORAGE_KEY = 'edra:my-dashboard:v1';
+type StoredConfig = { visible: Record<string, boolean>; period: Period; layout: 1|2|3; widgetsByCode: Record<string, Widget[]> };
+
+function loadConfig(): StoredConfig {
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch { /* ignore */ }
+  return { visible: {}, period: 'bulan', layout: 2, widgetsByCode: {} };
+}
+function saveConfig(c: StoredConfig) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); } catch { /* ignore */ } }
 
 export default function SpvMyDashboard() {
-  const [period, setPeriod] = useState<Period>(() => (localStorage.getItem('my:period') as Period) || 'bulan');
-  const [tpls, setTpls] = useState<{ code: string; name: string; group_name: string | null }[]>([]);
-  const [byCode, setByCode] = useState<Record<string, Report[]>>({});
-  const [visible, setVisible] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem('my:visible') || '{}'); } catch { return {}; }
-  });
-  const [layout, setLayout] = useState<1|2|3>(() => (Number(localStorage.getItem('my:layout')) as 1|2|3) || 2);
+  const [cfg, setCfg] = useState<StoredConfig>(loadConfig);
+  const [tpls, setTpls] = useState<Template[]>([]);
+  const [fieldsByCode, setFieldsByCode] = useState<Record<string, TemplateField[]>>({});
+  const [reportsByCode, setReportsByCode] = useState<Record<string, Report[]>>({});
+  const [loading, setLoading] = useState(true);
   const [showPicker, setShowPicker] = useState(false);
+  const [editingTpl, setEditingTpl] = useState<string | null>(null);
+
+  const { period, layout, visible, widgetsByCode } = cfg;
   const [from, to] = useMemo(() => range(period), [period]);
 
-  function setP(p: Period) { localStorage.setItem('my:period', p); setPeriod(p); }
-  function setL(l: 1|2|3) { localStorage.setItem('my:layout', String(l)); setLayout(l); }
-  function toggle(code: string) { const next = { ...visible, [code]: visible[code] === false ? true : false }; setVisible(next); localStorage.setItem('my:visible', JSON.stringify(next)); }
+  function update(p: Partial<StoredConfig>) { const n = { ...cfg, ...p }; setCfg(n); saveConfig(n); }
+  function setPeriod(p: Period) { update({ period: p }); }
+  function setLayout(l: 1|2|3) { update({ layout: l }); }
+  function toggle(code: string) { update({ visible: { ...visible, [code]: visible[code] === false ? true : false } }); }
+  function updateWidgets(code: string, widgets: Widget[]) { update({ widgetsByCode: { ...widgetsByCode, [code]: widgets } }); }
+  function resetWidgets(code: string) { const next = { ...widgetsByCode }; delete next[code]; update({ widgetsByCode: next }); }
   const isVisible = (code: string) => visible[code] !== false;
 
   useEffect(() => {
-    supabase.from('report_templates').select('code,name,group_name').eq('is_active', true).order('group_name').then(({ data }) => setTpls((data as { code: string; name: string; group_name: string | null }[]) ?? []));
+    supabase.from('report_templates').select('code,name,group_name,tone,icon').eq('is_active', true).order('group_name').then(({ data }) => {
+      setTpls((data as Template[]) ?? []);
+    });
   }, []);
 
   useEffect(() => {
     if (!tpls.length) return;
-    Promise.all(tpls.map(async (t) => {
-      const { data } = await supabase.from('reports').select('template_code,tgl,status,payload_json').eq('template_code', t.code).gte('tgl', from).lte('tgl', to).limit(500);
-      return [t.code, (data as Report[]) ?? []] as const;
-    })).then((rows) => setByCode(Object.fromEntries(rows)));
+    const ids = tpls.map((t) => t.code);
+    // Fetch all fields + reports in parallel
+    Promise.all([
+      supabase.from('report_templates').select('id,code').in('code', ids),
+      supabase.from('reports').select('template_code,tgl,status,payload_json,created_at').in('template_code', ids).gte('tgl', from).lte('tgl', to).limit(5000),
+    ]).then(async ([tplIds, reps]) => {
+      const idMap = Object.fromEntries(((tplIds.data as { id: string; code: string }[]) ?? []).map((r) => [r.id, r.code]));
+      const tplUuids = Object.keys(idMap);
+      const { data: fieldsData } = tplUuids.length
+        ? await supabase.from('template_fields').select('template_id,field_key,label,field_type').in('template_id', tplUuids)
+        : { data: [] };
+      const fields = (fieldsData as TemplateField[]) ?? [];
+      const byTpl: Record<string, TemplateField[]> = {};
+      for (const f of fields) {
+        const code = idMap[f.template_id];
+        if (!code) continue;
+        (byTpl[code] = byTpl[code] || []).push(f);
+      }
+      setFieldsByCode(byTpl);
+      const repByCode: Record<string, Report[]> = {};
+      for (const r of (reps.data as Report[]) ?? []) {
+        (repByCode[r.template_code] = repByCode[r.template_code] || []).push(r);
+      }
+      setReportsByCode(repByCode);
+      setLoading(false);
+    });
   }, [tpls, from, to]);
 
   const shown = tpls.filter((t) => isVisible(t.code));
 
   return (
     <Shell>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
-        <div><h1 style={{ margin: 0, fontSize: 22 }}>Dashboard Saya</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Pilih kartu yang ditampilkan dan atur tata letak</div></div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', background: '#eef3f8', borderRadius: 10, padding: 4, gap: 2 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+        <div>
+          <h1>Dashboard Saya</h1>
+          <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Setiap card punya metric + chart yang bisa kamu atur sendiri.</div>
+        </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {(['minggu','bulan','tahun'] as Period[]).map((p) => (
-              <button key={p} type="button" onClick={() => setP(p)} style={{ minHeight: 32, padding: '0 14px', border: 0, borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, background: period === p ? '#fff' : 'transparent', color: period === p ? '#102b46' : '#45566b', textTransform: 'capitalize' }}>{p}</button>
+              <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{p}</button>
             ))}
           </div>
-          <div style={{ display: 'inline-flex', background: '#eef3f8', borderRadius: 10, padding: 4, gap: 2 }}>
+          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {([1,2,3] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setL(l)} title={l + ' kolom'} style={{ minHeight: 32, padding: '0 12px', border: 0, borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, background: layout === l ? '#fff' : 'transparent', color: layout === l ? '#102b46' : '#45566b' }}>{l}×</button>
+              <button key={l} type="button" onClick={() => setLayout(l)} title={l + ' kolom'} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: layout === l ? 'var(--gray-100)' : 'transparent', color: layout === l ? 'var(--gray-900)' : 'var(--gray-600)' }}>{l}×</button>
             ))}
           </div>
-          <button type="button" onClick={() => setShowPicker(!showPicker)} style={{ minHeight: 36, padding: '0 14px', background: showPicker ? '#102b46' : '#fff', color: showPicker ? '#fff' : '#172536', border: '1px solid #cfd9e4', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⚙ Atur Kartu</button>
+          <button type="button" onClick={() => setShowPicker(!showPicker)} className="btn">
+            <Icon.Settings size={13} /> {showPicker ? 'Tutup' : 'Atur Kartu'}
+          </button>
         </div>
       </div>
 
       {showPicker && (
-        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#5b6b80', marginBottom: 8 }}>Tampilkan kartu</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="card" style={{ padding: 14, marginBottom: 14 }}>
+          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>Tampilkan kartu</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {tpls.map((t) => (
-              <label key={t.code} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, background: isVisible(t.code) ? '#eaf3fb' : '#fff' }}>
+              <label key={t.code} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: isVisible(t.code) ? '1px solid var(--accent)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: isVisible(t.code) ? 'var(--accent-soft)' : '#fff', color: isVisible(t.code) ? 'var(--accent-text)' : 'var(--gray-700)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={isVisible(t.code)} onChange={() => toggle(t.code)} />{t.name}
               </label>
             ))}
@@ -98,40 +187,157 @@ export default function SpvMyDashboard() {
         </div>
       )}
 
-      {shown.length === 0 && (
-        <div style={{ background: '#fff', border: '1px dashed #cfd9e4', borderRadius: 12, padding: 40, textAlign: 'center', color: '#5b6b80' }}>
-          Semua kartu disembunyikan. Klik <b>⚙ Atur Kartu</b> untuk menampilkan kembali.
+      {loading && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + layout + ', 1fr)', gap: 12 }}>
+          {Array.from({ length: layout }, (_, i) => <SkeletonStat key={i} />)}
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + layout + ', 1fr)', gap: 14 }}>
-        {shown.map((t) => {
-          const rows = byCode[t.code] || [];
-          const total = rows.length;
-          const approved = rows.filter((r) => r.status === 'APPROVED').length;
-          const rejected = rows.filter((r) => r.status === 'REJECTED').length;
-          const waiting = rows.filter((r) => r.status === 'SUBMITTED').length;
-          const buckets = period === 'minggu' ? dayBuckets(rows) : period === 'bulan' ? weekBuckets(rows) : monthBuckets(rows);
-          const color = palette[t.code] || '#1769aa';
-          return (
-            <div key={t.code} style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 14, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', borderBottom: '1px solid #e3e9f0', display: 'flex', gap: 10, alignItems: 'center' }}>
-                <span style={{ width: 32, height: 32, background: color, color: '#fff', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{t.name[0]}</span>
-                <div style={{ flex: 1 }}><b>{t.name}</b><div style={{ fontSize: 11, color: '#5b6b80' }}>{t.group_name}</div></div>
-                <button type="button" onClick={() => toggle(t.code)} title="Sembunyikan" style={{ width: 24, height: 24, border: 0, background: 'transparent', color: '#a8292f', cursor: 'pointer', fontSize: 14 }}>×</button>
+      {!loading && shown.length === 0 && (
+        <div className="card">
+          <EmptyState icon={Icon.List} title="Semua kartu disembunyikan" description="Klik Atur Kartu untuk menampilkan kembali." />
+        </div>
+      )}
+
+      {!loading && shown.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + layout + ', 1fr)', gap: 12 }}>
+          {shown.map((t) => {
+            const reports = reportsByCode[t.code] || [];
+            const fields = fieldsByCode[t.code] || [];
+            const widgets = widgetsByCode[t.code] || suggestWidgets(t.code, fields, period);
+            const rows = reportsToRows(reports);
+            const IconC = getIconComp(t.icon || null);
+            const color = chartPalette[hash(t.code) % chartPalette.length];
+            return (
+              <div key={t.code} className="card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div style={{ padding: '10px 14px', borderBottom: 'var(--border)', display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 'var(--r-md)', background: color + '18', color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <IconC size={14} color="currentColor" />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{t.name}</div>
+                    <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4 }}>{t.group_name} · {reports.length} laporan</div>
+                  </div>
+                  <button type="button" onClick={() => setEditingTpl(editingTpl === t.code ? null : t.code)} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 11 }}>
+                    <Icon.Settings size={10} /> Atur
+                  </button>
+                  <button type="button" onClick={() => toggle(t.code)} className="edra-icon-btn" style={{ background: 'transparent', border: 0, color: 'var(--gray-400)', cursor: 'pointer', padding: 4 }} title="Sembunyikan">
+                    <Icon.X size={14} />
+                  </button>
+                </div>
+                {reports.length === 0 ? (
+                  <div style={{ padding: 20, textAlign: 'center', color: 'var(--gray-500)', fontSize: 12 }}>Belum ada data periode ini.</div>
+                ) : (
+                  <div style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 8 }}>
+                    {widgets.map((w) => (
+                      <div key={w.id} style={widgetSize(w)}>
+                        <SheetWidget widget={w} rows={rows} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {editingTpl === t.code && (
+                  <WidgetsEditor
+                    widgets={widgets}
+                    fields={fields}
+                    period={period}
+                    onChange={(ws) => updateWidgets(t.code, ws)}
+                    onReset={() => { resetWidgets(t.code); toast.success('Reset ke default'); }}
+                  />
+                )}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, padding: 16 }}>
-                <KPI label="Total" value={total} color={color} />
-                <KPI label="Menunggu" value={waiting} color="#a85c10" note={rejected + ' ditolak · ' + approved + ' disetujui'} />
-              </div>
-              <div style={{ padding: '0 16px 16px' }}>
-                <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 6 }}>Tren per {period === 'minggu' ? 'hari' : period === 'bulan' ? 'minggu' : 'bulan'}</div>
-                <Bars items={buckets} color={color} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </Shell>
+  );
+}
+
+// ============================================================
+// Inline widgets editor
+// ============================================================
+
+function WidgetsEditor({ widgets, fields, period, onChange, onReset }: {
+  widgets: Widget[]; fields: TemplateField[]; period: Period;
+  onChange: (ws: Widget[]) => void; onReset: () => void;
+}) {
+  const metaFields: TemplateField[] = [
+    { template_id: '', field_key: 'status', label: 'Status', field_type: 'text' },
+    { template_id: '', field_key: 'tgl', label: 'Tanggal', field_type: 'date' },
+    { template_id: '', field_key: '_hari', label: 'Hari (Sen-Min)', field_type: 'text' },
+    { template_id: '', field_key: '_week', label: 'Minggu (W1-W5)', field_type: 'text' },
+    { template_id: '', field_key: '_bulan', label: 'Bulan (YYYY-MM)', field_type: 'text' },
+  ];
+  const allFields = [...metaFields, ...fields];
+  const numFields = allFields.filter((f) => f.field_type === 'number');
+
+  function updateOne(id: string, patch: Partial<Widget>) {
+    onChange(widgets.map((w) => w.id === id ? { ...w, ...patch } : w));
+  }
+  function addWidget() {
+    const numField = numFields[0];
+    const trendDim = period === 'minggu' ? '_hari' : period === 'bulan' ? '_week' : '_bulan';
+    const w: Widget = {
+      id: 'w' + Date.now(),
+      type: 'bar',
+      title: 'Widget baru',
+      dimension: trendDim,
+      metric: numField?.field_key,
+      agg: 'count',
+      filters: [],
+      w: 6, h: 2,
+      color: chartPalette[widgets.length % chartPalette.length]
+    };
+    onChange([...widgets, w]);
+  }
+  function removeWidget(id: string) {
+    onChange(widgets.filter((w) => w.id !== id));
+  }
+
+  return (
+    <div style={{ borderTop: 'var(--border)', padding: 12, background: 'var(--gray-50)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-700)', textTransform: 'uppercase', letterSpacing: 0.4 }}>Editor Widget ({widgets.length})</div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button type="button" onClick={onReset} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 11 }}>Reset default</button>
+          <button type="button" onClick={addWidget} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 11 }}><Icon.Plus size={10} /> Widget</button>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {widgets.map((w) => (
+          <div key={w.id} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 8, background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 6 }}>
+            <input value={w.title} onChange={(e) => updateOne(w.id, { title: e.target.value })} className="input" style={{ height: 26, fontSize: 11, gridColumn: 'span 4' }} placeholder="Judul" />
+            <select value={w.type} onChange={(e) => updateOne(w.id, { type: e.target.value as ChartType })} className="input" style={{ height: 26, fontSize: 11 }}>
+              {CHART_TYPES.map((t) => <option key={t} value={t}>{chartTypeLabel(t)}</option>)}
+            </select>
+            <select value={w.agg} onChange={(e) => updateOne(w.id, { agg: e.target.value as Aggregation })} className="input" style={{ height: 26, fontSize: 11 }}>
+              {AGGS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+            {w.type !== 'kpi' ? (
+              <select value={w.dimension || ''} onChange={(e) => updateOne(w.id, { dimension: e.target.value || undefined })} className="input" style={{ height: 26, fontSize: 11 }}>
+                <option value="">(dimensi)</option>
+                {allFields.map((f) => <option key={f.field_key} value={f.field_key}>{f.label}</option>)}
+              </select>
+            ) : (
+              <span />
+            )}
+            <button type="button" onClick={() => removeWidget(w.id)} className="edra-icon-btn" style={{ width: 26, height: 26, background: 'transparent', border: 0, color: 'var(--danger)', cursor: 'pointer' }} title="Hapus"><Icon.Trash size={12} color="currentColor" /></button>
+            {w.agg !== 'count' && w.agg !== 'distinct' && (
+              <select value={w.metric || ''} onChange={(e) => updateOne(w.id, { metric: e.target.value || undefined })} className="input" style={{ height: 26, fontSize: 11, gridColumn: 'span 2' }}>
+                <option value="">(metric kolom number)</option>
+                {numFields.map((f) => <option key={f.field_key} value={f.field_key}>{f.label}</option>)}
+              </select>
+            )}
+            <select value={w.w} onChange={(e) => updateOne(w.id, { w: Number(e.target.value) })} className="input" style={{ height: 26, fontSize: 11 }}>
+              {[3, 4, 6, 8, 12].map((n) => <option key={n} value={n}>W {n}/12</option>)}
+            </select>
+            <select value={w.h} onChange={(e) => updateOne(w.id, { h: Number(e.target.value) })} className="input" style={{ height: 26, fontSize: 11 }}>
+              {[1, 2, 3].map((n) => <option key={n} value={n}>H {n}</option>)}
+            </select>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
