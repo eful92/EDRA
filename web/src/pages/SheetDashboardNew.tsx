@@ -194,9 +194,22 @@ export default function SheetDashboardNew() {
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-700)' }}>Nama tab (sheet)</span>
-                <input className="input" value={tab} onChange={(e) => setTab(e.target.value)} placeholder="Sheet1" />
-                <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Cek di bawah layar Google Sheets.</span>
+                <input className="input" value={tab} onChange={(e) => setTab(e.target.value)} placeholder="Sheet1  atau  Sheet1!A3:Q15" style={{ fontFamily: 'var(--font-mono)' }} />
+                <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Cek di bawah layar Google Sheets. Bisa juga <b>nama!range</b> seperti <code style={{ background: 'var(--gray-100)', padding: '1px 4px', borderRadius: 3, fontFamily: 'var(--font-mono)' }}>Sheet1!A3:Q15</code> untuk ambil area tertentu.</span>
               </label>
+
+              {/* Hint untuk multi-section sheet */}
+              <div style={{ padding: 10, background: 'var(--warm-soft)', border: '1px solid rgba(245,166,35,.25)', borderRadius: 'var(--r-md)', fontSize: 11, color: 'var(--gray-700)', display: 'flex', gap: 8 }}>
+                <Icon.Alert size={14} color="var(--warm-text)" />
+                <div style={{ flex: 1, lineHeight: 1.5 }}>
+                  <b style={{ color: 'var(--warm-text)' }}>Sheet-mu punya banyak section?</b> (mis. INDIVIDUAL IMPROVEMENT + SAFETY TAG di satu tab) → buat 1 dashboard per section, pakai <b>range</b> untuk pisah:
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, marginTop: 4, color: 'var(--gray-600)' }}>
+                    • Section 1: <b>Sheet1!A2:Q16</b><br />
+                    • Section 2: <b>Sheet1!A18:Q32</b><br />
+                    • Section 3: <b>Sheet1!A34:Q48</b>
+                  </div>
+                </div>
+              </div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
               <button type="button" onClick={() => nav('/spv/sheets')} className="btn">Batal</button>

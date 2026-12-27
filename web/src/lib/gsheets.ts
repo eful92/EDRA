@@ -40,9 +40,32 @@ type GvizCol = { id?: string; label?: string; type?: string };
 type GvizCell = { v?: string | number | boolean | null; f?: string } | null;
 type GvizTable = { cols?: GvizCol[]; rows?: { c: GvizCell[] }[] };
 
-/** Fetch full grid: kolom + semua baris data dari satu sheet tab. */
+/**
+ * Fetch full grid: kolom + semua baris data dari satu sheet tab.
+ *
+ * `tab` mendukung dua format:
+ *   - Nama tab saja: "Sheet1" → fetch seluruh tab
+ *   - Nama tab + range: "Sheet1!A3:Q15" → fetch area tertentu
+ *     (berguna untuk multi-section sheet dengan header di baris
+ *      bukan-1, atau untuk parse 1 section dari sheet yang berisi
+ *      banyak section terpisah)
+ *
+ * Row keys dipakai label kolom (dari header), bukan col.id (A/B/C).
+ * Ini bikin widget config bisa reference kolom pakai nama yang user
+ * kenal: "JANUARI", "Nama Karyawan", dll.
+ */
 export async function fetchSheetGrid(spreadsheetId: string, tab: string, maxRows = 5000): Promise<SheetGrid> {
-  const url = 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(tab);
+  // Split "Sheet1!A3:Q15" → sheet="Sheet1", range="A3:Q15"
+  const bangIdx = tab.indexOf('!');
+  const sheetName = bangIdx >= 0 ? tab.slice(0, bangIdx) : tab;
+  const range = bangIdx >= 0 ? tab.slice(bangIdx + 1).trim() : '';
+  let url = 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(sheetName);
+  if (range) {
+    // gviz query: SELECT * tidak perlu, tapi range harus via tq param
+    url += '&range=' + encodeURIComponent(range);
+    // Kalau range dimulai bukan dari A1, header kemungkinan di baris pertama range
+    url += '&headers=1';
+  }
   const res = await fetch(url);
   if (!res.ok) throw new Error('Spreadsheet tidak dapat diakses (' + res.status + '). Pastikan sheet di-share "Anyone with the link".');
   const text = await res.text();
@@ -60,10 +83,15 @@ export async function fetchSheetGrid(spreadsheetId: string, tab: string, maxRows
     const obj: Record<string, string | number | null> = {};
     cols.forEach((col, i) => {
       const cell = r.c[i];
-      if (!cell || cell.v === null || cell.v === undefined) { obj[col.id] = null; return; }
-      if (col.type === 'number') obj[col.id] = typeof cell.v === 'number' ? cell.v : Number(cell.v);
-      else if (col.type === 'date') obj[col.id] = typeof cell.v === 'string' ? cell.v : (cell.f || String(cell.v));
-      else obj[col.id] = String(cell.v);
+      // Row keys: pakai label kolom (header), DAN col.id (A/B/C) sebagai fallback
+      // Biar widget config lama (yang reference col.id) tetap jalan,
+      // widget baru bisa reference label ("JANUARI")
+      const val: string | number | null = !cell || cell.v === null || cell.v === undefined ? null
+        : col.type === 'number' ? (typeof cell.v === 'number' ? cell.v : Number(cell.v))
+        : col.type === 'date' ? (typeof cell.v === 'string' ? cell.v : (cell.f || String(cell.v)))
+        : String(cell.v);
+      obj[col.label] = val;
+      if (col.id !== col.label) obj[col.id] = val;  // dual-key untuk backward compat
     });
     return obj;
   });

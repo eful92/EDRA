@@ -1,6 +1,17 @@
+import { useEffect, useState } from 'react';
 import { computeWidget, formatNumber, chartPalette, type Widget, type Row } from '../lib/sheetDashboard';
 import { Bars, VBars, Donut, LineChart, PieChart } from './Chart';
 import { Icon } from './Icon';
+
+function useIsMobile(breakpoint = 640) {
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < breakpoint);
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < breakpoint);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [breakpoint]);
+  return isMobile;
+}
 
 /**
  * Render satu widget berdasarkan config + rows mentah dari spreadsheet.
@@ -85,6 +96,7 @@ export default function SheetWidget({ widget, rows }: { widget: Widget; rows: Ro
 function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof computeWidget>, { kind: 'matrix' }>; title?: string }) {
   const metaKeys = Object.keys(result.rows[0]?.meta || {}).filter((k) => k !== result.rowLabelKey && !result.valueKeys.includes(k) && k.toLowerCase() !== 'total');
   const target = result.target;
+  const isMobile = useIsMobile(640);
   function cellColor(v: number | null): { bg: string; fg: string } {
     if (v === null) return { bg: '#fff', fg: 'var(--gray-400)' };
     if (v === 0) return { bg: '#fdecec', fg: '#991b1b' };
@@ -117,6 +129,57 @@ function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof com
     a.click();
   }
 
+  // Mobile fallback: card list per karyawan (bulan dalam grid 4×3)
+  if (isMobile) {
+    return (
+      <div style={{ overflow: 'auto', fontSize: 11, position: 'relative' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <div style={{ fontSize: 10, color: 'var(--gray-500)' }}>{result.rows.length} karyawan · total <b style={{ color: 'var(--warm-text)' }}>{result.grandTotal}</b></div>
+          <button type="button" onClick={exportCsv} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }}>
+            <Icon.Download size={10} /> CSV
+          </button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {result.rows.map((r, i) => (
+            <div key={i} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 10, background: '#fff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>{r.label}</div>
+                  {metaKeys.length > 0 && (
+                    <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 1 }}>
+                      {metaKeys.map((k) => r.meta[k]).filter(Boolean).join(' · ')}
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--warm-text)', fontVariantNumeric: 'tabular-nums', paddingLeft: 10 }}>{r.total}</div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 3 }}>
+                {r.values.map((v, j) => {
+                  const c = cellColor(v);
+                  return (
+                    <div key={j} style={{ background: c.bg, color: c.fg, borderRadius: 3, padding: '4px 2px', textAlign: 'center', fontSize: 10, fontVariantNumeric: 'tabular-nums' }}>
+                      <div style={{ fontSize: 8, opacity: 0.7, textTransform: 'uppercase' }}>{result.valueKeys[j].slice(0, 3)}</div>
+                      <div style={{ fontWeight: 600, marginTop: 1 }}>{v === null ? '—' : v}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+        {target !== undefined && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, fontSize: 9, color: 'var(--gray-500)', flexWrap: 'wrap' }}>
+            <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#dcfce7', borderRadius: 2, marginRight: 3 }} />≥ {target}</span>
+            <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#fef3c7', borderRadius: 2, marginRight: 3 }} />½ target</span>
+            <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#fee2e2', borderRadius: 2, marginRight: 3 }} />&lt; ½</span>
+            <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#fdecec', borderRadius: 2, marginRight: 3 }} />0</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop: table full matrix dengan sticky column
   return (
     <div style={{ overflow: 'auto', fontSize: 11, position: 'relative' }}>
       <button
