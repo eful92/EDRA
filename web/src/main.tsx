@@ -39,6 +39,7 @@ const AdminSetup = lazy(() => import('./pages/AdminSetup'));
 const SheetDashboardList = lazy(() => import('./pages/SheetDashboardList'));
 const SheetDashboardNew = lazy(() => import('./pages/SheetDashboardNew'));
 const SheetDashboardView = lazy(() => import('./pages/SheetDashboardView'));
+const SheetDashboardEdit = lazy(() => import('./pages/SheetDashboardEdit'));
 
 function RouteFallback() {
   return (
@@ -107,6 +108,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/spv/sheets" element={<Guard roles={Spv}><SheetDashboardList /></Guard>} />
           <Route path="/spv/sheets/new" element={<Guard roles={Spv}><SheetDashboardNew /></Guard>} />
           <Route path="/spv/sheets/:id" element={<Guard roles={Spv}><SheetDashboardView /></Guard>} />
+          <Route path="/spv/sheets/:id/edit" element={<Guard roles={Spv}><SheetDashboardEdit /></Guard>} />
         </Routes>
       </HashRouter>
       <Toaster />
