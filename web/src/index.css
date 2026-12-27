@@ -13,6 +13,10 @@
   --gray-800: #1d242c;
   --gray-900: #0f141a;
 
+  /* Surface — card/input background that flips in dark */
+  --surface: #ffffff;
+  --surface-sunken: #fafbfc;
+
   /* Accent — brand green (singular, used sparingly) */
   --accent:         #0d8a60;
   --accent-hover:   #0a714f;
@@ -67,6 +71,59 @@
   --text-3xl:  28px;
   --lh-tight: 1.3;
   --lh-normal: 1.5;
+
+  color-scheme: light;
+}
+
+/* ===== DARK MODE ===== */
+html[data-theme="dark"] {
+  --gray-50:  #0f141a;
+  --gray-100: #141a22;
+  --gray-200: #1f2630;
+  --gray-300: #2b333e;
+  --gray-400: #5a6775;
+  --gray-500: #8a97a5;
+  --gray-600: #b0bdca;
+  --gray-700: #d0dae4;
+  --gray-800: #e8edf2;
+  --gray-900: #f3f6f9;
+
+  --surface: #1a212b;
+  --surface-sunken: #141a22;
+
+  --accent:         #26b482;
+  --accent-hover:   #35c592;
+  --accent-soft:    #0d2a22;
+  --accent-text:    #52d8a7;
+
+  --warm:           #f5a623;
+  --warm-hover:     #ffba3e;
+  --warm-soft:      #2a1e0a;
+  --warm-text:      #ffc266;
+  --warm-ink:       #fffaf0;
+
+  --danger:         #ff5a5a;
+  --danger-soft:    #2a1414;
+  --warning:        #ffb743;
+  --warning-soft:   #2a1f0a;
+  --success:        #26b482;
+  --success-soft:   #0d2a22;
+  --info:           #4ba8e8;
+  --info-soft:      #0d2130;
+
+  --border:         1px solid var(--gray-200);
+  --border-strong:  1px solid var(--gray-300);
+  --shadow-xs:      0 1px 2px rgba(0,0,0,.4);
+  --shadow-sm:      0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md:      0 4px 12px rgba(0,0,0,.5);
+  --shadow-dropdown:0 12px 32px rgba(0,0,0,.6);
+
+  color-scheme: dark;
+}
+
+/* Smooth theme switch — only inside app chrome, not inputs (bad on focus state) */
+.edra-root, .card, .btn, header, aside, nav {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
 }
 
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -106,7 +163,7 @@ a:hover { color: var(--accent-hover); }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 0 12px; height: 32px;
   border-radius: var(--r-md); border: 1px solid var(--gray-300);
-  background: #fff; color: var(--gray-800);
+  background: var(--surface, #fff); color: var(--gray-800);
   font-size: var(--text-sm); font-weight: 500; cursor: pointer;
   transition: background .12s, border-color .12s;
   text-decoration: none; white-space: nowrap;
@@ -123,7 +180,7 @@ a:hover { color: var(--accent-hover); }
 
 /* ================= CARDS ================= */
 .card {
-  background: #fff;
+  background: var(--surface, #fff);
   border: var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-xs);
@@ -149,12 +206,12 @@ a:hover { color: var(--accent-hover); }
   padding: 0 10px;
   border: 1px solid var(--gray-300);
   border-radius: var(--r-md);
-  background: #fff;
+  background: var(--surface, #fff);
   font-size: var(--text-base);
   color: var(--gray-900);
   transition: border-color .12s, box-shadow .12s;
 }
-.input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13,138,96,.12); }
+.input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input:disabled { background: var(--gray-50); color: var(--gray-500); }
 
 /* ================= SCROLLBAR ================= */

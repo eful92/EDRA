@@ -5,9 +5,14 @@ import './index.css';
 import { AuthProvider, useAuth } from './lib/auth';
 import { registerSW } from './lib/sw-register';
 import { startAutoDrain } from './lib/outbox';
+import { initTheme } from './lib/theme';
 import ErrorBoundary from './components/ErrorBoundary';
 import Toaster from './components/Toaster';
 import StatusBar from './components/StatusBar';
+import CommandPalette from './components/CommandPalette';
+import OnboardingTour from './components/OnboardingTour';
+
+initTheme();
 import Login from './pages/Login';  // eager — first entry point
 import PicHome from './pages/PicHome';  // eager — most common PIC landing
 
@@ -33,6 +38,8 @@ const AdminUsers = lazy(() => import('./pages/AdminUsers'));
 const AdminMaster = lazy(() => import('./pages/AdminMaster'));
 const AdminApps = lazy(() => import('./pages/AdminApps'));
 const AdminAudit = lazy(() => import('./pages/AdminAudit'));
+const AdminHealth = lazy(() => import('./pages/AdminHealth'));
+const AdminBackup = lazy(() => import('./pages/AdminBackup'));
 const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminImport = lazy(() => import('./pages/AdminImport'));
 const AdminSetup = lazy(() => import('./pages/AdminSetup'));
@@ -110,6 +117,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/master" element={<Guard roles={Admin}><AdminMaster /></Guard>} />
           <Route path="/admin/apps" element={<Guard roles={Admin}><AdminApps /></Guard>} />
           <Route path="/admin/audit" element={<Guard roles={Admin}><AdminAudit /></Guard>} />
+          <Route path="/admin/health" element={<Guard roles={Admin}><AdminHealth /></Guard>} />
+          <Route path="/admin/backup" element={<Guard roles={Admin}><AdminBackup /></Guard>} />
           <Route path="/admin/settings" element={<Guard roles={Admin}><AdminSettings /></Guard>} />
           <Route path="/admin/import" element={<Guard roles={Admin}><AdminImport /></Guard>} />
           <Route path="/admin/setup" element={<Guard roles={Admin}><AdminSetup /></Guard>} />
@@ -128,6 +137,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </Routes>
       </HashRouter>
       <Toaster />
+      <CommandPalette />
+      <OnboardingTour />
     </AuthProvider>
     </ErrorBoundary>
   </React.StrictMode>

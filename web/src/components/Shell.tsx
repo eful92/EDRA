@@ -7,6 +7,7 @@ import { prefetchRoute, routeKeyFromPath } from '../lib/prefetch';
 import { Icon } from './Icon';
 import { getIconComp } from './IconPicker';
 import { Logo } from './Logo';
+import { getTheme, setTheme, resolveTheme } from '../lib/theme';
 
 type Item = { to: string; label: string; iconKey?: string | null };
 type NavGroup = { group: string; items: Item[]; collapsible?: boolean; defaultOpen?: boolean };
@@ -61,6 +62,8 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/admin/master',        label: 'Master Data',          iconKey: 'box' },
     { to: '/admin/apps',          label: 'Aplikasi',             iconKey: 'external' },
     { to: '/admin/audit',         label: 'Audit Trail',          iconKey: 'lock' },
+    { to: '/admin/health',        label: 'System Health',        iconKey: 'shield' },
+    { to: '/admin/backup',        label: 'Backup & Restore',     iconKey: 'download' },
     { to: '/admin/settings',      label: 'Pengaturan',           iconKey: 'settings' },
     { to: '/admin/import',        label: 'Impor Data',           iconKey: 'upload' },
     { to: '/admin/integrations',  label: 'Integrasi API',        iconKey: 'zap' },
@@ -76,12 +79,24 @@ const crumbMap: Record<string, string> = {
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
   chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC', executive: 'Executive Center', briefing: 'Briefing', cross: 'Cross-Report', predictive: 'Predictive',
 history: 'Riwayat', form: 'Form', edit: 'Edit', new: 'Baru', login: 'Masuk', integrations: 'Integrasi API',
-  admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
+  admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor', health: 'Health', backup: 'Backup',
   pic: 'PIC'
 };
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const { user, profile, signOut } = useAuth();
+  const [theme, setThemeState] = useState(getTheme());
+  useEffect(() => {
+    const h = (e: Event) => setThemeState((e as CustomEvent).detail);
+    window.addEventListener('edra:theme', h);
+    return () => window.removeEventListener('edra:theme', h);
+  }, []);
+  function cycleTheme() {
+    const cur = getTheme();
+    const next = cur === 'light' ? 'dark' : cur === 'dark' ? 'auto' : 'light';
+    setTheme(next);
+  }
+  const resolvedTheme = resolveTheme(theme);
   const { pathname } = useLocation();
   const nv = useNavigate();
   const [unread, setUnread] = useState(0);
@@ -188,7 +203,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header className="edra-header" style={{ background: '#fff', borderBottom: 'var(--border)', padding: '10px 20px', display: 'flex', gap: 12, alignItems: 'center', position: 'sticky', top: 0, zIndex: 50, minHeight: 52 }}>
+        <header className="edra-header" style={{ background: 'var(--surface)', borderBottom: 'var(--border)', padding: '10px 20px', display: 'flex', gap: 12, alignItems: 'center', position: 'sticky', top: 0, zIndex: 50, minHeight: 52 }}>
           <button type="button" onClick={() => setOpen(true)} className="edra-hamburger edra-icon-btn" style={{ display: 'none', width: 32, height: 32, background: 'transparent', border: 0, borderRadius: 'var(--r-md)', cursor: 'pointer', color: 'var(--gray-700)' }}>
             <Icon.List size={18} />
           </button>
@@ -204,6 +219,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <span style={{ width: 6, height: 6, borderRadius: 999, background: online ? 'var(--success)' : 'var(--danger)' }} />
             {online ? 'Online' : 'Offline'}
           </span>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('edra:cmdk'))} title="Command Palette (Ctrl+K)" className="edra-icon-btn edra-hide-mobile" style={{ height: 28, padding: '0 10px', background: 'var(--gray-100)', border: 'var(--border)', borderRadius: 'var(--r-md)', cursor: 'pointer', color: 'var(--gray-600)', display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+            <Icon.Search size={12} /> Cari… <kbd style={{ fontSize: 9, padding: '1px 5px', background: 'var(--surface)', border: 'var(--border)', borderRadius: 3, fontFamily: 'var(--font-mono)', color: 'var(--gray-500)' }}>⌘K</kbd>
+          </button>
+          <button type="button" onClick={cycleTheme} title={'Tema: ' + theme + ' (klik untuk ganti)'} className="edra-icon-btn" style={{ width: 32, height: 32, background: 'transparent', border: 0, borderRadius: 'var(--r-md)', cursor: 'pointer', color: 'var(--gray-600)' }}>
+            {theme === 'auto' ? <Icon.Monitor size={15} /> : resolvedTheme === 'dark' ? <Icon.Moon size={15} /> : <Icon.Sun size={15} />}
+          </button>
           <Link to="/spv/notifications" title="Notifikasi" className="edra-icon-btn" style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-700)', position: 'relative' }}>
             <Icon.Bell size={16} />
             {unread > 0 && <span style={{ position: 'absolute', top: 4, right: 4, background: 'var(--danger)', color: '#fff', fontSize: 9, fontWeight: 600, minWidth: 14, height: 14, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{unread > 99 ? '99+' : unread}</span>}
