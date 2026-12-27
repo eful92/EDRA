@@ -1,46 +1,46 @@
-export function KPI({ label, value, color = '#0d9488', note, icon, trend }: { label: string; value: number | string; color?: string; note?: string; icon?: string; trend?: number }) {
+export function KPI({ label, value, color = '#0d8a60', note, icon, trend }: { label: string; value: number | string; color?: string; note?: string; icon?: string; trend?: number }) {
   return (
-    <div style={{ background: '#fff', border: '1px solid #e5eaf0', borderRadius: 14, padding: 18 }}>
+    <div style={{ background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-lg)', padding: 16 }}>
       {icon !== undefined && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-          <div style={{ width: 42, height: 42, borderRadius: 12, background: color + '18', color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700 }}>{icon || '●'}</div>
-          {trend !== undefined && <span style={{ fontSize: 11, fontWeight: 700, color: trend >= 0 ? '#0d8a60' : '#ef4444' }}>{trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}%</span>}
+          <div style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', background: color + '18', color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{icon || '●'}</div>
+          {trend !== undefined && <span style={{ fontSize: 11, fontWeight: 600, color: trend >= 0 ? 'var(--success)' : 'var(--danger)' }}>{trend >= 0 ? '↑' : '↓'} {Math.abs(trend)}%</span>}
         </div>
       )}
-      <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</div>
-      <div style={{ fontSize: 28, fontWeight: 800, marginTop: 4, color: '#1a2847' }}>{value}</div>
-      {note && <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>{note}</div>}
+      <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</div>
+      <div style={{ fontSize: 24, fontWeight: 600, marginTop: 4, letterSpacing: '-0.02em' }}>{value}</div>
+      {note && <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 4 }}>{note}</div>}
     </div>
   );
 }
 
-export function Bars({ items, color = '#0d9488' }: { items: { label: string; value: number }[]; color?: string }) {
+export function Bars({ items, color = '#0d8a60' }: { items: { label: string; value: number }[]; color?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {items.map((it) => (
-        <div key={it.label} style={{ display: 'grid', gridTemplateColumns: '60px 1fr 50px', gap: 8, alignItems: 'center', fontSize: 12 }}>
-          <span style={{ color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
-          <div style={{ height: 10, background: '#f1f5f9', borderRadius: 5, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: (it.value / max * 100) + '%', background: color, borderRadius: 5, transition: 'width .3s' }} />
+        <div key={it.label} style={{ display: 'grid', gridTemplateColumns: '70px 1fr 40px', gap: 8, alignItems: 'center', fontSize: 12 }}>
+          <span style={{ color: 'var(--gray-600)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+          <div style={{ height: 6, background: 'var(--gray-100)', borderRadius: 999, overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: (it.value / max * 100) + '%', background: color, borderRadius: 999, transition: 'width .3s' }} />
           </div>
-          <span style={{ fontWeight: 700, textAlign: 'right', color: '#1a2847' }}>{it.value}</span>
+          <span style={{ fontWeight: 600, textAlign: 'right' }}>{it.value}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export function VBars({ items, color = '#0d9488', height = 140 }: { items: { label: string; value: number }[]; color?: string; height?: number }) {
+export function VBars({ items, color = '#0d8a60', height = 140 }: { items: { label: string; value: number }[]; color?: string; height?: number }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height, padding: '10px 0' }}>
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height, padding: '14px 0 0' }}>
       {items.map((it) => (
         <div key={it.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end' }}>
-          <div style={{ width: '100%', background: color, borderRadius: '4px 4px 0 0', height: Math.max(2, (it.value / max) * (height - 30)) + 'px', position: 'relative' }}>
-            {it.value > 0 && <span style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', fontSize: 10, fontWeight: 700, color: '#1a2847' }}>{it.value}</span>}
+          <div style={{ width: '100%', background: color, borderRadius: '3px 3px 0 0', height: Math.max(2, (it.value / max) * (height - 30)) + 'px', position: 'relative', opacity: it.value > 0 ? 1 : 0.15 }}>
+            {it.value > 0 && <span style={{ position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)', fontSize: 9, fontWeight: 600, color: 'var(--gray-700)' }}>{it.value}</span>}
           </div>
-          <span style={{ fontSize: 10, color: '#64748b' }}>{it.label}</span>
+          <span style={{ fontSize: 10, color: 'var(--gray-500)' }}>{it.label}</span>
         </div>
       ))}
     </div>
@@ -49,32 +49,76 @@ export function VBars({ items, color = '#0d9488', height = 140 }: { items: { lab
 
 export function Donut({ items, size = 160 }: { items: { label: string; value: number; color: string }[]; size?: number }) {
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
-  const r = size / 2 - 14; const cx = size / 2; const cy = size / 2;
+  const r = size / 2 - 12; const cx = size / 2; const cy = size / 2;
   const c = 2 * Math.PI * r;
   let acc = 0;
   return (
-    <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
-      <svg width={size} height={size}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f1f5f9" strokeWidth="18" />
+    <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+      <svg width={size} height={size} style={{ flexShrink: 0 }}>
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--gray-100)" strokeWidth="14" />
         {items.map((it, i) => {
           const dash = (it.value / total) * c;
-          const el = <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={it.color} strokeWidth="18" strokeDasharray={dash + ' ' + c} strokeDashoffset={-acc} transform={'rotate(-90 ' + cx + ' ' + cy + ')'} />;
+          const el = <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={it.color} strokeWidth="14" strokeDasharray={dash + ' ' + c} strokeDashoffset={-acc} transform={'rotate(-90 ' + cx + ' ' + cy + ')'} strokeLinecap="butt" />;
           acc += dash;
           return el;
         })}
-        <text x={cx} y={cy - 2} textAnchor="middle" fontSize="22" fontWeight="800" fill="#1a2847">{total}</text>
-        <text x={cx} y={cy + 16} textAnchor="middle" fontSize="10" fill="#64748b">Total</text>
+        <text x={cx} y={cy - 2} textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--gray-900)" style={{ letterSpacing: '-0.02em' }}>{total}</text>
+        <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fill="var(--gray-500)">Total</text>
       </svg>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ flex: 1, minWidth: 140, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((it) => (
           <div key={it.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-            <span style={{ width: 10, height: 10, borderRadius: 3, background: it.color }} />
-            <span style={{ flex: 1, color: '#1a2847' }}>{it.label}</span>
-            <span style={{ fontWeight: 700, color: '#1a2847' }}>{it.value}</span>
-            <span style={{ color: '#64748b', fontSize: 11, minWidth: 40, textAlign: 'right' }}>({total ? Math.round(it.value / total * 100) : 0}%)</span>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: it.color, flexShrink: 0 }} />
+            <span style={{ flex: 1, color: 'var(--gray-700)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+            <span style={{ fontWeight: 600 }}>{it.value}</span>
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Sparkline — mini inline line chart tanpa axis.
+ * Dipakai di stat tiles untuk trend terbaru.
+ */
+export function Sparkline({ values, color = '#0d8a60', width = 80, height = 24, fill = true }: { values: number[]; color?: string; width?: number; height?: number; fill?: boolean }) {
+  if (!values || values.length === 0) return <svg width={width} height={height} />;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = Math.max(1, max - min);
+  const step = width / Math.max(1, values.length - 1);
+  const points = values.map((v, i) => [i * step, height - ((v - min) / range) * (height - 4) - 2]);
+  const linePath = 'M ' + points.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L ');
+  const fillPath = fill ? linePath + ' L ' + width + ',' + height + ' L 0,' + height + ' Z' : '';
+  const id = 'spark-' + color.replace(/[^a-z0-9]/gi, '');
+  return (
+    <svg width={width} height={height} style={{ display: 'block', overflow: 'visible' }}>
+      {fill && (
+        <>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+              <stop offset="100%" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={fillPath} fill={'url(#' + id + ')'} />
+        </>
+      )}
+      <path d={linePath} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={points[points.length - 1][0]} cy={points[points.length - 1][1]} r="2" fill={color} />
+    </svg>
+  );
+}
+
+/**
+ * Progress bar horizontal — untuk approval rate, completion, dll.
+ */
+export function ProgressBar({ value, max = 100, color = '#0d8a60', height = 6 }: { value: number; max?: number; color?: string; height?: number }) {
+  const pct = Math.min(100, Math.max(0, (value / max) * 100));
+  return (
+    <div style={{ height, background: 'var(--gray-100)', borderRadius: 999, overflow: 'hidden' }}>
+      <div style={{ height: '100%', width: pct + '%', background: color, borderRadius: 999, transition: 'width .4s cubic-bezier(.4,0,.2,1)' }} />
     </div>
   );
 }
