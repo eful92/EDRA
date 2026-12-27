@@ -33,6 +33,7 @@ const AdminApps = lazy(() => import('./pages/AdminApps'));
 const AdminAudit = lazy(() => import('./pages/AdminAudit'));
 const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminImport = lazy(() => import('./pages/AdminImport'));
+const AdminSetup = lazy(() => import('./pages/AdminSetup'));
 
 function RouteFallback() {
   return (
@@ -96,6 +97,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/audit" element={<Guard roles={Admin}><AdminAudit /></Guard>} />
           <Route path="/admin/settings" element={<Guard roles={Admin}><AdminSettings /></Guard>} />
           <Route path="/admin/import" element={<Guard roles={Admin}><AdminImport /></Guard>} />
+          <Route path="/admin/setup" element={<Guard roles={Admin}><AdminSetup /></Guard>} />
         </Routes>
       </HashRouter>
       <Toaster />

@@ -29,6 +29,7 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/spv/notifications', label: 'Notifikasi' },
   ]},
   { group: 'ADMIN', items: [
+    { to: '/admin/setup', label: 'Konfigurasi Otomatis' },
     { to: '/admin/menu', label: 'Menu & Gudang' },
     { to: '/admin/builder', label: 'Template & Form' },
     { to: '/admin/users', label: 'User & Akses' },
@@ -47,7 +48,7 @@ const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
   chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer',
-  admin: 'Admin', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
+  admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
   pic: 'PIC'
 };
 

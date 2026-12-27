@@ -6,6 +6,8 @@ import MobileTabBar from '../components/MobileTabBar';
 import { Icon } from '../components/Icon';
 import { getIconComp } from '../components/IconPicker';
 import { useDebounced } from '../lib/useDebounced';
+import EmptyState from '../components/EmptyState';
+import { SkeletonList } from '../components/Skeleton';
 
 type Report = { id: string; no: string; template_code: string; tgl: string; status: string; reject_reason: string | null; payload_json: Record<string, unknown>; created_at: string };
 const label: Record<string, string> = { DRAFT: 'Draft', SUBMITTED: 'Menunggu', REVIEWED: 'Direview', APPROVED: 'Disetujui', REJECTED: 'Ditolak' };
@@ -33,6 +35,7 @@ export default function PicHistory() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [rows, setRows] = useState<Report[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<'all'|'DRAFT'|'SUBMITTED'|'APPROVED'|'REJECTED'>('all');
   const [tplFilter, setTplFilter] = useState('');
   const [q, setQ] = useState('');
@@ -51,7 +54,10 @@ export default function PicHistory() {
 
   async function load() {
     if (!user) return;
-    supabase.from('reports').select('id,no,template_code,tgl,status,reject_reason,payload_json,created_at').eq('created_by', user.id).order('created_at', { ascending: false }).limit(200).then(({ data }) => setRows((data as Report[]) ?? []));
+    setLoaded(false);
+    const { data } = await supabase.from('reports').select('id,no,template_code,tgl,status,reject_reason,payload_json,created_at').eq('created_by', user.id).order('created_at', { ascending: false }).limit(200);
+    setRows((data as Report[]) ?? []);
+    setLoaded(true);
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [user]);
 
@@ -176,13 +182,17 @@ export default function PicHistory() {
 
       {/* List */}
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {filtered.length === 0 && (
-          <div className="card" style={{ textAlign: 'center', padding: 36, color: 'var(--gray-500)' }}>
-            <div style={{ width: 40, height: 40, borderRadius: 'var(--r-lg)', background: 'var(--gray-100)', color: 'var(--gray-400)', margin: '0 auto 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon.List size={20} />
-            </div>
-            <div style={{ fontWeight: 500, color: 'var(--gray-800)', fontSize: 13 }}>Tidak ada laporan</div>
-            <div style={{ fontSize: 12, marginTop: 4 }}>Coba ubah filter atau isi laporan baru</div>
+        {!loaded && <SkeletonList count={5} />}
+        {loaded && filtered.length === 0 && (
+          <div className="card">
+            <EmptyState
+              icon={Icon.List}
+              title={q || filter !== 'all' || tplFilter ? 'Tidak ada hasil' : 'Belum ada laporan'}
+              description={q || filter !== 'all' || tplFilter ? 'Coba ubah atau hapus filter.' : 'Buka Beranda untuk isi form baru.'}
+              action={q || filter !== 'all' || tplFilter ? (
+                <button type="button" onClick={() => { setQ(''); setFilter('all'); setTplFilter(''); }} className="btn">Reset filter</button>
+              ) : undefined}
+            />
           </div>
         )}
         {Object.entries(grouped).map(([g, items]) => (
