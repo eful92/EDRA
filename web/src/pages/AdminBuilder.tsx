@@ -6,7 +6,7 @@ import FieldInput, { type Field as PicField } from '../components/FieldInput';
 
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null };
 type OJ = { source?: string; options?: string[] } | null;
-type VJ = { min?: number; max?: number; custom?: string } | null;
+type VJ = { min?: number; max?: number; custom?: string; formula?: string } | null;
 type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ };
 type G = { id: string; code: string; name: string };
 
@@ -575,16 +575,30 @@ export default function AdminBuilder() {
 
                     {/* Number validation */}
                     {f.field_type === 'number' && (
-                      <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                          MIN
-                          <input type="number" value={String(f.validation_json?.min ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), min: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
-                        </label>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
-                          MAX
-                          <input type="number" value={String(f.validation_json?.max ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), max: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
-                        </label>
-                      </div>
+                      <>
+                        <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            MIN
+                            <input type="number" value={String(f.validation_json?.min ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), min: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
+                          </label>
+                          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            MAX
+                            <input type="number" value={String(f.validation_json?.max ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), max: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
+                          </label>
+                        </div>
+                        <div style={{ marginTop: 10, padding: 12, background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 6 }}>
+                            <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span> FORMULA (opsional — field jadi read-only computed)
+                          </div>
+                          <input value={String((f.validation_json as { formula?: string } | null)?.formula || '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), formula: e.target.value || undefined } })} placeholder="contoh: qty * harga, afkir / qty * 100, (selesai - mulai) / 60" style={{ width: '100%', minHeight: 36, border: '1px solid #fcd34d', borderRadius: 6, padding: '0 10px', fontSize: 12, fontFamily: 'ui-monospace,monospace', background: '#fff', boxSizing: 'border-box' }} />
+                          <div style={{ fontSize: 10, color: '#92400e', marginTop: 6, lineHeight: 1.5 }}>
+                            <b>Operator:</b> + - * / % ( )<br />
+                            <b>Fungsi:</b> min, max, round, abs, avg, sum, if(cond, a, b)<br />
+                            <b>Perbandingan di if:</b> &gt; &lt; == != &gt;= &lt;=<br />
+                            <b>Referensi field:</b> pakai <code>field_key</code> langsung (contoh: <code>qty * 2</code>)
+                          </div>
+                        </div>
+                      </>
                     )}
 
                     {/* Type-specific preview helper */}
@@ -707,7 +721,7 @@ export default function AdminBuilder() {
                                   {f.label || <span style={{ color: '#9fb8b0', fontStyle: 'italic' }}>(tanpa label)</span>}
                                   {f.is_required && <span style={{ color: '#d93025' }}> *</span>}
                                 </span>
-                                <FieldInput field={f as PicField} value={previewValues[f.field_key]} onChange={(v) => previewSet(f.field_key, v)} />
+                                <FieldInput field={f as PicField} value={previewValues[f.field_key]} onChange={(v) => previewSet(f.field_key, v)} allValues={previewValues} />
                                 {previewErrs[f.field_key] && <span style={{ color: '#a8292f', fontSize: 11, padding: '4px 8px', background: '#fdd4d6', borderRadius: 6 }}>⚠ {previewErrs[f.field_key]}</span>}
                               </label>
                             ))}

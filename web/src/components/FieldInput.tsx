@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { fetchSheetsOptions } from '../lib/gsheets';
+import { evalFormula } from '../lib/formula';
 import PhotoInput from './PhotoInput';
 import SignaturePad from './SignaturePad';
 
@@ -35,12 +36,33 @@ async function resolveOptions(f: Field): Promise<Option[]> {
   return [];
 }
 
-export default function FieldInput({ field, value, onChange, reportId }: { field: Field; value: unknown; onChange: (v: unknown) => void; reportId?: string }) {
+export default function FieldInput({ field, value, onChange, reportId, allValues }: { field: Field; value: unknown; onChange: (v: unknown) => void; reportId?: string; allValues?: Record<string, unknown> }) {
   const [opts, setOpts] = useState<Option[]>([]);
   useEffect(() => { if (['select','radio','checkbox'].includes(field.field_type)) resolveOptions(field).then(setOpts); }, [field.field_key, field.field_type]);
 
   const base: React.CSSProperties = { minHeight: 44, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', width: '100%', boxSizing: 'border-box', fontSize: 14 };
   const t = field.field_type;
+
+  // Formula support: computed read-only field (zero-touch backend — nilai di-push ke parent via onChange)
+  const formula = (field.validation_json as { formula?: string } | null)?.formula;
+  useEffect(() => {
+    if (!formula || !allValues) return;
+    const computed = evalFormula(formula, allValues);
+    const cur = Number(value);
+    const same = (computed == null && (value == null || value === '')) || computed === cur;
+    if (!same) onChange(computed ?? '');
+  }, [formula, allValues, value, onChange]);
+
+  if (formula) {
+    const computed = allValues ? evalFormula(formula, allValues) : null;
+    return (
+      <div style={{ ...base, display: 'flex', alignItems: 'center', gap: 10, background: '#f9fafb', color: '#374151', fontWeight: 600 }}>
+        <span style={{ fontSize: 11, color: '#6b7a74', fontWeight: 700, background: '#e5e7eb', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span>
+        <span style={{ flex: 1, fontSize: 15, color: computed == null ? '#9ca3af' : '#0f1e18' }}>{computed == null ? '—' : computed.toLocaleString('id-ID')}</span>
+        <span style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'ui-monospace,monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={formula}>{formula}</span>
+      </div>
+    );
+  }
 
   if (t === 'textarea') return <textarea rows={3} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} style={{ ...base, minHeight: 90, padding: 10 }} />;
   if (t === 'number') return <input type="number" min={0} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} style={base} />;

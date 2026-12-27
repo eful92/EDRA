@@ -108,7 +108,7 @@ export default function PicForm() {
             {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
               <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: '#0f1e18' }}>
                 <span>{f.label}{f.is_required && <span style={{ color: '#c43d42' }}> *</span>}</span>
-                <FieldInput field={f} value={values[f.field_key]} onChange={(v) => set(f.field_key, v)} />
+                <FieldInput field={f} value={values[f.field_key]} onChange={(v) => set(f.field_key, v)} allValues={values} />
                 {errs[f.field_key] && <span style={{ color: '#a8292f', fontSize: 12, padding: 6, background: '#fdd4d6', borderRadius: 6 }}>⚠ {errs[f.field_key]}</span>}
               </label>
             ))}
