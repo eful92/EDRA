@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { extractSheetsIdFromUrl, fetchSheetsOptions } from '../lib/gsheets';
+import { callGas } from '../lib/gas';
 import { type Rule, runRules } from '../lib/rules';
 import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
@@ -121,19 +122,43 @@ export default function AdminBuilder() {
 
   async function activate() {
     if (!sel) return;
+    if (fields.length === 0) { setMsg('❌ Belum ada field. Tambah minimal 1 field dulu sebelum publish.'); return; }
     const { data, error } = await supabase.rpc('activate_template', { p_template_code: sel.code, p_snapshot: { fields } });
     if (error) { setMsg('❌ ' + error.message); return; }
     const v = (data as { current_version: number } | null)?.current_version ?? '?';
-    setMsg('✓ PUBLISHED sebagai v' + v + '. Form live di PIC Beranda → kategori "' + (sel.group_name || 'Lainnya') + '". PIC yang buka ulang sekarang akan dapat versi baru.');
+    // Auto-create spreadsheet via GAS kalau belum ada — satu backend terintegrasi, zero config
+    const { data: freshTpl } = await supabase.from('report_templates').select('spreadsheet_id,spreadsheet_url').eq('id', sel.id).single();
+    let sheetMsg = '';
+    if (!freshTpl?.spreadsheet_id) {
+      try {
+        const sess = await supabase.auth.getSession();
+        await callGas<{ spreadsheet_url?: string }>('templates.activate', {
+          templateCode: sel.code,
+          fieldKeys: fields.map((f) => f.field_key),
+          snapshot: { fields }
+        }, sess.data.session?.access_token);
+        sheetMsg = ' + spreadsheet otomatis dibuat (link di baris Spreadsheet template)';
+      } catch (e) {
+        sheetMsg = ' ⚠ Spreadsheet otomatis gagal dibuat: ' + (e as Error).message + ' — cek GAS deployment';
+      }
+    } else {
+      sheetMsg = ' (spreadsheet lama tetap dipakai)';
+    }
+    setMsg('✓ PUBLISHED v' + v + sheetMsg + '. Form live di PIC Beranda → "' + (sel.group_name || 'Lainnya') + '".');
     load();
   }
 
   async function createTpl() {
     setNewErr('');
-    if (!draft.code.trim() || !/^[a-z0-9_]+$/.test(draft.code)) { setNewErr('Kode wajib huruf kecil/angka/underscore (mis. inspeksi)'); return; }
-    if (!draft.name.trim()) { setNewErr('Nama wajib'); return; }
-    if (tpls.some((t) => t.code === draft.code)) { setNewErr('Kode sudah dipakai'); return; }
-    const { data, error } = await supabase.from('report_templates').insert({ code: draft.code, name: draft.name, group_name: draft.group_name, tone: draft.tone, is_active: true, current_version: 1 }).select().single();
+    const code = draft.code.trim();
+    const name = draft.name.trim();
+    if (!code || !/^[a-z0-9_]+$/.test(code)) { setNewErr('Kode wajib huruf kecil/angka/underscore (mis. inspeksi)'); return; }
+    if (code.length < 3) { setNewErr('Kode minimal 3 karakter (mis. "muat", "penyok")'); return; }
+    if (!name) { setNewErr('Nama wajib'); return; }
+    if (name.length < 3) { setNewErr('Nama minimal 3 karakter — jangan singkatan tak jelas (contoh baik: "Audit Harian", "Serah Terima")'); return; }
+    if (tpls.some((t) => t.code === code)) { setNewErr('Kode sudah dipakai'); return; }
+    if (tpls.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) { setNewErr('Nama sudah dipakai template lain'); return; }
+    const { data, error } = await supabase.from('report_templates').insert({ code, name, group_name: draft.group_name, tone: draft.tone, is_active: true, current_version: 1 }).select().single();
     if (error) { setNewErr(error.message); return; }
     const newTpl = data as T;
     setShowNew(false); setDraft({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });

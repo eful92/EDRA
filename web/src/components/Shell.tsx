@@ -69,11 +69,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       const role = profile?.role;
       let codes: string[] | null = null;
       if (role === 'PIC') {
-        const { data: fa } = await supabase.from('form_access').select('template_id').eq('user_id', user.id).eq('can_view', true);
+        // form_access memakai template_code (text), bukan template_id — sesuai schema aktual
+        const { data: fa } = await supabase.from('form_access').select('template_code').eq('user_id', user.id).eq('can_view', true);
         if (!fa || fa.length === 0) { setDynGroups([]); return; }
-        const ids = (fa as { template_id: string }[]).map((x) => x.template_id);
-        const { data: tpl } = await supabase.from('report_templates').select('code').in('id', ids);
-        codes = (tpl as { code: string }[] | null)?.map((t) => t.code) ?? [];
+        codes = (fa as { template_code: string }[]).map((x) => x.template_code);
         if (codes.length === 0) { setDynGroups([]); return; }
       }
       let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
