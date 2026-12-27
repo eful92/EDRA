@@ -4,14 +4,19 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MobileTabBar from '../components/MobileTabBar';
 import { Icon } from '../components/Icon';
+import { getIconComp } from '../components/IconPicker';
 
-type Template = { code: string; name: string; group_name: string | null; tone: string | null };
+type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
 type ExternalApp = { id: string; name: string; url: string; category: string; color: string | null; description: string | null };
 type RecentReport = { no: string; tgl: string; status: string; template_code: string };
 
-const iconByCode: Record<string, (p: { size?: number; color?: string }) => React.ReactNode> = {
-  muat: Icon.Truck, penyok: Icon.Alert, cuci: Icon.Droplet, meter: Icon.Gauge, lembur: Icon.Timer
+// Fallback mapping untuk template lama yang belum di-set iconnya
+const fallbackIconByCode: Record<string, string> = {
+  muat: 'truck', penyok: 'alert', cuci: 'droplet', meter: 'gauge', lembur: 'timer'
 };
+function iconFor(t: { code: string; icon?: string | null }): string {
+  return t.icon || fallbackIconByCode[t.code] || 'list';
+}
 
 export default function PicHome() {
   const { user, profile, signOut } = useAuth();
@@ -22,7 +27,7 @@ export default function PicHome() {
   const [kpi, setKpi] = useState({ today: 0, waiting: 0, approved: 0 });
 
   useEffect(() => {
-    supabase.from('report_templates').select('code,name,group_name,tone').eq('is_active', true).order('group_name').then(({ data }) => {
+    supabase.from('report_templates').select('code,name,group_name,tone,icon').eq('is_active', true).order('group_name').then(({ data }) => {
       const list = (data as Template[]) ?? [];
       setTemplates(list);
       setTplNames(Object.fromEntries(list.map((t) => [t.code, t.name])));
@@ -80,6 +85,28 @@ export default function PicHome() {
         </div>
       </div>
 
+      {/* Quick Launch — grid icon besar seperti app launcher home screen */}
+      {templates.length > 0 && (
+        <div style={{ padding: '0 16px', marginBottom: 20 }}>
+          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, padding: '0 4px 8px' }}>Buka Cepat</div>
+          <div className="card" style={{ padding: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+              {templates.slice(0, 8).map((t) => {
+                const IconC = getIconComp(iconFor(t));
+                return (
+                  <Link key={t.code} to={t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code} style={{ textDecoration: 'none', color: 'var(--gray-800)', padding: '10px 6px', borderRadius: 'var(--r-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
+                    <span style={{ width: 44, height: 44, borderRadius: 'var(--r-lg)', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <IconC size={20} color="currentColor" />
+                    </span>
+                    <span style={{ fontSize: 11, lineHeight: 1.2, fontWeight: 500, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{t.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Forms per group */}
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 20 }}>
         {groups.map((g) => (
@@ -90,10 +117,10 @@ export default function PicHome() {
             </div>
             <div className="card" style={{ overflow: 'hidden' }}>
               {templates.filter((t) => (t.group_name ?? 'Lainnya') === g).map((t, idx) => {
-                const IconC = iconByCode[t.code] || Icon.List;
+                const IconC = getIconComp(iconFor(t));
                 return (
                   <Link key={t.code} to={t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', textDecoration: 'none', color: 'var(--gray-900)', borderTop: idx ? 'var(--border)' : 0 }}>
-                    <div style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', background: 'var(--gray-100)', color: 'var(--gray-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <IconC size={16} color="currentColor" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 500 }}>{t.name}</div>

@@ -3,8 +3,9 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
+import { getIconComp } from './IconPicker';
 
-type Item = { to: string; label: string };
+type Item = { to: string; label: string; iconKey?: string | null };
 type NavGroup = { group: string; items: Item[] };
 
 const staticNav: NavGroup[] = [
@@ -74,16 +75,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         codes = (fa as { template_code: string }[]).map((x) => x.template_code);
         if (codes.length === 0) { setDynGroups([]); return; }
       }
-      let q = supabase.from('report_templates').select('code,name,group_name').eq('is_active', true);
+      let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
       if (codes) q = q.in('code', codes);
       const { data } = await q.order('group_name', { nullsFirst: false }).order('name');
-      const rows = (data as { code: string; name: string; group_name: string | null }[] | null) ?? [];
+      const rows = (data as { code: string; name: string; group_name: string | null; icon: string | null }[] | null) ?? [];
       const groups = new Map<string, Item[]>();
       for (const r of rows) {
         const g = (r.group_name || 'LAPORAN').toUpperCase();
         const to = role === 'PIC' ? '/pic/form/' + r.code : '/spv/review/' + r.code;
         const list = groups.get(g) ?? [];
-        list.push({ to, label: r.name });
+        list.push({ to, label: r.name, iconKey: r.icon });
         groups.set(g, list);
       }
       setDynGroups(Array.from(groups.entries()).map(([group, items]) => ({ group, items })));
@@ -139,16 +140,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {groups.map((g, gi) => (
             <div key={gi} style={{ padding: '6px 8px' }}>
               {g.group && <div style={{ color: 'var(--gray-500)', fontSize: 10, fontWeight: 600, padding: '8px 8px 4px', letterSpacing: 0.6, textTransform: 'uppercase' }}>{g.group}</div>}
-              {g.items.map((i) => (
-                <NavLink key={i.to} to={i.to} end={i.to === '/spv'} style={({ isActive }) => ({
-                  display: 'flex', alignItems: 'center', padding: '6px 10px', borderRadius: 'var(--r-md)',
-                  color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
-                  background: isActive ? 'var(--accent-soft)' : 'transparent',
-                  textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
-                })}>
-                  {i.label}
-                </NavLink>
-              ))}
+              {g.items.map((i) => {
+                const IconC = i.iconKey !== undefined ? getIconComp(i.iconKey) : null;
+                return (
+                  <NavLink key={i.to} to={i.to} end={i.to === '/spv'} style={({ isActive }) => ({
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 'var(--r-md)',
+                    color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
+                    background: isActive ? 'var(--accent-soft)' : 'transparent',
+                    textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
+                  })}>
+                    {IconC && <IconC size={14} color="currentColor" />}
+                    <span>{i.label}</span>
+                  </NavLink>
+                );
+              })}
             </div>
           ))}
         </nav>

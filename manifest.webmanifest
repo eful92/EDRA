@@ -6,6 +6,7 @@
   "scope": "/EDRA/",
   "start_url": "/EDRA/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f8faf9",
   "theme_color": "#0d8a60",
@@ -14,5 +15,35 @@
   "icons": [
     { "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/EDRA/apple-touch-icon.svg", "sizes": "180x180", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Beranda PIC",
+      "short_name": "Beranda",
+      "description": "Daftar semua form aktivitas",
+      "url": "/EDRA/#/pic",
+      "icons": [{ "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Riwayat Laporan",
+      "short_name": "Riwayat",
+      "description": "Laporan yang sudah diisi",
+      "url": "/EDRA/#/pic/history",
+      "icons": [{ "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Lembur",
+      "short_name": "Lembur",
+      "description": "Catat jam lembur",
+      "url": "/EDRA/#/pic/lembur",
+      "icons": [{ "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    },
+    {
+      "name": "Dashboard SPV",
+      "short_name": "Dashboard",
+      "description": "Ringkasan operasional",
+      "url": "/EDRA/#/spv",
+      "icons": [{ "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+    }
   ]
 }

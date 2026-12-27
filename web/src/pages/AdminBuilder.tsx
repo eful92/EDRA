@@ -5,8 +5,9 @@ import { callGas } from '../lib/gas';
 import { type Rule, runRules } from '../lib/rules';
 import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
+import { IconPicker, getIconComp } from '../components/IconPicker';
 
-type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; rules_json?: Rule[] };
+type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; icon: string | null; rules_json?: Rule[] };
 type OJ = { source?: string; options?: string[] } | null;
 type VJ = { min?: number; max?: number; custom?: string; formula?: string } | null;
 type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ };
@@ -42,7 +43,7 @@ export default function AdminBuilder() {
   const [msg, setMsg] = useState('');
   const [preview, setPreview] = useState(false);
   const [showNew, setShowNew] = useState(false);
-  const [draft, setDraft] = useState<{ code: string; name: string; group_name: string; tone: string }>({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
+  const [draft, setDraft] = useState<{ code: string; name: string; group_name: string; tone: string; icon: string }>({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue', icon: 'list' });
   const [newErr, setNewErr] = useState('');
   const [importIdx, setImportIdx] = useState<number | null>(null);
   const [importText, setImportText] = useState('');
@@ -158,10 +159,10 @@ export default function AdminBuilder() {
     if (name.length < 3) { setNewErr('Nama minimal 3 karakter — jangan singkatan tak jelas (contoh baik: "Audit Harian", "Serah Terima")'); return; }
     if (tpls.some((t) => t.code === code)) { setNewErr('Kode sudah dipakai'); return; }
     if (tpls.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) { setNewErr('Nama sudah dipakai template lain'); return; }
-    const { data, error } = await supabase.from('report_templates').insert({ code, name, group_name: draft.group_name, tone: draft.tone, is_active: true, current_version: 1 }).select().single();
+    const { data, error } = await supabase.from('report_templates').insert({ code, name, group_name: draft.group_name, tone: draft.tone, icon: draft.icon, is_active: true, current_version: 1 }).select().single();
     if (error) { setNewErr(error.message); return; }
     const newTpl = data as T;
-    setShowNew(false); setDraft({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
+    setShowNew(false); setDraft({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue', icon: 'list' });
     await load();
     setSel(newTpl);
     setActiveIdx(-1);
@@ -173,7 +174,7 @@ export default function AdminBuilder() {
     const baseCode = sel.code + '_copy';
     let copyCode = baseCode, n = 1;
     while (tpls.some((t) => t.code === copyCode)) { copyCode = baseCode + n; n++; }
-    const { data: newT, error } = await supabase.from('report_templates').insert({ code: copyCode, name: sel.name + ' (Copy)', group_name: sel.group_name, tone: sel.tone, is_active: true, current_version: 1 }).select().single();
+    const { data: newT, error } = await supabase.from('report_templates').insert({ code: copyCode, name: sel.name + ' (Copy)', group_name: sel.group_name, tone: sel.tone, icon: sel.icon, is_active: true, current_version: 1 }).select().single();
     if (error) { setMsg('❌ ' + error.message); return; }
     if (fields.length) {
       await supabase.from('template_fields').insert(fields.map((f, i) => ({ template_id: (newT as T).id, field_key: f.field_key, label: f.label, field_type: f.field_type, is_required: f.is_required, order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json })));
@@ -462,16 +463,32 @@ export default function AdminBuilder() {
               {/* Template header card */}
               <div style={{ background: '#fff', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '6px solid ' + (toneColors[sel.tone || 'blue'] || '#1a73e8') }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2 style={{ margin: 0, fontSize: 22, color: '#1a2847', fontWeight: 400 }}>{sel.name}</h2>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, fontSize: 12, color: '#64748b', flexWrap: 'wrap' }}>
-                      <span style={{ fontFamily: 'ui-monospace,monospace' }}>{sel.code}</span>
-                      <span>·</span>
-                      <span>v{sel.current_version}</span>
-                      <span>·</span>
-                      <span>{fields.length} pertanyaan</span>
-                      {sel.group_name && <><span>·</span><span>{sel.group_name}</span></>}
-                      <span style={{ marginLeft: 'auto', padding: '2px 10px', borderRadius: 12, background: sel.is_active ? '#d4f0e3' : '#fdd4d6', color: sel.is_active ? '#0f6b48' : '#a8292f', fontWeight: 700, fontSize: 11 }}>{sel.is_active ? '● Aktif' : '○ Nonaktif'}</span>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                    {(() => { const IC = getIconComp(sel.icon); return (
+                      <div style={{ width: 44, height: 44, borderRadius: 10, background: (toneColors[sel.tone || 'blue'] || '#1a73e8') + '18', color: toneColors[sel.tone || 'blue'] || '#1a73e8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IC size={22} color="currentColor" />
+                      </div>
+                    ); })()}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h2 style={{ margin: 0, fontSize: 22, color: '#1a2847', fontWeight: 400 }}>{sel.name}</h2>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, fontSize: 12, color: '#64748b', flexWrap: 'wrap' }}>
+                        <span style={{ fontFamily: 'ui-monospace,monospace' }}>{sel.code}</span>
+                        <span>·</span>
+                        <span>v{sel.current_version}</span>
+                        <span>·</span>
+                        <span>{fields.length} pertanyaan</span>
+                        {sel.group_name && <><span>·</span><span>{sel.group_name}</span></>}
+                        <span style={{ marginLeft: 'auto', padding: '2px 10px', borderRadius: 12, background: sel.is_active ? '#d4f0e3' : '#fdd4d6', color: sel.is_active ? '#0f6b48' : '#a8292f', fontWeight: 700, fontSize: 11 }}>{sel.is_active ? '● Aktif' : '○ Nonaktif'}</span>
+                      </div>
+                      <div style={{ marginTop: 10, maxWidth: 260 }}>
+                        <IconPicker value={sel.icon} onChange={async (v) => {
+                          const { error: e } = await supabase.from('report_templates').update({ icon: v }).eq('id', sel.id);
+                          if (e) { setMsg('❌ Ganti icon gagal: ' + e.message); return; }
+                          setSel({ ...sel, icon: v });
+                          setTpls(tpls.map((t) => t.id === sel.id ? { ...t, icon: v } : t));
+                          setMsg('✓ Icon diubah. Refresh halaman PIC untuk lihat perubahan.');
+                        }} />
+                      </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -989,6 +1006,10 @@ export default function AdminBuilder() {
                     );
                   })}
                 </div>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 600 }}>Icon menu
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 400, marginTop: 2, marginBottom: 6 }}>Icon tampil di sidebar, Beranda PIC, dan kartu laporan</div>
+                <IconPicker value={draft.icon} onChange={(v) => setDraft({ ...draft, icon: v })} />
               </label>
               {newErr && <div style={{ color: '#a8292f', fontSize: 12 }}>{newErr}</div>}
             </div>
