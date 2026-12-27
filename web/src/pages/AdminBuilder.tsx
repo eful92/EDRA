@@ -103,13 +103,15 @@ export default function AdminBuilder() {
       const { error } = await supabase.from('template_fields').insert(insert);
       if (error) { setMsg('❌ ' + error.message); return; }
     }
-    setMsg('✓ Form tersimpan. PIC langsung lihat perubahan.');
+    setMsg('✓ Tersimpan ' + fields.length + ' field. PIC langsung lihat perubahan di menu "' + (sel.group_name || 'Lainnya') + '" → ' + sel.name + '.');
   }
 
   async function activate() {
     if (!sel) return;
     const { data, error } = await supabase.rpc('activate_template', { p_template_code: sel.code, p_snapshot: { fields } });
-    setMsg(error ? '❌ ' + error.message : '✓ Diaktifkan sebagai v' + ((data as { current_version: number } | null)?.current_version ?? '?'));
+    if (error) { setMsg('❌ ' + error.message); return; }
+    const v = (data as { current_version: number } | null)?.current_version ?? '?';
+    setMsg('✓ PUBLISHED sebagai v' + v + '. Form live di PIC Beranda → kategori "' + (sel.group_name || 'Lainnya') + '". PIC yang buka ulang sekarang akan dapat versi baru.');
     load();
   }
 
@@ -120,11 +122,12 @@ export default function AdminBuilder() {
     if (tpls.some((t) => t.code === draft.code)) { setNewErr('Kode sudah dipakai'); return; }
     const { data, error } = await supabase.from('report_templates').insert({ code: draft.code, name: draft.name, group_name: draft.group_name, tone: draft.tone, is_active: true, current_version: 1 }).select().single();
     if (error) { setNewErr(error.message); return; }
+    const newTpl = data as T;
     setShowNew(false); setDraft({ code: '', name: '', group_name: 'LAPORAN', tone: 'blue' });
     await load();
-    const newTpl = data as T;
     setSel(newTpl);
-    setMsg('✓ Template ' + newTpl.name + ' dibuat. Tambahkan field lalu Aktifkan versi.');
+    setActiveIdx(-1);
+    setMsg('✓ Template "' + newTpl.name + '" dibuat & LANGSUNG MUNCUL di menu PIC kategori "' + newTpl.group_name + '". Tambahkan field agar PIC bisa mulai isi.');
   }
 
   async function duplicateTpl() {
@@ -618,7 +621,14 @@ export default function AdminBuilder() {
                 Tambah pertanyaan
               </button>
 
-              {msg && <div style={{ color: msg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 13, padding: 12, background: msg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', borderRadius: 8, fontWeight: 600 }}>{msg}</div>}
+              {msg && (
+                <div style={{ color: msg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 13, padding: 14, background: msg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', borderRadius: 10, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: msg.startsWith('❌') ? '1px solid #f5b5b7' : '1px solid #a7d9bf' }}>
+                  <span>{msg}</span>
+                  {!msg.startsWith('❌') && (
+                    <a href="#/pic" target="_blank" rel="noopener" style={{ padding: '6px 14px', background: '#fff', color: '#0f6b48', borderRadius: 6, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid #a7d9bf' }}>👁 Lihat di Mode PIC ↗</a>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -845,11 +855,19 @@ export default function AdminBuilder() {
               <label style={{ fontSize: 12, fontWeight: 600 }}>Nama tampilan *
                 <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="mis. Inspeksi Harian, Audit 5R" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
               </label>
-              <label style={{ fontSize: 12, fontWeight: 600 }}>Grup menu
+              <label style={{ fontSize: 12, fontWeight: 600 }}>
+                Kategori menu PIC
+                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 400, marginTop: 2 }}>Form akan muncul di Beranda PIC dalam section ini</div>
                 <select value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }}>
-                  {Array.from(new Set(['LAPORAN', 'OPERASIONAL', 'QC', 'UTILITY', ...groups.map((g) => g.name)])).map((g) => <option key={g} value={g}>{g}</option>)}
+                  {Array.from(new Set(['LAPORAN', 'OPERASIONAL', 'CHECKER', 'PK_NCUP', 'QC', 'UTILITY', ...groups.map((g) => g.name)])).map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
+                <input value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} placeholder="Atau ketik kategori baru" style={{ width: '100%', minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 12, boxSizing: 'border-box' }} />
               </label>
+              <div style={{ background: '#e8f0fe', border: '1px solid #c3dafe', borderRadius: 8, padding: 12, fontSize: 12, color: '#1a2847' }}>
+                <b>📍 Nanti akan muncul:</b><br />
+                <div style={{ marginTop: 6 }}>PIC → Beranda → <b>{draft.group_name || 'LAPORAN'}</b> → <b style={{ color: toneColors[draft.tone || 'blue'] }}>{draft.name || 'Nama form'}</b></div>
+                <div style={{ marginTop: 6, color: '#64748b', fontSize: 11 }}>Default: terlihat oleh semua PIC aktif. Atur pembatasan di <b>Admin → User & Akses</b> jika perlu.</div>
+              </div>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Warna tema
                 <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                   {tones.map((t) => {
