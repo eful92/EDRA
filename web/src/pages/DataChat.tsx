@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
 import { Bars } from '../components/Chart';
+import { Icon } from '../components/Icon';
 
 type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown>; warehouse_id?: string | null };
 type Intent = { report?: string; period?: string; plant?: string; metric?: string; action?: string; rankBy?: string };
@@ -162,39 +163,41 @@ export default function DataChat() {
 
   return (
     <Shell>
-      <h1 style={{ margin: '0 0 4px', fontSize: 22 }}>Data Intelligence Chat</h1>
-      <div style={{ fontSize: 13, color: '#5b6b80', marginBottom: 14 }}>Berbasis aturan, bukan AI. Query SQL ke database aktual.</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 16, alignItems: 'start' }}>
-        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 14, padding: 0, display: 'flex', flexDirection: 'column', height: 600 }}>
-          <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 10, background: '#f7f9fc' }}>
+      <div style={{ marginBottom: 14 }}>
+        <h1>Data Intelligence Chat</h1>
+        <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Berbasis aturan, bukan AI. Query SQL ke database aktual.</div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 12, alignItems: 'start' }}>
+        <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column', height: 600, overflow: 'hidden' }}>
+          <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--gray-50)' }}>
             {msgs.map((m, i) => m.role === 'user' ? (
-              <div key={i} style={{ background: '#1769aa', color: '#fff', padding: '10px 14px', borderRadius: '14px 14px 4px 14px', maxWidth: '70%', alignSelf: 'flex-end', fontSize: 14 }}>{m.text}</div>
+              <div key={i} style={{ background: 'var(--gray-900)', color: '#fff', padding: '8px 12px', borderRadius: 'var(--r-md)', maxWidth: '70%', alignSelf: 'flex-end', fontSize: 13 }}>{m.text}</div>
             ) : (
-              <div key={i} style={{ background: '#fff', border: '1px solid #e3e9f0', padding: '12px 14px', borderRadius: '14px 14px 14px 4px', maxWidth: '85%', alignSelf: 'flex-start', fontSize: 14 }}>
-                {m.text && <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>}
-                {m.bars && <div style={{ marginTop: 8 }}><div style={{ fontSize: 11, color: '#5b6b80', marginBottom: 4 }}>{m.chartTitle}</div><Bars items={m.bars} /></div>}
+              <div key={i} className="card" style={{ padding: '10px 12px', maxWidth: '85%', alignSelf: 'flex-start', fontSize: 13 }}>
+                {m.text && <div style={{ whiteSpace: 'pre-wrap', color: 'var(--gray-900)' }}>{m.text}</div>}
+                {m.bars && <div style={{ marginTop: 8 }}><div style={{ fontSize: 10, color: 'var(--gray-500)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>{m.chartTitle}</div><Bars items={m.bars} /></div>}
                 {m.table && (
                   <div style={{ overflowX: 'auto', marginTop: 8 }}>
-                    <table style={{ borderCollapse: 'collapse', fontSize: 12 }}><thead style={{ background: '#f7f9fc' }}><tr>{m.table.head.map((h) => <th key={h} style={{ padding: '4px 8px', textAlign: 'left' }}>{h}</th>)}</tr></thead>
-                    <tbody>{m.table.rows.map((r, j) => <tr key={j} style={{ borderTop: '1px solid #e3e9f0' }}>{r.map((c, k) => <td key={k} style={{ padding: '4px 8px' }}>{c}</td>)}</tr>)}</tbody></table>
+                    <table style={{ borderCollapse: 'collapse', fontSize: 11 }}><thead style={{ background: 'var(--gray-50)' }}><tr>{m.table.head.map((h) => <th key={h} style={{ padding: '4px 8px', textAlign: 'left', color: 'var(--gray-600)', fontWeight: 600 }}>{h}</th>)}</tr></thead>
+                    <tbody>{m.table.rows.map((r, j) => <tr key={j} style={{ borderTop: 'var(--border)' }}>{r.map((c, k) => <td key={k} style={{ padding: '4px 8px' }}>{c}</td>)}</tr>)}</tbody></table>
                   </div>
                 )}
-                {m.insight && <div style={{ marginTop: 8, background: '#eaf3fb', borderLeft: '3px solid #1769aa', padding: '8px 10px', borderRadius: 4, fontSize: 13, whiteSpace: 'pre-wrap' }}>{m.insight}</div>}
-                {m.sources && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8, borderTop: '1px dashed #e3e9f0', paddingTop: 6 }}><span style={{ fontSize: 11, color: '#5b6b80' }}>Sumber:</span>{m.sources.map((s, j) => <span key={j} style={{ fontSize: 11, background: '#eef1f5', padding: '2px 8px', borderRadius: 20 }}>{s.label}</span>)}</div>}
-                {m.sql && <details style={{ marginTop: 4 }}><summary style={{ fontSize: 11, color: '#5b6b80', cursor: 'pointer' }}>Lihat query SQL</summary><pre style={{ background: '#f7f9fc', padding: 8, borderRadius: 4, fontSize: 11, marginTop: 4, overflowX: 'auto' }}>{m.sql}</pre></details>}
+                {m.insight && <div style={{ marginTop: 8, background: 'var(--accent-soft)', borderLeft: '3px solid var(--accent)', padding: '8px 10px', borderRadius: 'var(--r-sm)', fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--gray-800)' }}>{m.insight}</div>}
+                {m.sources && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8, borderTop: 'var(--border)', paddingTop: 6 }}><span style={{ fontSize: 10, color: 'var(--gray-500)' }}>Sumber:</span>{m.sources.map((s, j) => <span key={j} className="badge">{s.label}</span>)}</div>}
+                {m.sql && <details style={{ marginTop: 4 }}><summary style={{ fontSize: 10, color: 'var(--gray-500)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}>Lihat SQL</summary><pre style={{ background: 'var(--gray-50)', padding: 8, borderRadius: 'var(--r-sm)', fontSize: 10, marginTop: 4, overflowX: 'auto', fontFamily: 'var(--font-mono)' }}>{m.sql}</pre></details>}
               </div>
             ))}
           </div>
-          <div style={{ padding: 12, borderTop: '1px solid #e3e9f0', display: 'flex', gap: 8 }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { const q = draft; setDraft(''); ask(q); } }} placeholder="Tanya..." style={{ flex: 1, minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px' }} />
-            <button type="button" onClick={() => { if (draft.trim()) { const q = draft; setDraft(''); ask(q); } }} disabled={busy || !draft.trim()} style={{ padding: '0 20px', background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: busy || !draft.trim() ? 'default' : 'pointer' }}>Kirim</button>
+          <div style={{ padding: 10, borderTop: 'var(--border)', display: 'flex', gap: 6 }}>
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { const q = draft; setDraft(''); ask(q); } }} placeholder="Tanya tentang data laporan..." className="input" style={{ flex: 1, height: 36 }} />
+            <button type="button" onClick={() => { if (draft.trim()) { const q = draft; setDraft(''); ask(q); } }} disabled={busy || !draft.trim()} className="btn btn-primary" style={{ height: 36, padding: '0 14px' }}><Icon.Send size={13} color="#fff" /> Kirim</button>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14 }}>
-            <b style={{ fontSize: 14 }}>Contoh pertanyaan</b>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-              {examples.map((q) => <button key={q} type="button" onClick={() => ask(q)} style={{ textAlign: 'left', background: '#f7f9fc', border: '1px solid #e3e9f0', borderRadius: 6, padding: 8, fontSize: 12, cursor: 'pointer' }}>{q}</button>)}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="card" style={{ padding: 12 }}>
+            <div style={{ fontSize: 10, color: 'var(--gray-600)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Contoh pertanyaan</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {examples.map((q) => <button key={q} type="button" onClick={() => ask(q)} className="btn" style={{ textAlign: 'left', justifyContent: 'flex-start', padding: '8px 10px', fontSize: 11, lineHeight: 1.4, whiteSpace: 'normal', height: 'auto' }}>{q}</button>)}
             </div>
           </div>
         </div>

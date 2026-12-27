@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
 import { useAuth } from '../lib/auth';
+import { Icon } from '../components/Icon';
+import { toast } from '../lib/toast';
 
 type Report = { id: string; no: string; tgl: string; status: string; template_code: string; payload_json: Record<string, unknown>; submitter_id: string };
 type Field = { field_key: string; label: string; field_type: string; order_index: number };
@@ -82,71 +84,94 @@ export default function PrintReport() {
 
   const tpl = tpls.find((t) => t.code === tplCode);
 
+  function shareWA() {
+    const text = encodeURIComponent('Laporan ' + (tpl?.name || tplCode) + '\nPeriode: ' + from + ' s/d ' + to + '\nTotal: ' + stats.total + ' (' + stats.APPROVED + ' disetujui, ' + stats.SUBMITTED + ' menunggu, ' + stats.REJECTED + ' ditolak)');
+    window.open('https://wa.me/?text=' + text, '_blank');
+    toast.success('Buka WhatsApp...');
+  }
+
   return (
     <Shell>
       <style>{`@media print { .no-print { display: none !important; } .print-area { border: 0 !important; box-shadow: none !important; max-width: none !important; margin: 0 !important; padding: 20mm !important; } body, main, aside, header { background: #fff !important; } table { page-break-inside: auto; } tr { page-break-inside: avoid; } @page { size: ${orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait'}; margin: 10mm; } }`}</style>
       <div className="no-print">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div><h1 style={{ margin: 0, fontSize: 22 }}>Laporan cetak</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Pilih periode, kolom, dan format · Ctrl+P untuk cetak</div></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+          <div>
+            <h1>Laporan Cetak</h1>
+            <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Pilih periode, kolom, dan format · Ctrl+P untuk cetak.</div>
+          </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button type="button" onClick={() => {
-              const text = encodeURIComponent('Laporan ' + (tpl?.name || tplCode) + '\nPeriode: ' + from + ' s/d ' + to + '\nTotal: ' + stats.total + ' (' + stats.APPROVED + ' disetujui, ' + stats.SUBMITTED + ' menunggu, ' + stats.REJECTED + ' ditolak)');
-              window.open('https://wa.me/?text=' + text, '_blank');
-            }} style={{ minHeight: 40, padding: '0 16px', background: '#25D366', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>📱 Share WA</button>
-            <button type="button" onClick={() => window.print()} style={{ minHeight: 40, padding: '0 20px', background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>🖨 Cetak</button>
+            <button type="button" onClick={shareWA} className="btn" style={{ height: 34, background: '#25D366', color: '#fff', border: 0 }}><Icon.Share size={13} color="#fff" /> Share WA</button>
+            <button type="button" onClick={() => window.print()} className="btn btn-primary" style={{ height: 34 }}><Icon.FileText size={13} color="#fff" /> Cetak</button>
           </div>
         </div>
-        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Template<select value={tplCode} onChange={(e) => setTplCode(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }}>{tpls.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Periode<select value={period} onChange={(e) => setPeriod(e.target.value as 'minggu'|'bulan'|'tahun'|'custom')} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }}><option value="minggu">7 hari terakhir</option><option value="bulan">Bulan ini</option><option value="tahun">Tahun ini</option><option value="custom">Rentang kustom</option></select></label>
+
+        <div className="card" style={{ padding: 14, marginBottom: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Template
+            <select value={tplCode} onChange={(e) => setTplCode(e.target.value)} className="input" style={{ marginTop: 4 }}>{tpls.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}</select>
+          </label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Periode
+            <select value={period} onChange={(e) => setPeriod(e.target.value as 'minggu'|'bulan'|'tahun'|'custom')} className="input" style={{ marginTop: 4 }}>
+              <option value="minggu">7 hari terakhir</option><option value="bulan">Bulan ini</option><option value="tahun">Tahun ini</option><option value="custom">Rentang kustom</option>
+            </select>
+          </label>
           {period === 'custom' && <>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>Dari<input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
-            <label style={{ fontSize: 12, fontWeight: 600 }}>Sampai<input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
+            <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Dari<input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+            <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Sampai<input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
           </>}
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Status<select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }}><option value="">Semua</option><option value="APPROVED">Disetujui</option><option value="SUBMITTED">Menunggu</option><option value="REJECTED">Ditolak</option></select></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Orientasi<select value={orientation} onChange={(e) => setOrientation(e.target.value as 'portrait'|'landscape')} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Header<input value={header} onChange={(e) => setHeader(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>Subtitle<input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}><input type="checkbox" checked={showSummary} onChange={(e) => setShowSummary(e.target.checked)} /> Tampilkan ringkasan</label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Status
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="input" style={{ marginTop: 4 }}><option value="">Semua</option><option value="APPROVED">Disetujui</option><option value="SUBMITTED">Menunggu</option><option value="REJECTED">Ditolak</option></select>
+          </label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Orientasi
+            <select value={orientation} onChange={(e) => setOrientation(e.target.value as 'portrait'|'landscape')} className="input" style={{ marginTop: 4 }}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+          </label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Header<input value={header} onChange={(e) => setHeader(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Subtitle<input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 20 }}>
+            <input type="checkbox" checked={showSummary} onChange={(e) => setShowSummary(e.target.checked)} style={{ accentColor: 'var(--accent)' }} /> Tampilkan ringkasan
+          </label>
         </div>
-        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, marginBottom: 14 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#5b6b80', marginBottom: 8 }}>Kolom yang dicetak (klik untuk toggle)</div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+
+        <div className="card" style={{ padding: 14, marginBottom: 10 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--gray-600)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.4 }}>Kolom yang dicetak</div>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {['no','tgl','status'].map((k) => (
-              <label key={k} style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '6px 10px', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, background: selCols.includes(k) ? '#eaf3fb' : '#fff' }}>
-                <input type="checkbox" checked={selCols.includes(k)} onChange={() => toggleCol(k)} />{k}
+              <label key={k} style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '4px 8px', border: 'var(--border)', borderRadius: 'var(--r-sm)', fontSize: 11, background: selCols.includes(k) ? 'var(--accent-soft)' : '#fff', cursor: 'pointer' }}>
+                <input type="checkbox" checked={selCols.includes(k)} onChange={() => toggleCol(k)} style={{ accentColor: 'var(--accent)' }} />{k}
               </label>
             ))}
             {fields.map((f) => (
-              <label key={f.field_key} style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '6px 10px', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, background: selCols.includes(f.field_key) ? '#eaf3fb' : '#fff' }}>
-                <input type="checkbox" checked={selCols.includes(f.field_key)} onChange={() => toggleCol(f.field_key)} />{f.label}
+              <label key={f.field_key} style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '4px 8px', border: 'var(--border)', borderRadius: 'var(--r-sm)', fontSize: 11, background: selCols.includes(f.field_key) ? 'var(--accent-soft)' : '#fff', cursor: 'pointer' }}>
+                <input type="checkbox" checked={selCols.includes(f.field_key)} onChange={() => toggleCol(f.field_key)} style={{ accentColor: 'var(--accent)' }} />{f.label}
               </label>
             ))}
           </div>
         </div>
-        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>TTD 1<input value={signer1} onChange={(e) => setSigner1(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>TTD 2<input value={signer2} onChange={(e) => setSigner2(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
-          <label style={{ fontSize: 12, fontWeight: 600 }}>TTD 3<input value={signer3} onChange={(e) => setSigner3(e.target.value)} style={{ width: '100%', minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', marginTop: 4 }} /></label>
+
+        <div className="card" style={{ padding: 14, marginBottom: 14, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>TTD 1<input value={signer1} onChange={(e) => setSigner1(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>TTD 2<input value={signer2} onChange={(e) => setSigner2(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
+          <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>TTD 3<input value={signer3} onChange={(e) => setSigner3(e.target.value)} className="input" style={{ marginTop: 4 }} /></label>
         </div>
       </div>
-      <div className="print-area" style={{ background: '#fff', border: '1px solid #e3e9f0', margin: '0 auto', padding: 40, maxWidth: orientation === 'landscape' ? 1123 : 794, minHeight: orientation === 'landscape' ? 794 : 1123, boxShadow: '0 2px 8px rgba(0,0,0,.05)' }}>
+
+      {/* PRINT AREA — harus A4 clean, jangan diubah */}
+      <div className="print-area" style={{ background: '#fff', border: '1px solid var(--gray-200)', margin: '0 auto', padding: 40, maxWidth: orientation === 'landscape' ? 1123 : 794, minHeight: orientation === 'landscape' ? 794 : 1123, boxShadow: 'var(--shadow-sm)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #172536', paddingBottom: 12, marginBottom: 16 }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 20 }}>{header}</h1>
+            <h1 style={{ margin: 0, fontSize: 20, color: '#172536' }}>{header}</h1>
             <div style={{ fontSize: 12, color: '#45566b' }}>{subtitle}</div>
           </div>
-          <div style={{ textAlign: 'right', fontSize: 11 }}>
+          <div style={{ textAlign: 'right', fontSize: 11, color: '#45566b' }}>
             <div>Dicetak: {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
             <div>Oleh: {profile?.full_name || '—'}</div>
           </div>
         </div>
-        <h2 style={{ margin: '4px 0 2px', fontSize: 16 }}>Laporan {tpl?.name || tplCode}</h2>
+        <h2 style={{ margin: '4px 0 2px', fontSize: 16, color: '#172536' }}>Laporan {tpl?.name || tplCode}</h2>
         <div style={{ fontSize: 12, color: '#45566b', marginBottom: 12 }}>Periode {from} s/d {to}{status && ' · Status: ' + status}</div>
         {showSummary && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14, fontSize: 11 }}>
             {[['Total', stats.total, '#172536'], ['Disetujui', stats.APPROVED, '#0f6b48'], ['Menunggu', stats.SUBMITTED, '#a85c10'], ['Ditolak', stats.REJECTED, '#a8292f']].map(([l, v, c]) => (
-              <div key={l as string} style={{ border: '1px solid #e3e9f0', borderRadius: 6, padding: 8 }}><div style={{ color: '#5b6b80' }}>{l as string}</div><div style={{ fontSize: 20, fontWeight: 800, color: c as string }}>{v as number}</div></div>
+              <div key={l as string} style={{ border: '1px solid #e3e9f0', borderRadius: 6, padding: 8 }}><div style={{ color: '#5b6b80' }}>{l as string}</div><div style={{ fontSize: 20, fontWeight: 700, color: c as string, fontVariantNumeric: 'tabular-nums' }}>{v as number}</div></div>
             ))}
           </div>
         )}

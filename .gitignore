@@ -37,3 +37,8 @@ gas/.clasprc.json
 .turbo/
 .cache/
 tsconfig.tsbuildinfo
+
+# accidentally compiled TS output in src
+web/src/**/*.js
+web/src/**/*.js.map
+web/src/**/*.d.ts

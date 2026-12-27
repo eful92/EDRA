@@ -3,6 +3,9 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { callGas } from '../lib/gas';
 import { Link } from 'react-router-dom';
+import { Icon } from '../components/Icon';
+import EmptyState from '../components/EmptyState';
+import { toast } from '../lib/toast';
 
 type Report = { id: string; no: string; template_code: string; tgl: string; status: string; submitted_at: string | null; created_by: string; payload_json: Record<string, unknown> };
 type Finding = { id: string; status: string };
@@ -14,7 +17,6 @@ export default function SpvMobile() {
   const [filter, setFilter] = useState<'all'|'sla'|'muat'|'penyok'|'cuci'|'meter'|'lembur'>('all');
   const [sel, setSel] = useState<Report | null>(null);
   const [reason, setReason] = useState('');
-  const [toast, setToast] = useState('');
 
   async function load() {
     const { data } = await supabase.from('reports').select('*').eq('status', 'SUBMITTED').order('submitted_at').limit(30);
@@ -27,18 +29,17 @@ export default function SpvMobile() {
   async function decide(r: Report, decision: 'APPROVED'|'REJECTED', why: string) {
     try {
       await callGas('reports.review', { id: r.id, decision, reason: why }, token ?? undefined);
-      setToast('✓ ' + r.no + ' ' + (decision === 'APPROVED' ? 'disetujui' : 'ditolak'));
+      toast.success(r.no + ' ' + (decision === 'APPROVED' ? 'disetujui' : 'ditolak'));
       setSel(null); setReason(''); load();
-      setTimeout(() => setToast(''), 2500);
-    } catch (e) { setToast('✗ ' + (e as Error).message); setTimeout(() => setToast(''), 3000); }
+    } catch (e) { toast.error((e as Error).message); }
   }
 
   function sla(r: Report) {
-    if (!r.submitted_at) return { text: 'Baru', color: '#5b6b80', over: false };
+    if (!r.submitted_at) return { text: 'Baru', kind: 'default' as const, over: false };
     const h = Math.round((Date.now() - new Date(r.submitted_at).getTime()) / 3600000);
-    if (h > 24) return { text: 'Lewat SLA ' + (h - 24) + 'j', color: '#c43d42', over: true };
-    if (h > 4) return { text: h + 'j tunggu', color: '#a85c10', over: false };
-    return { text: h + 'j baru', color: '#0f6b48', over: false };
+    if (h > 24) return { text: 'SLA +' + (h - 24) + 'j', kind: 'danger' as const, over: true };
+    if (h > 4) return { text: h + 'j', kind: 'warning' as const, over: false };
+    return { text: h + 'j', kind: 'success' as const, over: false };
   }
 
   const filtered = rows.filter((r) => {
@@ -49,69 +50,84 @@ export default function SpvMobile() {
   const slaCount = rows.filter((r) => sla(r).over).length;
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f7f9fc', paddingBottom: 60 }}>
-      <header style={{ background: 'linear-gradient(135deg,#102b46,#1769aa)', color: '#fff', padding: '18px 18px 20px', borderRadius: '0 0 22px 22px' }}>
+    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: 'var(--gray-50)', paddingBottom: 60 }}>
+      <header style={{ background: '#fff', color: 'var(--gray-900)', padding: '14px 16px 12px', borderBottom: 'var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div><h1 style={{ margin: 0, fontSize: 18 }}>SPV Mobile</h1><div style={{ fontSize: 12, color: '#c5d8ea' }}>{profile?.full_name} · {profile?.role}</div></div>
-          <button type="button" onClick={signOut} style={{ background: 'rgba(255,255,255,.15)', color: '#fff', border: 0, borderRadius: 20, padding: '4px 10px', fontSize: 11, fontWeight: 700 }}>Keluar</button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>SPV Mobile</h1>
+            <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>{profile?.full_name} · {profile?.role}</div>
+          </div>
+          <button type="button" onClick={signOut} className="btn" style={{ height: 28, padding: '0 10px', fontSize: 11 }}><Icon.LogOut size={11} /> Keluar</button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
-          <div style={{ background: 'rgba(255,255,255,.1)', padding: '10px 12px', borderRadius: 10 }}><div style={{ fontSize: 10, color: '#c5d8ea', textTransform: 'uppercase' }}>Menunggu</div><div style={{ fontSize: 22, fontWeight: 800 }}>{rows.length}</div></div>
-          <div style={{ background: slaCount > 0 ? 'rgba(196,61,66,.3)' : 'rgba(255,255,255,.1)', padding: '10px 12px', borderRadius: 10 }}><div style={{ fontSize: 10, color: '#c5d8ea', textTransform: 'uppercase' }}>Lewat SLA</div><div style={{ fontSize: 22, fontWeight: 800 }}>{slaCount}</div></div>
-          <Link to="/spv/abnormal" style={{ background: 'rgba(255,255,255,.1)', padding: '10px 12px', borderRadius: 10, textDecoration: 'none', color: '#fff' }}><div style={{ fontSize: 10, color: '#c5d8ea', textTransform: 'uppercase' }}>Abnormal</div><div style={{ fontSize: 22, fontWeight: 800 }}>{findings.length}</div></Link>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 12 }}>
+          <div className="card" style={{ padding: '8px 10px' }}>
+            <div style={{ fontSize: 9, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>Menunggu</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--gray-900)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{rows.length}</div>
+          </div>
+          <div className="card" style={{ padding: '8px 10px', background: slaCount > 0 ? 'var(--danger-soft)' : '#fff', borderColor: slaCount > 0 ? 'var(--danger)' : undefined }}>
+            <div style={{ fontSize: 9, color: slaCount > 0 ? 'var(--danger)' : 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>Lewat SLA</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: slaCount > 0 ? 'var(--danger)' : 'var(--gray-900)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{slaCount}</div>
+          </div>
+          <Link to="/spv/abnormal" className="card" style={{ padding: '8px 10px', textDecoration: 'none', color: 'inherit' }}>
+            <div style={{ fontSize: 9, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>Abnormal</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--gray-900)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>{findings.length}</div>
+          </Link>
         </div>
       </header>
-      <div style={{ padding: 14, display: 'flex', gap: 6, overflowX: 'auto' }}>
+      <div style={{ padding: 12, display: 'flex', gap: 4, overflowX: 'auto' }}>
         {[['all','Semua'],['sla','SLA'],['muat','Muat'],['penyok','Penyok'],['cuci','Cuci'],['meter','Meter'],['lembur','OT']].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => setFilter(v as typeof filter)} style={{ padding: '6px 14px', borderRadius: 16, fontSize: 12, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', background: filter === v ? '#102b46' : '#fff', color: filter === v ? '#fff' : '#45566b', border: '1px solid ' + (filter === v ? '#102b46' : '#cfd9e4') }}>{l}</button>
+          <button key={v} type="button" onClick={() => setFilter(v as typeof filter)} style={{ padding: '4px 12px', borderRadius: 'var(--r-sm)', fontSize: 11, fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap', background: filter === v ? 'var(--gray-900)' : '#fff', color: filter === v ? '#fff' : 'var(--gray-700)', border: 'var(--border)' }}>{l}</button>
         ))}
       </div>
-      <div style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Link to="/spv" style={{ padding: 10, background: '#eaf3fb', border: '1px dashed #b8d4ea', borderRadius: 10, textDecoration: 'none', color: '#1769aa', fontSize: 12, fontWeight: 600, textAlign: 'center' }}>↗ Buka dashboard lengkap desktop</Link>
-        {filtered.map((r) => {
+      <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <Link to="/spv" className="card" style={{ padding: 10, background: 'var(--accent-soft)', textDecoration: 'none', color: 'var(--accent)', fontSize: 12, fontWeight: 500, textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Icon.External size={13} color="currentColor" /> Buka dashboard desktop</Link>
+        {filtered.length === 0 ? (
+          <div className="card"><EmptyState icon={Icon.Check} title="Semua clear" description="Tidak ada review menunggu di filter ini." compact /></div>
+        ) : filtered.map((r) => {
           const s = sla(r);
           const keyFields = Object.entries(r.payload_json).filter(([k]) => ['tanggal','no','polisi','tujuan','jumlah','qty','kategori','angka','mulai','selesai'].includes(k)).slice(0, 3);
           return (
-            <div key={r.id} style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                <div><b style={{ fontSize: 14 }}>{r.no}</b><span style={{ fontSize: 11, color: '#5b6b80', marginLeft: 6 }}>{r.template_code.toUpperCase()} · {r.tgl}</span></div>
-                <span style={{ background: s.color + '20', color: s.color, fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>{s.text}</span>
+            <div key={r.id} className="card" style={{ padding: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
+                <div style={{ minWidth: 0 }}>
+                  <b style={{ fontSize: 13, color: 'var(--gray-900)' }}>{r.no}</b>
+                  <span style={{ fontSize: 10, color: 'var(--gray-500)', marginLeft: 6, fontFamily: 'var(--font-mono)' }}>{r.template_code.toUpperCase()} · {r.tgl}</span>
+                </div>
+                <span className={`badge badge-${s.kind === 'default' ? 'info' : s.kind}`}>{s.text}</span>
               </div>
-              {keyFields.length > 0 && <div style={{ fontSize: 12, color: '#45566b', marginBottom: 10 }}>{keyFields.map(([k, v]) => k + ': ' + (typeof v === 'object' ? 'foto' : v)).join(' · ')}</div>}
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" onClick={() => setSel(r)} style={{ flex: 1, minHeight: 40, background: '#eaf3fb', color: '#1769aa', border: '1px solid #b8d4ea', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>Detail</button>
-                <button type="button" onClick={() => decide(r, 'APPROVED', '')} style={{ flex: 1, minHeight: 40, background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>✓ Setujui</button>
-                <button type="button" onClick={() => setSel(r)} style={{ flex: 1, minHeight: 40, color: '#a8292f', border: '1px solid #c43d42', background: '#fff', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>✕ Tolak</button>
+              {keyFields.length > 0 && <div style={{ fontSize: 11, color: 'var(--gray-600)', marginBottom: 10, fontFamily: 'var(--font-mono)' }}>{keyFields.map(([k, v]) => k + ': ' + (typeof v === 'object' ? 'foto' : v)).join(' · ')}</div>}
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" onClick={() => setSel(r)} className="btn" style={{ flex: 1, height: 34, fontSize: 12 }}>Detail</button>
+                <button type="button" onClick={() => decide(r, 'APPROVED', '')} className="btn" style={{ flex: 1, height: 34, fontSize: 12, background: 'var(--success)', color: '#fff', border: 0 }}><Icon.Check size={12} color="#fff" /> Setujui</button>
+                <button type="button" onClick={() => setSel(r)} className="btn" style={{ flex: 1, height: 34, fontSize: 12, color: 'var(--danger)' }}><Icon.X size={12} color="currentColor" /> Tolak</button>
               </div>
             </div>
           );
         })}
-        {filtered.length === 0 && <div style={{ padding: 30, textAlign: 'center', color: '#5b6b80' }}>Tidak ada review menunggu di filter ini. 🎉</div>}
       </div>
 
       {sel && (
-        <div onClick={() => setSel(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', zIndex: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 560, padding: 18, maxHeight: '80vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-              <h3 style={{ margin: 0, fontSize: 16 }}>{sel.no}</h3>
-              <button type="button" onClick={() => setSel(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80', lineHeight: 1 }}>×</button>
+        <div onClick={() => setSel(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,26,.5)', zIndex: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', width: '100%', maxWidth: 560, padding: 16, maxHeight: '80vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, alignItems: 'center' }}>
+              <h2>{sel.no}</h2>
+              <button type="button" onClick={() => setSel(null)} className="edra-icon-btn" style={{ background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--gray-500)', width: 28, height: 28 }}><Icon.X size={16} /></button>
             </div>
-            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 10 }}>{sel.template_code.toUpperCase()} · {sel.tgl}</div>
-            <div style={{ background: '#f7f9fc', borderRadius: 8, padding: 10, maxHeight: 200, overflowY: 'auto', fontSize: 12 }}>
+            <div style={{ fontSize: 11, color: 'var(--gray-500)', marginBottom: 10, fontFamily: 'var(--font-mono)' }}>{sel.template_code.toUpperCase()} · {sel.tgl}</div>
+            <div style={{ background: 'var(--gray-50)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 10, maxHeight: 200, overflowY: 'auto', fontSize: 12 }}>
               {Object.entries(sel.payload_json).map(([k, v]) => {
-                if (typeof v === 'object' && v !== null && 'url' in v) return <div key={k} style={{ marginBottom: 6 }}><b>{k}</b>: <a href={(v as { url: string }).url} target="_blank" rel="noopener" style={{ color: '#1769aa' }}>foto</a></div>;
-                return <div key={k} style={{ marginBottom: 4 }}><b>{k}</b>: {String(v)}</div>;
+                if (typeof v === 'object' && v !== null && 'url' in v) return <div key={k} style={{ marginBottom: 6 }}><b>{k}</b>: <a href={(v as { url: string }).url} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>foto</a></div>;
+                return <div key={k} style={{ marginBottom: 4, display: 'flex', gap: 6 }}><b style={{ minWidth: 80, color: 'var(--gray-700)' }}>{k}</b><span style={{ color: 'var(--gray-900)' }}>{String(v)}</span></div>;
               })}
             </div>
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Catatan review (wajib jika menolak)" rows={2} style={{ width: '100%', border: '1px solid #cfd9e4', borderRadius: 8, padding: 10, marginTop: 10, boxSizing: 'border-box', fontSize: 13 }} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button type="button" onClick={() => { if (!reason.trim()) { setToast('Catatan wajib untuk menolak'); return; } decide(sel, 'REJECTED', reason.trim()); }} style={{ flex: 1, minHeight: 44, color: '#a8292f', border: '1px solid #c43d42', background: '#fff', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>✕ Tolak</button>
-              <button type="button" onClick={() => decide(sel, 'APPROVED', reason)} style={{ flex: 1, minHeight: 44, background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>✓ Setujui</button>
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Catatan review (wajib jika menolak)" rows={2} style={{ width: '100%', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 10, marginTop: 10, boxSizing: 'border-box', fontSize: 12, fontFamily: 'var(--font-sans)' }} />
+            <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+              <button type="button" onClick={() => { if (!reason.trim()) { toast.warning('Catatan wajib untuk menolak'); return; } decide(sel, 'REJECTED', reason.trim()); }} className="btn" style={{ flex: 1, height: 40, color: 'var(--danger)' }}><Icon.X size={13} color="currentColor" /> Tolak</button>
+              <button type="button" onClick={() => decide(sel, 'APPROVED', reason)} className="btn" style={{ flex: 1, height: 40, background: 'var(--success)', color: '#fff', border: 0 }}><Icon.Check size={13} color="#fff" /> Setujui</button>
             </div>
           </div>
         </div>
       )}
-      {toast && <div style={{ position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', background: '#102b46', color: '#fff', padding: '10px 18px', borderRadius: 20, fontSize: 13, zIndex: 20 }}>{toast}</div>}
     </div>
   );
 }
