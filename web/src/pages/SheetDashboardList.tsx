@@ -37,14 +37,21 @@ export default function SheetDashboardList() {
   return (
     <Shell>
       <div style={{ maxWidth: 960, margin: '0 auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
           <div>
-            <h1>Spreadsheet Dashboard</h1>
-            <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Hubungkan Google Sheets, pilih metrik, dashboard otomatis siap.</div>
+            <h1>Kelola Sheet Dashboard</h1>
+            <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Hubungkan, atur widget, hapus. Untuk melihat hasil, buka Dashboard Saya.</div>
           </div>
           <Link to="/spv/sheets/new" className="btn btn-primary">
             <Icon.Plus size={14} color="#fff" /> Dashboard Baru
           </Link>
+        </div>
+        {/* Info banner: tegaskan pemisahan role antar halaman */}
+        <div className="card" style={{ padding: '10px 14px', marginBottom: 14, background: 'var(--accent-soft)', border: '1px solid rgba(13,138,96,.2)', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <Icon.Eye size={14} color="var(--accent-text)" />
+          <div style={{ flex: 1, fontSize: 12, color: 'var(--accent-text)' }}>
+            Halaman ini untuk <b>mengelola</b> (buat/edit/hapus). Untuk <b>melihat</b> dashboard hasilnya dalam satu tampilan, buka <Link to="/spv/my" style={{ color: 'var(--accent)', fontWeight: 600 }}>Dashboard Saya →</Link>
+          </div>
         </div>
 
         {!loaded && <SkeletonList count={3} />}

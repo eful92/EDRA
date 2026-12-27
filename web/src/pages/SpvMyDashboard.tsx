@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
@@ -11,6 +11,7 @@ import { toast } from '../lib/toast';
 import type { Widget, ChartType, Aggregation, Row, DashboardConfig } from '../lib/sheetDashboard';
 import { chartPalette, chartTypeLabel } from '../lib/sheetDashboard';
 import { fetchSheetGrid, extractSheetsIdFromUrl } from '../lib/gsheets';
+import { cachedQuery, invalidate } from '../lib/qcache';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
 type TemplateField = { template_id: string; field_key: string; label: string; field_type: string; dashboard_widget: string | null };
@@ -180,32 +181,37 @@ export default function SpvMyDashboard() {
     });
   }, []);
 
-  // Fetch rows per sheet dashboard yang visible
-  useEffect(() => {
-    sheetDashes.forEach((d) => {
-      if (visibleSheet(d.id) === false) return;        // skip yang di-hide
-      if (sheetData[d.id] || sheetErr[d.id] || sheetLoading[d.id]) return;
-      const id = extractSheetsIdFromUrl(d.source_url);
-      if (!id) { setSheetErr((e) => ({ ...e, [d.id]: 'URL tidak valid' })); return; }
-      setSheetLoading((l) => ({ ...l, [d.id]: true }));
-      fetchSheetGrid(id, d.source_tab || 'Sheet1', 2000).then((grid) => {
-        setSheetData((s) => ({ ...s, [d.id]: grid.rows as Row[] }));
-      }).catch((e) => {
-        setSheetErr((er) => ({ ...er, [d.id]: (e as Error).message || 'Gagal fetch' }));
-      }).finally(() => {
-        setSheetLoading((l) => ({ ...l, [d.id]: false }));
-      });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheetDashes, visible]);
+  // Lazy fetch per-dashboard: dipanggil saat card masuk viewport (observer di bawah)
+  // qcache 5 menit — re-visit halaman dalam window itu pakai cache
+  async function fetchSheetRows(d: SheetDash) {
+    if (sheetData[d.id] || sheetLoading[d.id] || sheetErr[d.id]) return;
+    const id = extractSheetsIdFromUrl(d.source_url);
+    if (!id) { setSheetErr((e) => ({ ...e, [d.id]: 'URL tidak valid' })); return; }
+    setSheetLoading((l) => ({ ...l, [d.id]: true }));
+    try {
+      const cacheKey = 'sheet:rows:' + d.id;
+      const grid = await cachedQuery(cacheKey, async () => {
+        const g = await fetchSheetGrid(id, d.source_tab || 'Sheet1', 2000);
+        return { data: g, error: null };
+      }, { ttl: 5 * 60_000 });
+      if (grid) setSheetData((s) => ({ ...s, [d.id]: grid.rows as Row[] }));
+    } catch (e) {
+      setSheetErr((er) => ({ ...er, [d.id]: (e as Error).message || 'Gagal fetch' }));
+    } finally {
+      setSheetLoading((l) => ({ ...l, [d.id]: false }));
+    }
+  }
 
   const visibleSheet = (id: string) => visible['sheet:' + id] !== false;
   function toggleSheet(id: string) { update({ visible: { ...visible, ['sheet:' + id]: visible['sheet:' + id] === false ? true : false } }); }
   async function refreshSheet(d: SheetDash) {
     const id = extractSheetsIdFromUrl(d.source_url);
     if (!id) return;
-    setSheetLoading((l) => ({ ...l, [d.id]: true }));
+    // Bust cache + reset state biar fetch fresh
+    invalidate('sheet:rows:' + d.id);
+    setSheetData((s) => { const n = { ...s }; delete n[d.id]; return n; });
     setSheetErr((e) => { const n = { ...e }; delete n[d.id]; return n; });
+    setSheetLoading((l) => ({ ...l, [d.id]: true }));
     try {
       const grid = await fetchSheetGrid(id, d.source_tab || 'Sheet1', 2000);
       setSheetData((s) => ({ ...s, [d.id]: grid.rows as Row[] }));
@@ -277,27 +283,34 @@ export default function SpvMyDashboard() {
 
       {showPicker && (
         <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-          {sheetDashes.length > 0 && (
-            <>
-              <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
-                <Icon.ChartBar size={11} /> Dashboard Google Sheet
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-                {sheetDashes.map((d) => (
-                  <label key={d.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: visibleSheet(d.id) ? '1px solid var(--warm)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: visibleSheet(d.id) ? 'var(--warm-soft)' : '#fff', color: visibleSheet(d.id) ? 'var(--warm-text)' : 'var(--gray-700)', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={visibleSheet(d.id)} onChange={() => toggleSheet(d.id)} />{d.name}
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
-          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>Dashboard laporan EDRA</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6 }}>Pilih yang ditampilkan ({sheetDashes.length + tpls.length} kartu)</div>
+            <Link to="/spv/sheets" style={{ fontSize: 11, color: 'var(--accent)', textDecoration: 'none' }}>Kelola sheet dashboard →</Link>
+          </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {tpls.map((t) => (
-              <label key={t.code} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: isVisible(t.code) ? '1px solid var(--accent)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: isVisible(t.code) ? 'var(--accent-soft)' : '#fff', color: isVisible(t.code) ? 'var(--accent-text)' : 'var(--gray-700)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={isVisible(t.code)} onChange={() => toggle(t.code)} />{t.name}
-              </label>
-            ))}
+            {/* Sheet dashboards dulu, lalu EDRA templates — satu list, icon prefix untuk kategori */}
+            {sheetDashes.map((d) => {
+              const on = visibleSheet(d.id);
+              return (
+                <label key={'s-' + d.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: on ? '1px solid var(--warm)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: on ? 'var(--warm-soft)' : '#fff', color: on ? 'var(--warm-text)' : 'var(--gray-700)', cursor: 'pointer' }} title="Dari Google Sheet">
+                  <input type="checkbox" checked={on} onChange={() => toggleSheet(d.id)} />
+                  <Icon.ChartBar size={11} color="currentColor" />{d.name}
+                </label>
+              );
+            })}
+            {tpls.map((t) => {
+              const on = isVisible(t.code);
+              return (
+                <label key={'t-' + t.code} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: on ? '1px solid var(--accent)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: on ? 'var(--accent-soft)' : '#fff', color: on ? 'var(--accent-text)' : 'var(--gray-700)', cursor: 'pointer' }} title="Laporan EDRA">
+                  <input type="checkbox" checked={on} onChange={() => toggle(t.code)} />
+                  <Icon.Clipboard size={11} color="currentColor" />{t.name}
+                </label>
+              );
+            })}
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon.ChartBar size={10} /> Google Sheet</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon.Clipboard size={10} /> Laporan EDRA</span>
           </div>
         </div>
       )}
@@ -310,62 +323,28 @@ export default function SpvMyDashboard() {
               <h2 style={{ fontSize: 15, fontWeight: 600 }}>Dashboard dari Google Sheet</h2>
               <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>Monitoring karyawan, safety, improvement — auto-sync dari spreadsheet</div>
             </div>
-            <Link to="/spv/sheets/new" className="btn" style={{ height: 30, padding: '0 12px', fontSize: 11 }}>
-              <Icon.Plus size={11} /> Hubungkan Sheet
-            </Link>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <Link to="/spv/sheets" className="btn" style={{ height: 30, padding: '0 12px', fontSize: 11 }} title="Buat, edit, hapus sheet dashboard">
+                <Icon.Settings size={11} /> Kelola
+              </Link>
+              <Link to="/spv/sheets/new" className="btn btn-primary" style={{ height: 30, padding: '0 12px', fontSize: 11 }}>
+                <Icon.Plus size={11} color="#fff" /> Hubungkan
+              </Link>
+            </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {sheetDashes.filter((d) => visibleSheet(d.id)).map((d) => {
-              const widgets = d.config_json?.widgets || [];
-              const rows = sheetData[d.id] || [];
-              const err = sheetErr[d.id];
-              const busy = sheetLoading[d.id];
-              return (
-                <div key={d.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                  <div style={{ padding: '10px 14px', borderBottom: 'var(--border)', display: 'flex', gap: 10, alignItems: 'center', background: 'var(--warm-soft)' }}>
-                    <span style={{ width: 28, height: 28, borderRadius: 'var(--r-md)', background: 'var(--warm)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Icon.ChartBar size={13} color="#fff" />
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>{d.name}</div>
-                      <div style={{ fontSize: 10, color: 'var(--gray-600)', marginTop: 1 }}>
-                        {rows.length ? rows.length + ' baris' : (busy ? 'Memuat...' : 'Belum ter-sync')}
-                        {d.last_synced_at && ' · ' + new Date(d.last_synced_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                      </div>
-                    </div>
-                    <button type="button" onClick={() => refreshSheet(d)} disabled={busy} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>
-                      <Icon.Refresh size={11} /> {busy ? '...' : 'Sync'}
-                    </button>
-                    <Link to={'/spv/sheets/' + d.id + '/edit'} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>
-                      <Icon.Settings size={11} /> Atur
-                    </Link>
-                    <button type="button" onClick={() => toggleSheet(d.id)} className="edra-icon-btn" style={{ background: 'transparent', border: 0, color: 'var(--gray-500)', cursor: 'pointer', padding: 4 }} title="Sembunyikan">
-                      <Icon.X size={13} />
-                    </button>
-                  </div>
-                  {err && (
-                    <div style={{ padding: 14, background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <Icon.Alert size={14} color="currentColor" />
-                      <div style={{ flex: 1 }}>Gagal fetch: {err}. Pastikan sheet di-share "Anyone with the link can view".</div>
-                    </div>
-                  )}
-                  {!err && widgets.length === 0 && (
-                    <div style={{ padding: 20, textAlign: 'center' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>Belum ada widget di-config. <Link to={'/spv/sheets/' + d.id + '/edit'} style={{ color: 'var(--accent)' }}>Atur widget →</Link></div>
-                    </div>
-                  )}
-                  {!err && widgets.length > 0 && (
-                    <div style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 10 }}>
-                      {widgets.map((w) => (
-                        <div key={w.id} style={widgetSize(w)}>
-                          <SheetWidget widget={w} rows={rows} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {sheetDashes.filter((d) => visibleSheet(d.id)).map((d) => (
+              <SheetDashCard
+                key={d.id}
+                d={d}
+                rows={sheetData[d.id]}
+                err={sheetErr[d.id]}
+                busy={sheetLoading[d.id]}
+                onVisible={() => fetchSheetRows(d)}
+                onRefresh={() => refreshSheet(d)}
+                onHide={() => toggleSheet(d.id)}
+              />
+            ))}
           </div>
         </div>
       )}
@@ -524,3 +503,86 @@ function WidgetsEditor({ widgets, fields, period, onChange, onReset }: {
     </div>
   );
 }
+
+// ============================================================
+// SheetDashCard — lazy-fetch via IntersectionObserver
+// Hanya trigger fetchSheetRows saat card masuk viewport
+// ============================================================
+function SheetDashCard({ d, rows, err, busy, onVisible, onRefresh, onHide }: {
+  d: SheetDash;
+  rows?: Row[];
+  err?: string;
+  busy?: boolean;
+  onVisible: () => void;
+  onRefresh: () => void;
+  onHide: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const triggered = useRef(false);
+  useEffect(() => {
+    if (!ref.current || triggered.current) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !triggered.current) {
+        triggered.current = true;
+        onVisible();
+        io.disconnect();
+      }
+    }, { rootMargin: "200px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [onVisible]);
+
+  const widgets = d.config_json?.widgets || [];
+  const data = rows || [];
+  return (
+    <div ref={ref} className="card" style={{ padding: 0, overflow: "hidden" }}>
+      <div style={{ padding: "10px 14px", borderBottom: "var(--border)", display: "flex", gap: 10, alignItems: "center", background: "var(--warm-soft)" }}>
+        <span style={{ width: 28, height: 28, borderRadius: "var(--r-md)", background: "var(--warm)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Icon.ChartBar size={13} color="#fff" />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--gray-900)" }}>{d.name}</div>
+          <div style={{ fontSize: 10, color: "var(--gray-600)", marginTop: 1 }}>
+            {data.length ? data.length + " baris" : (busy ? "Memuat..." : (triggered.current ? "Belum ter-sync" : "Scroll untuk memuat"))}
+            {d.last_synced_at && " · " + new Date(d.last_synced_at).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+          </div>
+        </div>
+        <button type="button" onClick={onRefresh} disabled={busy} className="btn" style={{ height: 26, padding: "0 8px", fontSize: 11 }}>
+          <Icon.Refresh size={11} /> {busy ? "..." : "Sync"}
+        </button>
+        <Link to={"/spv/sheets/" + d.id + "/edit"} className="btn" style={{ height: 26, padding: "0 8px", fontSize: 11 }}>
+          <Icon.Settings size={11} /> Atur
+        </Link>
+        <button type="button" onClick={onHide} className="edra-icon-btn" style={{ background: "transparent", border: 0, color: "var(--gray-500)", cursor: "pointer", padding: 4 }} title="Sembunyikan">
+          <Icon.X size={13} />
+        </button>
+      </div>
+      {err && (
+        <div style={{ padding: 14, background: "var(--danger-soft)", color: "var(--danger)", fontSize: 12, display: "flex", gap: 8, alignItems: "center" }}>
+          <Icon.Alert size={14} color="currentColor" />
+          <div style={{ flex: 1 }}>Gagal fetch: {err}. Pastikan sheet di-share &quot;Anyone with the link can view&quot;.</div>
+        </div>
+      )}
+      {!err && widgets.length === 0 && (
+        <div style={{ padding: 20, textAlign: "center" }}>
+          <div style={{ fontSize: 12, color: "var(--gray-500)" }}>Belum ada widget di-config. <Link to={"/spv/sheets/" + d.id + "/edit"} style={{ color: "var(--accent)" }}>Atur widget →</Link></div>
+        </div>
+      )}
+      {!err && widgets.length > 0 && busy && !data.length && (
+        <div style={{ padding: 40, textAlign: "center", color: "var(--gray-500)", fontSize: 12 }}>
+          <Icon.Refresh size={14} /> Memuat data...
+        </div>
+      )}
+      {!err && widgets.length > 0 && data.length > 0 && (
+        <div style={{ padding: 12, display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 10 }}>
+          {widgets.map((w) => (
+            <div key={w.id} style={widgetSize(w)}>
+              <SheetWidget widget={w} rows={data} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
