@@ -4,8 +4,10 @@ import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
 import './index.css';
 import { AuthProvider, useAuth } from './lib/auth';
 import { registerSW } from './lib/sw-register';
+import { startAutoDrain } from './lib/outbox';
 import ErrorBoundary from './components/ErrorBoundary';
 import Toaster from './components/Toaster';
+import StatusBar from './components/StatusBar';
 import Login from './pages/Login';  // eager — first entry point
 import PicHome from './pages/PicHome';  // eager — most common PIC landing
 
@@ -69,6 +71,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
     <AuthProvider>
+      <StatusBar />
       <HashRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -108,3 +111,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 // Register Service Worker setelah initial render
 registerSW();
+
+// Auto-drain outbox saat online (background submission untuk form yang gagal kirim)
+startAutoDrain();

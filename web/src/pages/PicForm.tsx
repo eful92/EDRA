@@ -7,6 +7,14 @@ import { loadDraft, saveDraft, clearDraft } from '../lib/draft';
 import FieldInput, { type Field } from '../components/FieldInput';
 import { Icon } from '../components/Icon';
 import { type Rule, runRules } from '../lib/rules';
+import { enqueue, registerHandler } from '../lib/outbox';
+import { toast } from '../lib/toast';
+
+// Register handler untuk retry drain — call GAS submit dengan payload yang sama
+registerHandler('report:submit', async (payload) => {
+  const { action, body, token } = payload as { action: string; body: Record<string, unknown>; token?: string };
+  await callGas(action, body, token);
+});
 
 export default function PicForm() {
   const { code = '' } = useParams();
@@ -85,15 +93,37 @@ export default function PicForm() {
       if (Object.keys(e).length) { setErrs(e); setMsg('Periksa isian yang ditandai merah.'); return; }
     }
     setBusy(true);
+    const action = asDraft ? 'reports.draft' : 'reports.submit';
+    const body = {
+      templateCode: code, payload: values, clientSubmissionId: cid, tgl: (values.tanggal as string) || new Date().toISOString().slice(0, 10)
+    };
     try {
-      const action = asDraft ? 'reports.draft' : 'reports.submit';
-      const row = await callGas<{ no: string }>(action, {
-        templateCode: code, payload: values, clientSubmissionId: cid, tgl: (values.tanggal as string) || new Date().toISOString().slice(0, 10)
-      }, token ?? undefined);
+      // Offline-aware: kalau browser tahu offline, langsung enqueue tanpa coba network
+      if (!navigator.onLine) throw new Error('offline');
+      const row = await callGas<{ no: string }>(action, body, token ?? undefined);
       if (!asDraft) clearDraft(code);
       setMsg((asDraft ? 'Draft tersimpan: ' : 'Terkirim: ') + row.no);
+      toast.success((asDraft ? 'Draft tersimpan: ' : 'Terkirim: ') + row.no);
       if (!asDraft) setTimeout(() => nav('/pic'), 1200);
-    } catch (x) { setMsg((x as Error).message); }
+    } catch (x) {
+      const err = (x as Error).message;
+      // Kalau submit (bukan draft) gagal karena offline/network → enqueue ke outbox
+      if (!asDraft && (err === 'offline' || /network|fetch|failed|timeout/i.test(err))) {
+        try {
+          await enqueue('report:submit', { action, body, token: token ?? undefined });
+          clearDraft(code);  // dipindah ke outbox, bukan draft lagi
+          toast.warning('Tidak ada sinyal — laporan disimpan di antrean. Akan auto-kirim saat online.', 6000);
+          setMsg('Masuk antrean outbox');
+          setTimeout(() => nav('/pic'), 1500);
+        } catch (qe) {
+          setMsg('Gagal simpan ke antrean: ' + (qe as Error).message);
+          toast.error('Gagal simpan ke antrean: ' + (qe as Error).message);
+        }
+      } else {
+        setMsg(err);
+        toast.error(err);
+      }
+    }
     finally { setBusy(false); }
   }
 

@@ -6,6 +6,8 @@ import MobileTabBar from '../components/MobileTabBar';
 import { Icon } from '../components/Icon';
 import { getIconComp } from '../components/IconPicker';
 import { Logo } from '../components/Logo';
+import { Skeleton } from '../components/Skeleton';
+import EmptyState from '../components/EmptyState';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
 type ExternalApp = { id: string; name: string; url: string; category: string; color: string | null; description: string | null };
@@ -22,6 +24,7 @@ function iconFor(t: { code: string; icon?: string | null }): string {
 export default function PicHome() {
   const { user, profile, signOut } = useAuth();
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [loadedTpl, setLoadedTpl] = useState(false);
   const [apps, setApps] = useState<ExternalApp[]>([]);
   const [recent, setRecent] = useState<RecentReport[]>([]);
   const [tplNames, setTplNames] = useState<Record<string, string>>({});
@@ -32,6 +35,7 @@ export default function PicHome() {
       const list = (data as Template[]) ?? [];
       setTemplates(list);
       setTplNames(Object.fromEntries(list.map((t) => [t.code, t.name])));
+      setLoadedTpl(true);
     });
     supabase.from('external_apps').select('id,name,url,category,color,description').eq('is_active', true).order('category').then(({ data }) => setApps((data as ExternalApp[]) ?? []));
   }, []);
@@ -89,8 +93,37 @@ export default function PicHome() {
         </div>
       </div>
 
+      {/* Loading skeleton Quick Launch */}
+      {!loadedTpl && (
+        <div style={{ padding: '0 16px', marginBottom: 20 }}>
+          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, padding: '0 4px 8px' }}>Buka Cepat</div>
+          <div className="card" style={{ padding: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} style={{ padding: '10px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                  <Skeleton width={44} height={44} radius={8} />
+                  <Skeleton width={40} height={10} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {loadedTpl && templates.length === 0 && (
+        <div style={{ padding: '0 16px', marginBottom: 20 }}>
+          <div className="card">
+            <EmptyState
+              icon={Icon.List}
+              title="Belum ada form aktif"
+              description="Hubungi admin untuk minta akses form."
+              compact
+            />
+          </div>
+        </div>
+      )}
+
       {/* Quick Launch — grid icon besar seperti app launcher home screen */}
-      {templates.length > 0 && (
+      {loadedTpl && templates.length > 0 && (
         <div style={{ padding: '0 16px', marginBottom: 20 }}>
           <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, padding: '0 4px 8px' }}>Buka Cepat</div>
           <div className="card" style={{ padding: 10 }}>
