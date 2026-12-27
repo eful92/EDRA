@@ -32,7 +32,7 @@ const typeMeta: Record<string, { icon: string; label: string }> = {
   photo:     { icon: '📷', label: 'Unggah foto' },
   signature: { icon: '✍',  label: 'Tanda tangan' }
 };
-const toneColors: Record<string, string> = { blue: '#1a73e8', green: '#188038', orange: '#e8710a', purple: '#9334e6', amber: '#f9a825', red: '#d93025' };
+const toneColors: Record<string, string> = { blue: 'var(--accent)', green: 'var(--success)', orange: 'var(--warning)', purple: '#9334e6', amber: 'var(--warning)', red: 'var(--danger)' };
 
 type MasterOpt = { value: string; label: string; category: string };
 type MasterItem = { kode: string; nama: string };
@@ -401,89 +401,89 @@ export default function AdminBuilder() {
     <Shell>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 22, color: '#1a2847' }}>Template & Form</h1>
-          <div style={{ fontSize: 13, color: '#64748b' }}>Buat form baru tanpa coding · gaya Google Forms, dukung opsi manual, Master, atau Google Sheets live-sync</div>
+          <h1 style={{ margin: 0, fontSize: 22, color: 'var(--gray-900)' }}>Template & Form</h1>
+          <div style={{ fontSize: 13, color: 'var(--gray-500)' }}>Buat form baru tanpa coding · gaya Google Forms, dukung opsi manual, Master, atau Google Sheets live-sync</div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #e5eaf0', background: showSchemaIO ? '#e8f0fe' : '#fff', color: '#1a73e8', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>📊 Spreadsheet I/O</button>
-          {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #e5eaf0', background: preview ? '#1a2847' : '#fff', color: preview ? '#fff' : '#1a2847', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : '👁 Pratinjau'}</button>}
-          <button type="button" onClick={() => setShowNew(true)} style={{ minHeight: 36, padding: '0 16px', background: '#1a73e8', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>+ Buat Form Baru</button>
+          <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: showSchemaIO ? 'var(--accent-soft)' : '#fff', color: 'var(--accent)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>📊 Spreadsheet I/O</button>
+          {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: preview ? 'var(--gray-900)' : '#fff', color: preview ? '#fff' : 'var(--gray-900)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : '👁 Pratinjau'}</button>}
+          <button type="button" onClick={() => setShowNew(true)} style={{ minHeight: 36, padding: '0 16px', background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>+ Buat Form Baru</button>
         </div>
       </div>
       {showSchemaIO && (
-        <div style={{ background: '#e8f0fe', border: '1px solid #c3dafe', borderRadius: 12, padding: 16, marginBottom: 14 }}>
+        <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-soft)', borderRadius: 12, padding: 16, marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: 14, color: '#1a2847' }}>📊 Spreadsheet Template Schema I/O</h3>
-              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, maxWidth: 700 }}>
+              <h3 style={{ margin: 0, fontSize: 14, color: 'var(--gray-900)' }}>📊 Spreadsheet Template Schema I/O</h3>
+              <div style={{ fontSize: 12, color: 'var(--gray-500)', marginTop: 4, maxWidth: 700 }}>
                 Export seluruh template + field sebagai CSV, edit di Google Sheets / Excel, lalu import kembali. Satu baris CSV = satu field. Kolom <code>template_code</code> yang sama otomatis di-grup jadi satu template.
                 <br />Kolom: <code>template_code, template_name, group_name, tone, section, field_key, label, field_type, required, options_source, options_manual, validation_min, validation_max, order_index</code>
                 <br />Options: isi <code>options_source</code> (contoh: <code>master_options:ekspedisi</code>, <code>master_items</code>, <code>gsheets:ID:Sheet1:A</code>) ATAU <code>options_manual</code> (pisah |).
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={exportSchemaCsv} style={{ minHeight: 36, padding: '0 14px', background: '#fff', border: '1px solid #c3dafe', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⬇ Export Semua Template</button>
-              <label style={{ minHeight: 36, padding: '0 14px', background: '#1a73e8', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+              <button type="button" onClick={exportSchemaCsv} style={{ minHeight: 36, padding: '0 14px', background: '#fff', border: '1px solid var(--accent-soft)', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⬇ Export Semua Template</button>
+              <label style={{ minHeight: 36, padding: '0 14px', background: 'var(--accent)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
                 📥 Import Template
                 <input type="file" accept=".csv" onChange={importSchemaCsv} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
               </label>
             </div>
           </div>
-          {schemaMsg && <div style={{ marginTop: 10, fontSize: 13, color: schemaMsg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontWeight: 600, padding: 8, background: schemaMsg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', borderRadius: 6 }}>{schemaMsg}</div>}
+          {schemaMsg && <div style={{ marginTop: 10, fontSize: 13, color: schemaMsg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontWeight: 600, padding: 8, background: schemaMsg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 6 }}>{schemaMsg}</div>}
         </div>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 18 }}>
         {/* LEFT RAIL — Template list */}
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, padding: '0 4px 6px' }}>Template Aktif</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.5, padding: '0 4px 6px' }}>Template Aktif</div>
           {tpls.map((t) => {
             const active = sel?.id === t.id;
-            const color = toneColors[t.tone || 'blue'] || '#1a73e8';
+            const color = toneColors[t.tone || 'blue'] || 'var(--accent)';
             return (
-              <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); setMsg(''); setActiveIdx(-1); }} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', border: 0, borderRadius: 10, background: active ? '#e8f0fe' : '#fff', cursor: 'pointer', textAlign: 'left', borderLeft: '3px solid ' + (active ? color : 'transparent') }}>
+              <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); setMsg(''); setActiveIdx(-1); }} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', border: 0, borderRadius: 10, background: active ? 'var(--accent-soft)' : '#fff', cursor: 'pointer', textAlign: 'left', borderLeft: '3px solid ' + (active ? color : 'transparent') }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: color + '20', color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>{t.name[0]}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: '#1a2847', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>{t.code} · v{t.current_version}{!t.is_active && ' · 🚫'}</div>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--gray-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
+                  <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{t.code} · v{t.current_version}{!t.is_active && ' · 🚫'}</div>
                 </div>
               </button>
             );
           })}
-          {tpls.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: '#64748b', fontSize: 13, border: '1px dashed #e5eaf0', borderRadius: 10 }}>Belum ada template.<br />Klik <b>+ Buat Form Baru</b>.</div>}
+          {tpls.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: 'var(--gray-500)', fontSize: 13, border: '1px dashed var(--gray-200)', borderRadius: 10 }}>Belum ada template.<br />Klik <b>+ Buat Form Baru</b>.</div>}
         </aside>
 
         {/* CENTER — Form editor (Google Forms style) */}
         <section>
           {!sel && (
-            <div style={{ padding: 60, textAlign: 'center', background: '#fff', border: '1px dashed #e5eaf0', borderRadius: 14 }}>
+            <div style={{ padding: 60, textAlign: 'center', background: '#fff', border: '1px dashed var(--gray-200)', borderRadius: 14 }}>
               <div style={{ fontSize: 40, marginBottom: 10 }}>📋</div>
-              <div style={{ fontSize: 15, color: '#1a2847', fontWeight: 700 }}>Pilih template untuk mulai edit</div>
-              <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>Atau klik <b>+ Buat Form Baru</b> di kanan atas</div>
+              <div style={{ fontSize: 15, color: 'var(--gray-900)', fontWeight: 700 }}>Pilih template untuk mulai edit</div>
+              <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Atau klik <b>+ Buat Form Baru</b> di kanan atas</div>
             </div>
           )}
 
           {sel && !preview && (
             <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* Template header card */}
-              <div style={{ background: '#fff', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '6px solid ' + (toneColors[sel.tone || 'blue'] || '#1a73e8') }}>
+              <div style={{ background: '#fff', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                     {(() => { const IC = getIconComp(sel.icon); return (
-                      <div style={{ width: 44, height: 44, borderRadius: 10, background: (toneColors[sel.tone || 'blue'] || '#1a73e8') + '18', color: toneColors[sel.tone || 'blue'] || '#1a73e8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <div style={{ width: 44, height: 44, borderRadius: 10, background: (toneColors[sel.tone || 'blue'] || 'var(--accent)') + '18', color: toneColors[sel.tone || 'blue'] || 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <IC size={22} color="currentColor" />
                       </div>
                     ); })()}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <h2 style={{ margin: 0, fontSize: 22, color: '#1a2847', fontWeight: 400 }}>{sel.name}</h2>
-                      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, fontSize: 12, color: '#64748b', flexWrap: 'wrap' }}>
+                      <h2 style={{ margin: 0, fontSize: 22, color: 'var(--gray-900)', fontWeight: 400 }}>{sel.name}</h2>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, fontSize: 12, color: 'var(--gray-500)', flexWrap: 'wrap' }}>
                         <span style={{ fontFamily: 'ui-monospace,monospace' }}>{sel.code}</span>
                         <span>·</span>
                         <span>v{sel.current_version}</span>
                         <span>·</span>
                         <span>{fields.length} pertanyaan</span>
                         {sel.group_name && <><span>·</span><span>{sel.group_name}</span></>}
-                        <span style={{ marginLeft: 'auto', padding: '2px 10px', borderRadius: 12, background: sel.is_active ? '#d4f0e3' : '#fdd4d6', color: sel.is_active ? '#0f6b48' : '#a8292f', fontWeight: 700, fontSize: 11 }}>{sel.is_active ? '● Aktif' : '○ Nonaktif'}</span>
+                        <span style={{ marginLeft: 'auto', padding: '2px 10px', borderRadius: 12, background: sel.is_active ? 'var(--success-soft)' : 'var(--danger-soft)', color: sel.is_active ? 'var(--success)' : 'var(--danger)', fontWeight: 700, fontSize: 11 }}>{sel.is_active ? '● Aktif' : '○ Nonaktif'}</span>
                       </div>
                       <div style={{ marginTop: 10, maxWidth: 260 }}>
                         <IconPicker value={sel.icon} onChange={async (v) => {
@@ -497,9 +497,9 @@ export default function AdminBuilder() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ width: 36, height: 36, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>⧉</button>
-                    <button type="button" onClick={toggleActive} title={sel.is_active ? 'Nonaktifkan template' : 'Aktifkan template'} style={{ width: 36, height: 36, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>{sel.is_active ? '🚫' : '✓'}</button>
-                    <button type="button" onClick={deleteTpl} title="Hapus template" style={{ width: 36, height: 36, border: '1px solid #f5b5b7', background: '#fff', color: '#a8292f', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>🗑</button>
+                    <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>⧉</button>
+                    <button type="button" onClick={toggleActive} title={sel.is_active ? 'Nonaktifkan template' : 'Aktifkan template'} style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>{sel.is_active ? '🚫' : '✓'}</button>
+                    <button type="button" onClick={deleteTpl} title="Hapus template" style={{ width: 36, height: 36, border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                     <button type="button" onClick={() => {
                       // Auto-set dashboard hint per field berdasarkan type + nama
                       const next = fields.map((f) => {
@@ -517,9 +517,9 @@ export default function AdminBuilder() {
                       });
                       setFields(next);
                       toast.success('Dashboard hint di-set otomatis untuk ' + next.filter((f) => f.dashboard_widget && !fields.find((old) => old.field_key === f.field_key)?.dashboard_widget).length + ' field. Simpan untuk aktifkan.');
-                    }} title="Set dashboard hint otomatis berdasarkan tipe & nama field" style={{ minHeight: 36, padding: '0 12px', border: '1px solid #c3dafe', background: '#eaf3fb', color: '#1a73e8', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⚡ Auto Dashboard</button>
-                    <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Simpan field</button>
-                    <button type="button" onClick={activate} style={{ minHeight: 36, padding: '0 14px', background: '#1a73e8', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Aktifkan versi baru</button>
+                    }} title="Set dashboard hint otomatis berdasarkan tipe & nama field" style={{ minHeight: 36, padding: '0 12px', border: '1px solid var(--accent-soft)', background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⚡ Auto Dashboard</button>
+                    <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Simpan field</button>
+                    <button type="button" onClick={activate} style={{ minHeight: 36, padding: '0 14px', background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Aktifkan versi baru</button>
                   </div>
                 </div>
               </div>
@@ -529,10 +529,10 @@ export default function AdminBuilder() {
                 <button type="button" onClick={() => setShowRules(!showRules)} style={{ display: 'flex', width: '100%', padding: 16, border: 0, background: 'transparent', cursor: 'pointer', alignItems: 'center', gap: 10, textAlign: 'left' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: '#e9d5ff', color: '#7e22ce', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>Σ</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: '#1a2847' }}>Business Rules <span style={{ fontSize: 11, color: '#64748b', fontWeight: 500 }}>({rules.length} rule)</span></div>
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>Validasi lintas-field data-driven (opsional) — tidak perlu coding</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--gray-900)' }}>Business Rules <span style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 500 }}>({rules.length} rule)</span></div>
+                    <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>Validasi lintas-field data-driven (opsional) — tidak perlu coding</div>
                   </div>
-                  <span style={{ color: '#64748b', fontSize: 14 }}>{showRules ? '▼' : '▶'}</span>
+                  <span style={{ color: 'var(--gray-500)', fontSize: 14 }}>{showRules ? '▼' : '▶'}</span>
                 </button>
                 {showRules && (
                   <div style={{ padding: '0 16px 16px' }}>
@@ -546,28 +546,28 @@ export default function AdminBuilder() {
                       <div key={i} style={{ border: '1px solid #e9d5ff', borderRadius: 8, padding: 12, marginBottom: 8 }}>
                         <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
                           <span style={{ background: '#8b5cf6', color: '#fff', padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700 }}>IF</span>
-                          <input value={r.when} onChange={(e) => updRule(i, { when: e.target.value })} placeholder="afkir > qty" style={{ flex: 1, minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 13, fontFamily: 'ui-monospace,monospace' }} />
+                          <input value={r.when} onChange={(e) => updRule(i, { when: e.target.value })} placeholder="afkir > qty" style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, fontFamily: 'ui-monospace,monospace' }} />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '80px 130px 1fr auto', gap: 8, alignItems: 'center' }}>
-                          <span style={{ background: '#16a34a', color: '#fff', padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700, textAlign: 'center' }}>THEN</span>
-                          <select value={r.then.action} onChange={(e) => updRuleThen(i, { action: e.target.value as Rule['then']['action'] })} style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+                          <span style={{ background: 'var(--success)', color: '#fff', padding: '2px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700, textAlign: 'center' }}>THEN</span>
+                          <select value={r.then.action} onChange={(e) => updRuleThen(i, { action: e.target.value as Rule['then']['action'] })} style={{ minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
                             <option value="error">❌ error (blok)</option>
                             <option value="warn">⚠ warn (notif)</option>
                             <option value="require">⚡ require (wajibkan)</option>
                           </select>
                           {r.then.action === 'require' ? (
-                            <select value={r.then.field || ''} onChange={(e) => updRuleThen(i, { field: e.target.value })} style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
+                            <select value={r.then.field || ''} onChange={(e) => updRuleThen(i, { field: e.target.value })} style={{ minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
                               <option value="">(pilih field)</option>
                               {fields.map((f) => <option key={f.field_key} value={f.field_key}>{f.label} ({f.field_key})</option>)}
                             </select>
                           ) : (
-                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan untuk PIC" style={{ minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 12 }} />
+                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan untuk PIC" style={{ minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12 }} />
                           )}
-                          <button type="button" onClick={() => removeRule(i)} style={{ padding: '6px 10px', border: '1px solid #fca5a5', background: '#fff', color: '#dc2626', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>🗑</button>
+                          <button type="button" onClick={() => removeRule(i)} style={{ padding: '6px 10px', border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>🗑</button>
                         </div>
                         {r.then.action === 'require' && (
                           <div style={{ marginTop: 6 }}>
-                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan error (opsional, default: '[field] wajib diisi')" style={{ width: '100%', minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 12, boxSizing: 'border-box' }} />
+                            <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan error (opsional, default: '[field] wajib diisi')" style={{ width: '100%', minHeight: 32, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12, boxSizing: 'border-box' }} />
                           </div>
                         )}
                       </div>
@@ -579,7 +579,7 @@ export default function AdminBuilder() {
 
               {/* Fields as Google-Forms style question cards */}
               {fields.length === 0 && (
-                <div style={{ padding: 40, textAlign: 'center', color: '#64748b', border: '1px dashed #e5eaf0', borderRadius: 10, background: '#fff' }}>
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--gray-500)', border: '1px dashed var(--gray-200)', borderRadius: 10, background: '#fff' }}>
                   Belum ada pertanyaan. Klik <b>+ Tambah pertanyaan</b> di bawah untuk mulai.
                 </div>
               )}
@@ -594,22 +594,22 @@ export default function AdminBuilder() {
                   // COLLAPSED CARD (compact row, Google Forms style)
                   return (
                     <div key={i} onClick={() => setActiveIdx(i)} style={{ background: '#fff', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
-                      <div style={{ width: 28, height: 28, borderRadius: 6, background: '#f1f5f9', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{meta.icon}</div>
+                      <div style={{ width: 28, height: 28, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{meta.icon}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 14, color: '#1a2847', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {f.label || <span style={{ color: '#9fb8b0', fontStyle: 'italic' }}>(tanpa label)</span>}
-                          {f.is_required && <span style={{ color: '#d93025', marginLeft: 4 }}>*</span>}
+                        <div style={{ fontSize: 14, color: 'var(--gray-900)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {f.label || <span style={{ color: 'var(--gray-400)', fontStyle: 'italic' }}>(tanpa label)</span>}
+                          {f.is_required && <span style={{ color: 'var(--danger)', marginLeft: 4 }}>*</span>}
                         </div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                        <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>
                           {meta.label} · {f.section || 'Umum'}
                           {needsOpts && f.options_json?.options?.length ? ' · ' + f.options_json.options.length + ' opsi' : ''}
                           {src ? ' · ' + src : ''}
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 2 }}>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, -1); }} title="Naik" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: '#64748b', fontSize: 11 }}>▲</button>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, 1); }} title="Turun" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: '#64748b', fontSize: 11 }}>▼</button>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); removeField(i); }} title="Hapus" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: '#a8292f', fontSize: 13 }}>🗑</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, -1); }} title="Naik" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--gray-500)', fontSize: 11 }}>▲</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, 1); }} title="Turun" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--gray-500)', fontSize: 11 }}>▼</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); removeField(i); }} title="Hapus" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--danger)', fontSize: 13 }}>🗑</button>
                       </div>
                     </div>
                   );
@@ -617,21 +617,21 @@ export default function AdminBuilder() {
 
                 // EXPANDED CARD (full editor)
                 return (
-                  <div key={i} style={{ background: '#fff', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || '#1a73e8') }}>
+                  <div key={i} style={{ background: '#fff', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
                     {/* Top row: question + type */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 14, alignItems: 'flex-start' }}>
                       <div>
-                        <input value={f.label} onChange={(e) => updF(i, { label: e.target.value })} placeholder="Pertanyaan tanpa judul" style={{ width: '100%', border: 0, borderBottom: '1px solid #e5eaf0', padding: '8px 2px', fontSize: 16, background: 'transparent', boxSizing: 'border-box', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = '#1a73e8'} onBlur={(e) => e.target.style.borderBottomColor = '#e5eaf0'} />
+                        <input value={f.label} onChange={(e) => updF(i, { label: e.target.value })} placeholder="Pertanyaan tanpa judul" style={{ width: '100%', border: 0, borderBottom: '1px solid var(--gray-200)', padding: '8px 2px', fontSize: 16, background: 'transparent', boxSizing: 'border-box', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = 'var(--accent)'} onBlur={(e) => e.target.style.borderBottomColor = 'var(--gray-200)'} />
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
-                          <span style={{ fontSize: 10, color: '#64748b', fontWeight: 700 }}>KEY</span>
-                          <input value={f.field_key} onChange={(e) => updF(i, { field_key: e.target.value })} placeholder="field_key" style={{ width: 200, border: '1px solid #e5eaf0', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontFamily: 'ui-monospace,monospace', background: '#f8f9fa' }} />
-                          <span style={{ fontSize: 10, color: '#64748b', fontWeight: 700, marginLeft: 8 }}>SECTION</span>
-                          <input value={f.section || ''} onChange={(e) => updF(i, { section: e.target.value })} placeholder="Umum" style={{ width: 160, border: '1px solid #e5eaf0', borderRadius: 4, padding: '4px 8px', fontSize: 11, background: '#f8f9fa' }} />
+                          <span style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 700 }}>KEY</span>
+                          <input value={f.field_key} onChange={(e) => updF(i, { field_key: e.target.value })} placeholder="field_key" style={{ width: 200, border: '1px solid var(--gray-200)', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontFamily: 'ui-monospace,monospace', background: 'var(--gray-50)' }} />
+                          <span style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 700, marginLeft: 8 }}>SECTION</span>
+                          <input value={f.section || ''} onChange={(e) => updF(i, { section: e.target.value })} placeholder="Umum" style={{ width: 160, border: '1px solid var(--gray-200)', borderRadius: 4, padding: '4px 8px', fontSize: 11, background: 'var(--gray-50)' }} />
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <span style={{ width: 32, height: 32, borderRadius: 6, background: '#f1f5f9', color: '#1a2847', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{meta.icon}</span>
-                        <select value={f.field_type} onChange={(e) => updF(i, { field_type: e.target.value, options_json: ['select','radio','checkbox'].includes(e.target.value) ? (f.options_json || { options: [] }) : null })} style={{ flex: 1, minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 13, background: '#fff', cursor: 'pointer' }}>
+                        <span style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-900)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{meta.icon}</span>
+                        <select value={f.field_type} onChange={(e) => updF(i, { field_type: e.target.value, options_json: ['select','radio','checkbox'].includes(e.target.value) ? (f.options_json || { options: [] }) : null })} style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, background: '#fff', cursor: 'pointer' }}>
                           {types.map((t) => <option key={t} value={t}>{typeMeta[t]?.label || t}</option>)}
                         </select>
                       </div>
@@ -641,7 +641,7 @@ export default function AdminBuilder() {
                     {needsOpts && (
                       <div style={{ marginTop: 16 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5 }}>Opsi {f.options_json?.options?.length ? '· ' + f.options_json.options.length : ''}</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Opsi {f.options_json?.options?.length ? '· ' + f.options_json.options.length : ''}</div>
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             <select value={src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : src.startsWith('gsheets:') ? 'gsheets' : 'manual'} onChange={(e) => {
                               const val = e.target.value;
@@ -649,20 +649,20 @@ export default function AdminBuilder() {
                               else if (val === 'master_items') updF(i, { options_json: { source: 'master_items' } });
                               else if (val === 'gsheets') openSheetsPicker(i);
                               else updF(i, { options_json: { source: val } });
-                            }} style={{ minHeight: 32, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', fontSize: 12, background: '#fff', cursor: 'pointer' }}>
+                            }} style={{ minHeight: 32, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12, background: '#fff', cursor: 'pointer' }}>
                               <option value="manual">📝 Manual</option>
                               <option value="master_items">📦 Master Item</option>
                               {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Master: {c}</option>)}
                               <option value="gsheets">📊 Google Sheets</option>
                             </select>
-                            <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '6px 12px', border: '1px solid #16845b', background: '#fff', color: '#0f6b48', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import</button>
+                            <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '6px 12px', border: '1px solid var(--success)', background: '#fff', color: 'var(--success)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import</button>
                             {(!src || src === '') && f.options_json?.options?.length ? (
                               <button type="button" onClick={async () => {
                                 const cat = prompt('Simpan ke Master kategori (pilih atau ketik baru):\n' + masterCats.join(', '), masterCats[0]);
                                 if (cat && cat.trim()) await saveOptsToMaster(f.options_json!.options!, cat.trim().toLowerCase());
-                              }} style={{ padding: '6px 12px', border: '1px solid #1a73e8', background: '#fff', color: '#1a73e8', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>⬆ Simpan ke Master</button>
+                              }} style={{ padding: '6px 12px', border: '1px solid var(--accent)', background: '#fff', color: 'var(--accent)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>⬆ Simpan ke Master</button>
                             ) : null}
-                            {src && <button type="button" onClick={() => previewMaster(src)} style={{ padding: '6px 12px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>👁 Preview</button>}
+                            {src && <button type="button" onClick={() => previewMaster(src)} style={{ padding: '6px 12px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>👁 Preview</button>}
                           </div>
                         </div>
 
@@ -670,34 +670,34 @@ export default function AdminBuilder() {
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {(f.options_json?.options || []).map((opt, oi) => (
                               <div key={oi} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 4px' }}>
-                                <span style={{ width: 20, color: '#64748b', fontSize: 14, textAlign: 'center' }}>{f.field_type === 'radio' ? '○' : f.field_type === 'checkbox' ? '☐' : (oi + 1) + '.'}</span>
+                                <span style={{ width: 20, color: 'var(--gray-500)', fontSize: 14, textAlign: 'center' }}>{f.field_type === 'radio' ? '○' : f.field_type === 'checkbox' ? '☐' : (oi + 1) + '.'}</span>
                                 <input value={opt} onChange={(e) => {
                                   const next = [...(f.options_json?.options || [])];
                                   next[oi] = e.target.value;
                                   updF(i, { options_json: { options: next } });
-                                }} placeholder={'Opsi ' + (oi + 1)} style={{ flex: 1, border: 0, borderBottom: '1px solid transparent', padding: '6px 2px', fontSize: 13, background: 'transparent', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = '#1a73e8'} onBlur={(e) => e.target.style.borderBottomColor = 'transparent'} />
+                                }} placeholder={'Opsi ' + (oi + 1)} style={{ flex: 1, border: 0, borderBottom: '1px solid transparent', padding: '6px 2px', fontSize: 13, background: 'transparent', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = 'var(--accent)'} onBlur={(e) => e.target.style.borderBottomColor = 'transparent'} />
                                 <button type="button" onClick={() => {
                                   const next = (f.options_json?.options || []).filter((_, j) => j !== oi);
                                   updF(i, { options_json: { options: next } });
-                                }} style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: '#64748b', fontSize: 14 }} title="Hapus opsi">×</button>
+                                }} style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--gray-500)', fontSize: 14 }} title="Hapus opsi">×</button>
                               </div>
                             ))}
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 4px' }}>
-                              <span style={{ width: 20, color: '#9fb8b0', fontSize: 14, textAlign: 'center' }}>{f.field_type === 'radio' ? '○' : f.field_type === 'checkbox' ? '☐' : ((f.options_json?.options?.length || 0) + 1) + '.'}</span>
+                              <span style={{ width: 20, color: 'var(--gray-400)', fontSize: 14, textAlign: 'center' }}>{f.field_type === 'radio' ? '○' : f.field_type === 'checkbox' ? '☐' : ((f.options_json?.options?.length || 0) + 1) + '.'}</span>
                               <button type="button" onClick={() => {
                                 const next = [...(f.options_json?.options || []), ''];
                                 updF(i, { options_json: { options: next } });
-                              }} style={{ background: 'transparent', border: 0, color: '#1a73e8', fontSize: 13, cursor: 'pointer', padding: '6px 2px', fontWeight: 600, textAlign: 'left' }}>+ Tambah opsi</button>
+                              }} style={{ background: 'transparent', border: 0, color: 'var(--accent)', fontSize: 13, cursor: 'pointer', padding: '6px 2px', fontWeight: 600, textAlign: 'left' }}>+ Tambah opsi</button>
                             </div>
                           </div>
                         ) : src.startsWith('gsheets:') ? (
-                          <div style={{ padding: 12, background: '#e8f0fe', borderRadius: 8, fontSize: 12 }}>
-                            <div style={{ color: '#1a2847', fontWeight: 600, marginBottom: 4 }}>📊 Live sync dari Google Sheets</div>
-                            <div style={{ color: '#64748b', fontFamily: 'ui-monospace,monospace', fontSize: 11, marginBottom: 6 }}>{src}</div>
-                            <button type="button" onClick={() => openSheetsPicker(i)} style={{ padding: '4px 10px', border: '1px solid #c3dafe', background: '#fff', borderRadius: 4, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: '#1a73e8' }}>✏ Ubah URL/Sheet/Kolom</button>
+                          <div style={{ padding: 12, background: 'var(--accent-soft)', borderRadius: 8, fontSize: 12 }}>
+                            <div style={{ color: 'var(--gray-900)', fontWeight: 600, marginBottom: 4 }}>📊 Live sync dari Google Sheets</div>
+                            <div style={{ color: 'var(--gray-500)', fontFamily: 'ui-monospace,monospace', fontSize: 11, marginBottom: 6 }}>{src}</div>
+                            <button type="button" onClick={() => openSheetsPicker(i)} style={{ padding: '4px 10px', border: '1px solid var(--accent-soft)', background: '#fff', borderRadius: 4, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>✏ Ubah URL/Sheet/Kolom</button>
                           </div>
                         ) : (
-                          <div style={{ padding: 12, color: '#64748b', fontSize: 12, background: '#f8f9fa', borderRadius: 8 }}>
+                          <div style={{ padding: 12, color: 'var(--gray-500)', fontSize: 12, background: 'var(--gray-50)', borderRadius: 8 }}>
                             Opsi terhubung ke <b>{src}</b>. Sinkron otomatis saat Master Data berubah. Kelola di <b>Admin → Master Data</b>.
                           </div>
                         )}
@@ -708,21 +708,21 @@ export default function AdminBuilder() {
                     {f.field_type === 'number' && (
                       <>
                         <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
                             MIN
-                            <input type="number" value={String(f.validation_json?.min ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), min: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
+                            <input type="number" value={String(f.validation_json?.min ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), min: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid var(--gray-200)', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
                           </label>
-                          <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-500)', display: 'flex', alignItems: 'center', gap: 6 }}>
                             MAX
-                            <input type="number" value={String(f.validation_json?.max ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), max: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid #e5eaf0', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
+                            <input type="number" value={String(f.validation_json?.max ?? '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), max: e.target.value === '' ? undefined : Number(e.target.value) } })} style={{ width: 80, minHeight: 30, border: '1px solid var(--gray-200)', borderRadius: 4, padding: '0 8px', fontSize: 12 }} />
                           </label>
                         </div>
-                        <div style={{ marginTop: 10, padding: 12, background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: '#92400e', marginBottom: 6 }}>
-                            <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span> FORMULA (opsional — field jadi read-only computed)
+                        <div style={{ marginTop: 10, padding: 12, background: 'var(--warning-soft)', border: '1px solid var(--warning)', borderRadius: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: 'var(--warning)', marginBottom: 6 }}>
+                            <span style={{ background: 'var(--warning-soft)', color: 'var(--warning)', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span> FORMULA (opsional — field jadi read-only computed)
                           </div>
-                          <input value={String((f.validation_json as { formula?: string } | null)?.formula || '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), formula: e.target.value || undefined } })} placeholder="contoh: qty * harga, afkir / qty * 100, (selesai - mulai) / 60" style={{ width: '100%', minHeight: 36, border: '1px solid #fcd34d', borderRadius: 6, padding: '0 10px', fontSize: 12, fontFamily: 'ui-monospace,monospace', background: '#fff', boxSizing: 'border-box' }} />
-                          <div style={{ fontSize: 10, color: '#92400e', marginTop: 6, lineHeight: 1.5 }}>
+                          <input value={String((f.validation_json as { formula?: string } | null)?.formula || '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), formula: e.target.value || undefined } })} placeholder="contoh: qty * harga, afkir / qty * 100, (selesai - mulai) / 60" style={{ width: '100%', minHeight: 36, border: '1px solid var(--warning)', borderRadius: 6, padding: '0 10px', fontSize: 12, fontFamily: 'ui-monospace,monospace', background: '#fff', boxSizing: 'border-box' }} />
+                          <div style={{ fontSize: 10, color: 'var(--warning)', marginTop: 6, lineHeight: 1.5 }}>
                             <b>Operator:</b> + - * / % ( )<br />
                             <b>Fungsi:</b> min, max, round, abs, avg, sum, if(cond, a, b)<br />
                             <b>Perbandingan di if:</b> &gt; &lt; == != &gt;= &lt;=<br />
@@ -734,22 +734,22 @@ export default function AdminBuilder() {
 
                     {/* Type-specific preview helper */}
                     {['text','textarea','number','date','time','month'].includes(f.field_type) && (
-                      <div style={{ marginTop: 14, padding: 10, background: '#f8f9fa', borderRadius: 6, color: '#64748b', fontSize: 12, fontStyle: 'italic' }}>Pratinjau: {meta.label}</div>
+                      <div style={{ marginTop: 14, padding: 10, background: 'var(--gray-50)', borderRadius: 6, color: 'var(--gray-500)', fontSize: 12, fontStyle: 'italic' }}>Pratinjau: {meta.label}</div>
                     )}
-                    {f.field_type === 'photo' && <div style={{ marginTop: 14, padding: 16, background: '#f8f9fa', borderRadius: 6, color: '#64748b', fontSize: 12, textAlign: 'center' }}>📷 PIC akan diminta upload/ambil foto</div>}
-                    {f.field_type === 'signature' && <div style={{ marginTop: 14, padding: 16, background: '#f8f9fa', borderRadius: 6, color: '#64748b', fontSize: 12, textAlign: 'center' }}>✍ PIC tanda tangan di canvas</div>}
+                    {f.field_type === 'photo' && <div style={{ marginTop: 14, padding: 16, background: 'var(--gray-50)', borderRadius: 6, color: 'var(--gray-500)', fontSize: 12, textAlign: 'center' }}>📷 PIC akan diminta upload/ambil foto</div>}
+                    {f.field_type === 'signature' && <div style={{ marginTop: 14, padding: 16, background: 'var(--gray-50)', borderRadius: 6, color: 'var(--gray-500)', fontSize: 12, textAlign: 'center' }}>✍ PIC tanda tangan di canvas</div>}
 
                     {/* Bottom bar: actions + required toggle */}
-                    <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--gray-100)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ display: 'flex', gap: 4 }}>
-                        <button type="button" onClick={() => move(i, -1)} title="Naik" style={{ width: 34, height: 34, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▲</button>
-                        <button type="button" onClick={() => move(i, 1)} title="Turun" style={{ width: 34, height: 34, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▼</button>
-                        <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid #f5b5b7', background: '#fff', color: '#a8292f', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
+                        <button type="button" onClick={() => move(i, -1)} title="Naik" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▲</button>
+                        <button type="button" onClick={() => move(i, 1)} title="Turun" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▼</button>
+                        <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                       </div>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#374151' }} title="Hint untuk Dashboard Saya: cara field ini di-visualize secara otomatis">
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--gray-700)' }} title="Hint untuk Dashboard Saya: cara field ini di-visualize secara otomatis">
                           <span style={{ fontWeight: 500 }}>Dashboard</span>
-                          <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, background: '#fff' }}>
+                          <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid var(--gray-300)', borderRadius: 6, fontSize: 12, background: '#fff' }}>
                             <option value="">Auto (otomatis)</option>
                             <option value="hidden">Sembunyikan</option>
                             <option value="kpi-count">KPI · Hitung</option>
@@ -764,13 +764,13 @@ export default function AdminBuilder() {
                             <option value="dist-bar">Distribusi · Bar</option>
                           </select>
                         </label>
-                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#1a2847', cursor: 'pointer' }}>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--gray-900)', cursor: 'pointer' }}>
                           <span style={{ fontWeight: 600 }}>Wajib</span>
-                          <button type="button" onClick={() => updF(i, { is_required: !f.is_required })} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: f.is_required ? '#1a73e8' : '#cbd5e0', position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
+                          <button type="button" onClick={() => updF(i, { is_required: !f.is_required })} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: f.is_required ? 'var(--accent)' : 'var(--gray-300)', position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
                             <span style={{ position: 'absolute', top: 2, left: f.is_required ? 20 : 2, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left .2s', boxShadow: '0 2px 4px rgba(0,0,0,.2)' }} />
                           </button>
                         </label>
-                        <button type="button" onClick={() => setActiveIdx(-1)} title="Tutup edit" style={{ padding: '6px 14px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Selesai</button>
+                        <button type="button" onClick={() => setActiveIdx(-1)} title="Tutup edit" style={{ padding: '6px 14px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Selesai</button>
                       </div>
                     </div>
                   </div>
@@ -778,16 +778,16 @@ export default function AdminBuilder() {
               })}
 
               {/* Add field floating button */}
-              <button type="button" onClick={addField} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1px dashed #c3dafe', background: '#fff', borderRadius: 8, cursor: 'pointer', fontWeight: 600, color: '#1a73e8', fontSize: 14, boxShadow: '0 1px 2px rgba(0,0,0,.05)' }}>
-                <span style={{ width: 26, height: 26, borderRadius: 13, background: '#e8f0fe', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>+</span>
+              <button type="button" onClick={addField} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1px dashed var(--accent-soft)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontWeight: 600, color: 'var(--accent)', fontSize: 14, boxShadow: '0 1px 2px rgba(0,0,0,.05)' }}>
+                <span style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>+</span>
                 Tambah pertanyaan
               </button>
 
               {msg && (
-                <div style={{ color: msg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 13, padding: 14, background: msg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', borderRadius: 10, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: msg.startsWith('❌') ? '1px solid #f5b5b7' : '1px solid #a7d9bf' }}>
+                <div style={{ color: msg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontSize: 13, padding: 14, background: msg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 10, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: msg.startsWith('❌') ? '1px solid var(--danger-soft)' : '1px solid var(--success-soft)' }}>
                   <span>{msg}</span>
                   {!msg.startsWith('❌') && (
-                    <a href="#/pic" target="_blank" rel="noopener" style={{ padding: '6px 14px', background: '#fff', color: '#0f6b48', borderRadius: 6, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid #a7d9bf' }}>👁 Lihat di Mode PIC ↗</a>
+                    <a href="#/pic" target="_blank" rel="noopener" style={{ padding: '6px 14px', background: '#fff', color: 'var(--success)', borderRadius: 6, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid var(--success-soft)' }}>👁 Lihat di Mode PIC ↗</a>
                   )}
                 </div>
               )}
@@ -828,31 +828,31 @@ export default function AdminBuilder() {
             function previewReset() { setPreviewValues({}); setPreviewErrs({}); }
             const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
             const frameWidth = previewDevice === 'mobile' ? 420 : 720;
-            const tone = toneColors[sel.tone || 'blue'] || '#1a73e8';
+            const tone = toneColors[sel.tone || 'blue'] || 'var(--accent)';
 
             return (
               <div style={{ maxWidth: 820, margin: '0 auto' }}>
                 {/* Toolbar preview */}
-                <div style={{ background: '#1a2847', color: '#fff', borderRadius: 10, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div style={{ background: 'var(--gray-900)', color: '#fff', borderRadius: 10, padding: '10px 14px', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 700 }}>👁 Mode Pratinjau Interaktif</div>
-                    <div style={{ fontSize: 11, color: '#9fb8d0' }}>Isi form seperti PIC — data TIDAK tersimpan</div>
+                    <div style={{ fontSize: 11, color: 'var(--gray-400)' }}>Isi form seperti PIC — data TIDAK tersimpan</div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,.1)', borderRadius: 8, padding: 3 }}>
                       {(['mobile','desktop'] as const).map((d) => (
-                        <button key={d} type="button" onClick={() => setPreviewDevice(d)} style={{ padding: '6px 12px', border: 0, borderRadius: 6, background: previewDevice === d ? '#fff' : 'transparent', color: previewDevice === d ? '#1a2847' : '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>{d === 'mobile' ? '📱 Mobile' : '🖥 Desktop'}</button>
+                        <button key={d} type="button" onClick={() => setPreviewDevice(d)} style={{ padding: '6px 12px', border: 0, borderRadius: 6, background: previewDevice === d ? '#fff' : 'transparent', color: previewDevice === d ? 'var(--gray-900)' : '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>{d === 'mobile' ? '📱 Mobile' : '🖥 Desktop'}</button>
                       ))}
                     </div>
                     <button type="button" onClick={previewReset} style={{ padding: '7px 14px', background: 'rgba(255,255,255,.1)', border: 0, color: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>↺ Reset isian</button>
-                    <button type="button" onClick={previewValidate} style={{ padding: '7px 14px', background: '#16845b', color: '#fff', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>✓ Test Validasi</button>
+                    <button type="button" onClick={previewValidate} style={{ padding: '7px 14px', background: 'var(--success)', color: '#fff', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>✓ Test Validasi</button>
                   </div>
                 </div>
 
                 {/* Device frame */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <div style={{ width: frameWidth, maxWidth: '100%', background: previewDevice === 'mobile' ? '#1a2847' : 'transparent', borderRadius: previewDevice === 'mobile' ? 32 : 0, padding: previewDevice === 'mobile' ? '48px 10px 24px' : 0, transition: 'all .2s' }}>
-                    <div style={{ background: '#f0f4f2', borderRadius: previewDevice === 'mobile' ? 22 : 10, overflow: 'hidden', minHeight: 400 }}>
+                  <div style={{ width: frameWidth, maxWidth: '100%', background: previewDevice === 'mobile' ? 'var(--gray-900)' : 'transparent', borderRadius: previewDevice === 'mobile' ? 32 : 0, padding: previewDevice === 'mobile' ? '48px 10px 24px' : 0, transition: 'all .2s' }}>
+                    <div style={{ background: 'var(--gray-50)', borderRadius: previewDevice === 'mobile' ? 22 : 10, overflow: 'hidden', minHeight: 400 }}>
                       {/* Simulated PIC form header */}
                       <div style={{ background: tone, color: '#fff', padding: '18px 18px 20px', borderRadius: previewDevice === 'mobile' ? '22px 22px 22px 22px' : '10px 10px 0 0' }}>
                         <div style={{ fontSize: 11, opacity: 0.85 }}>PT Wahana Duta Jaya Rucika</div>
@@ -863,30 +863,30 @@ export default function AdminBuilder() {
                       {/* Form body */}
                       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
                         {fields.length === 0 && (
-                          <div style={{ padding: 30, textAlign: 'center', color: '#6b7a74', fontSize: 13 }}>
+                          <div style={{ padding: 30, textAlign: 'center', color: 'var(--gray-600)', fontSize: 13 }}>
                             Belum ada pertanyaan. Kembali ke edit untuk menambah.
                           </div>
                         )}
                         {sections.map((s) => (
                           <div key={s} style={{ background: '#fff', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                            <h3 style={{ margin: 0, fontSize: 12, color: '#6b7a74', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700 }}>{s}</h3>
+                            <h3 style={{ margin: 0, fontSize: 12, color: 'var(--gray-600)', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700 }}>{s}</h3>
                             {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
-                              <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: '#0f1e18' }}>
+                              <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>
                                 <span>
-                                  {f.label || <span style={{ color: '#9fb8b0', fontStyle: 'italic' }}>(tanpa label)</span>}
-                                  {f.is_required && <span style={{ color: '#d93025' }}> *</span>}
+                                  {f.label || <span style={{ color: 'var(--gray-400)', fontStyle: 'italic' }}>(tanpa label)</span>}
+                                  {f.is_required && <span style={{ color: 'var(--danger)' }}> *</span>}
                                 </span>
                                 <FieldInput field={f as PicField} value={previewValues[f.field_key]} onChange={(v) => previewSet(f.field_key, v)} allValues={previewValues} />
-                                {previewErrs[f.field_key] && <span style={{ color: '#a8292f', fontSize: 11, padding: '4px 8px', background: '#fdd4d6', borderRadius: 6 }}>⚠ {previewErrs[f.field_key]}</span>}
+                                {previewErrs[f.field_key] && <span style={{ color: 'var(--danger)', fontSize: 11, padding: '4px 8px', background: 'var(--danger-soft)', borderRadius: 6 }}>⚠ {previewErrs[f.field_key]}</span>}
                               </label>
                             ))}
                           </div>
                         ))}
                         {fields.length > 0 && (
                           <>
-                            <div style={{ fontSize: 11, color: '#6b7a74', textAlign: 'center' }}>Simulasi · data tidak tersimpan</div>
+                            <div style={{ fontSize: 11, color: 'var(--gray-600)', textAlign: 'center' }}>Simulasi · data tidak tersimpan</div>
                             <div style={{ display: 'flex', gap: 8 }}>
-                              <button type="button" onClick={previewReset} style={{ minHeight: 44, padding: '0 16px', border: '1px solid #e5ebe8', borderRadius: 12, background: '#fff', fontWeight: 600, color: '#6b7a74', cursor: 'pointer' }}>Reset</button>
+                              <button type="button" onClick={previewReset} style={{ minHeight: 44, padding: '0 16px', border: '1px solid var(--gray-200)', borderRadius: 12, background: '#fff', fontWeight: 600, color: 'var(--gray-600)', cursor: 'pointer' }}>Reset</button>
                               <button type="button" onClick={previewValidate} style={{ flex: 1, minHeight: 44, border: 0, borderRadius: 12, background: tone, color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>✓ Test Kirim (simulasi)</button>
                             </div>
                           </>
@@ -898,9 +898,9 @@ export default function AdminBuilder() {
 
                 {/* Submitted values peek */}
                 {Object.keys(previewValues).length > 0 && (
-                  <details style={{ marginTop: 20, background: '#fff', borderRadius: 10, padding: 14, border: '1px solid #e5eaf0' }}>
-                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700, color: '#1a2847' }}>🔎 Lihat isian JSON ({Object.keys(previewValues).length} field terisi)</summary>
-                    <pre style={{ background: '#f8f9fa', padding: 12, borderRadius: 6, fontSize: 11, overflow: 'auto', marginTop: 8 }}>{JSON.stringify(previewValues, null, 2)}</pre>
+                  <details style={{ marginTop: 20, background: '#fff', borderRadius: 10, padding: 14, border: '1px solid var(--gray-200)' }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--gray-900)' }}>🔎 Lihat isian JSON ({Object.keys(previewValues).length} field terisi)</summary>
+                    <pre style={{ background: 'var(--gray-50)', padding: 12, borderRadius: 6, fontSize: 11, overflow: 'auto', marginTop: 8 }}>{JSON.stringify(previewValues, null, 2)}</pre>
                   </details>
                 )}
               </div>
@@ -914,35 +914,35 @@ export default function AdminBuilder() {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>📊 Google Sheets sebagai Sumber Opsi</h2>
-              <button type="button" onClick={() => setSheetsModal(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+              <button type="button" onClick={() => setSheetsModal(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
             </div>
-            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 12, padding: 10, background: '#fef9e7', borderRadius: 8 }}>
+            <div style={{ fontSize: 12, color: 'var(--gray-600)', marginBottom: 12, padding: 10, background: 'var(--warning-soft)', borderRadius: 8 }}>
               <b>⚠ Penting:</b> Spreadsheet harus di-share "Anyone with the link can view" (public). Baris 1 di-skip otomatis sebagai header. Setiap perubahan di Sheets akan tersync ke form setelah max 1-5 menit (cache).
             </div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 10 }}>URL Google Sheets *
-              <input value={sheetsUrl} onChange={(e) => setSheetsUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit" style={{ width: '100%', minHeight: 44, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, fontSize: 12, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} autoFocus />
+              <input value={sheetsUrl} onChange={(e) => setSheetsUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit" style={{ width: '100%', minHeight: 44, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, fontSize: 12, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} autoFocus />
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
               <label style={{ fontSize: 12, fontWeight: 700 }}>Nama Sheet (tab)
-                <input value={sheetsSheet} onChange={(e) => setSheetsSheet(e.target.value)} placeholder="Sheet1" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
+                <input value={sheetsSheet} onChange={(e) => setSheetsSheet(e.target.value)} placeholder="Sheet1" style={{ width: '100%', minHeight: 40, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
               </label>
               <label style={{ fontSize: 12, fontWeight: 700 }}>Kolom
-                <input value={sheetsCol} onChange={(e) => setSheetsCol(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} placeholder="A" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} />
+                <input value={sheetsCol} onChange={(e) => setSheetsCol(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} placeholder="A" style={{ width: '100%', minHeight: 40, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} />
               </label>
             </div>
-            <button type="button" onClick={testSheets} disabled={sheetsBusy || !sheetsUrl} style={{ marginTop: 12, width: '100%', minHeight: 40, background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsBusy || !sheetsUrl ? 'default' : 'pointer', opacity: sheetsBusy || !sheetsUrl ? 0.5 : 1 }}>{sheetsBusy ? '⏳ Mengambil...' : '👁 Test & Preview'}</button>
-            {sheetsErr && <div style={{ color: '#a8292f', fontSize: 12, marginTop: 10, padding: 8, background: '#fdd4d6', borderRadius: 6 }}>❌ {sheetsErr}</div>}
+            <button type="button" onClick={testSheets} disabled={sheetsBusy || !sheetsUrl} style={{ marginTop: 12, width: '100%', minHeight: 40, background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsBusy || !sheetsUrl ? 'default' : 'pointer', opacity: sheetsBusy || !sheetsUrl ? 0.5 : 1 }}>{sheetsBusy ? '⏳ Mengambil...' : '👁 Test & Preview'}</button>
+            {sheetsErr && <div style={{ color: 'var(--danger)', fontSize: 12, marginTop: 10, padding: 8, background: 'var(--danger-soft)', borderRadius: 6 }}>❌ {sheetsErr}</div>}
             {sheetsPreview.length > 0 && (
-              <div style={{ marginTop: 10, padding: 10, background: '#d4f0e3', borderRadius: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#0d8a60', marginBottom: 6 }}>✓ Ditemukan {sheetsPreview.length}{sheetsPreview.length >= 20 ? '+' : ''} opsi (preview 20 pertama):</div>
+              <div style={{ marginTop: 10, padding: 10, background: 'var(--success-soft)', borderRadius: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--success)', marginBottom: 6 }}>✓ Ditemukan {sheetsPreview.length}{sheetsPreview.length >= 20 ? '+' : ''} opsi (preview 20 pertama):</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxHeight: 160, overflowY: 'auto' }}>
-                  {sheetsPreview.map((o, i) => <span key={i} style={{ padding: '3px 10px', background: '#fff', border: '1px solid #c8e6d4', borderRadius: 12, fontSize: 11 }}>{o}</span>)}
+                  {sheetsPreview.map((o, i) => <span key={i} style={{ padding: '3px 10px', background: '#fff', border: '1px solid var(--success-soft)', borderRadius: 12, fontSize: 11 }}>{o}</span>)}
                 </div>
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button type="button" onClick={() => setSheetsModal(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button type="button" onClick={saveSheetsSource} disabled={!sheetsPreview.length} style={{ flex: 1, minHeight: 44, background: sheetsPreview.length ? '#16845b' : '#9db5c7', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsPreview.length ? 'pointer' : 'default' }}>✓ Gunakan sumber ini</button>
+              <button type="button" onClick={() => setSheetsModal(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={saveSheetsSource} disabled={!sheetsPreview.length} style={{ flex: 1, minHeight: 44, background: sheetsPreview.length ? 'var(--success)' : 'var(--gray-400)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsPreview.length ? 'pointer' : 'default' }}>✓ Gunakan sumber ini</button>
             </div>
           </div>
         </div>
@@ -953,41 +953,41 @@ export default function AdminBuilder() {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>📥 Import Opsi Field</h2>
-              <button type="button" onClick={() => setImportIdx(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+              <button type="button" onClick={() => setImportIdx(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
             </div>
-            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: 'var(--gray-600)', marginBottom: 10 }}>
               Field: <b>{fields[importIdx]?.label}</b>. Paste atau upload file CSV/TXT. Pemisah bisa baris baru, koma, titik koma, atau tab. Kalau ada header (koma/tab di baris pertama), hanya kolom pertama diambil.
             </div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Upload file
               <input type="file" accept=".csv,.tsv,.txt" onChange={handleFileImport} style={{ display: 'block', marginTop: 4, fontSize: 12 }} />
             </label>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginTop: 10 }}>Atau paste di sini
-              <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={10} placeholder={'Contoh:\nSICOA\nKAMADJAJA\nMJI\nATAU: sicoa,kamadjaja,mji'} style={{ width: '100%', border: '1px solid #cfd9e4', borderRadius: 6, padding: 10, marginTop: 4, boxSizing: 'border-box', fontSize: 12, fontFamily: 'ui-monospace,monospace' }} autoFocus />
+              <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={10} placeholder={'Contoh:\nSICOA\nKAMADJAJA\nMJI\nATAU: sicoa,kamadjaja,mji'} style={{ width: '100%', border: '1px solid var(--gray-300)', borderRadius: 6, padding: 10, marginTop: 4, boxSizing: 'border-box', fontSize: 12, fontFamily: 'ui-monospace,monospace' }} autoFocus />
             </label>
             {importText && (
-              <div style={{ marginTop: 8, padding: 8, background: '#eaf3fb', borderRadius: 6, fontSize: 11, color: '#1769aa' }}>
+              <div style={{ marginTop: 8, padding: 8, background: 'var(--accent-soft)', borderRadius: 6, fontSize: 11, color: 'var(--accent)' }}>
                 📋 Terdeteksi <b>{parseOpts(importText).length}</b> opsi: {parseOpts(importText).slice(0, 5).join(', ')}{parseOpts(importText).length > 5 && '...'}
               </div>
             )}
-            <div style={{ marginTop: 12, padding: 10, background: '#f7f9fc', borderRadius: 6 }}>
+            <div style={{ marginTop: 12, padding: 10, background: 'var(--gray-50)', borderRadius: 6 }}>
               <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
                 <input type="checkbox" checked={importSaveMaster} onChange={(e) => setImportSaveMaster(e.target.checked)} />
                 Juga simpan ke Master Data (reusable di form lain)
               </label>
               {importSaveMaster && (
                 <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, color: '#5b6b80' }}>Kategori:</span>
-                  <select value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value)} style={{ flex: 1, minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px' }}>
+                  <span style={{ fontSize: 12, color: 'var(--gray-600)' }}>Kategori:</span>
+                  <select value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value)} style={{ flex: 1, minHeight: 34, border: '1px solid var(--gray-300)', borderRadius: 6, padding: '0 10px' }}>
                     {masterCats.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <input value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))} placeholder="atau kategori baru" style={{ flex: 1, minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 10px', fontFamily: 'ui-monospace,monospace', fontSize: 11 }} />
+                  <input value={importSaveCat} onChange={(e) => setImportSaveCat(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))} placeholder="atau kategori baru" style={{ flex: 1, minHeight: 34, border: '1px solid var(--gray-300)', borderRadius: 6, padding: '0 10px', fontFamily: 'ui-monospace,monospace', fontSize: 11 }} />
                 </div>
               )}
             </div>
-            {importMsg && <div style={{ color: importMsg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 12, marginTop: 10, padding: 8, background: importMsg.startsWith('❌') ? '#fdecec' : '#e9f7f1', borderRadius: 6 }}>{importMsg}</div>}
+            {importMsg && <div style={{ color: importMsg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontSize: 12, marginTop: 10, padding: 8, background: importMsg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 6 }}>{importMsg}</div>}
             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              <button type="button" onClick={() => setImportIdx(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button type="button" onClick={runImport} disabled={!importText.trim()} style={{ flex: 1, minHeight: 44, background: importText.trim() ? '#16845b' : '#9db5c7', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: importText.trim() ? 'pointer' : 'default' }}>Import {parseOpts(importText).length} opsi</button>
+              <button type="button" onClick={() => setImportIdx(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={runImport} disabled={!importText.trim()} style={{ flex: 1, minHeight: 44, background: importText.trim() ? 'var(--success)' : 'var(--gray-400)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: importText.trim() ? 'pointer' : 'default' }}>Import {parseOpts(importText).length} opsi</button>
             </div>
           </div>
         </div>
@@ -998,12 +998,12 @@ export default function AdminBuilder() {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>👁 Preview: {masterPreview.src}</h3>
-              <button type="button" onClick={() => setMasterPreview(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+              <button type="button" onClick={() => setMasterPreview(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
             </div>
-            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{masterPreview.items.length} opsi aktif. Yang PIC akan lihat di form:</div>
-            <div style={{ overflowY: 'auto', border: '1px solid #e3e9f0', borderRadius: 8 }}>
-              {masterPreview.items.map((o, i) => <div key={i} style={{ padding: '8px 12px', borderTop: i ? '1px solid #e3e9f0' : 0, fontSize: 13 }}>{o}</div>)}
-              {masterPreview.items.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: '#5b6b80', fontSize: 13 }}>Master kosong. Tambah data di Admin → Master Data dulu.</div>}
+            <div style={{ fontSize: 12, color: 'var(--gray-600)', marginBottom: 8 }}>{masterPreview.items.length} opsi aktif. Yang PIC akan lihat di form:</div>
+            <div style={{ overflowY: 'auto', border: '1px solid var(--gray-200)', borderRadius: 8 }}>
+              {masterPreview.items.map((o, i) => <div key={i} style={{ padding: '8px 12px', borderTop: i ? '1px solid var(--gray-200)' : 0, fontSize: 13 }}>{o}</div>)}
+              {masterPreview.items.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: 'var(--gray-600)', fontSize: 13 }}>Master kosong. Tambah data di Admin → Master Data dulu.</div>}
             </div>
           </div>
         </div>
@@ -1014,48 +1014,48 @@ export default function AdminBuilder() {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 480 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>Buat Form Baru</h2>
-              <button type="button" onClick={() => setShowNew(false)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80', lineHeight: 1 }}>×</button>
+              <button type="button" onClick={() => setShowNew(false)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)', lineHeight: 1 }}>×</button>
             </div>
-            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 14 }}>Form baru akan muncul di menu PIC dan dashboard SPV otomatis. Kode harus unik dan hanya huruf kecil/angka/underscore.</div>
+            <div style={{ fontSize: 12, color: 'var(--gray-600)', marginBottom: 14 }}>Form baru akan muncul di menu PIC dan dashboard SPV otomatis. Kode harus unik dan hanya huruf kecil/angka/underscore.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Kode unik *
-                <input value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })} placeholder="mis. inspeksi, audit_5r, komplain" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, fontFamily: 'ui-monospace,monospace', boxSizing: 'border-box' }} autoFocus />
+                <input value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })} placeholder="mis. inspeksi, audit_5r, komplain" style={{ width: '100%', minHeight: 40, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, fontFamily: 'ui-monospace,monospace', boxSizing: 'border-box' }} autoFocus />
               </label>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Nama tampilan *
-                <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="mis. Inspeksi Harian, Audit 5R" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
+                <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="mis. Inspeksi Harian, Audit 5R" style={{ width: '100%', minHeight: 40, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
               </label>
               <label style={{ fontSize: 12, fontWeight: 600 }}>
                 Kategori menu PIC
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 400, marginTop: 2 }}>Form akan muncul di Beranda PIC dalam section ini</div>
-                <select value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }}>
+                <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 400, marginTop: 2 }}>Form akan muncul di Beranda PIC dalam section ini</div>
+                <select value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} style={{ width: '100%', minHeight: 40, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }}>
                   {Array.from(new Set(['LAPORAN', 'OPERASIONAL', 'CHECKER', 'PK_NCUP', 'QC', 'UTILITY', ...groups.map((g) => g.name)])).map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
-                <input value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} placeholder="Atau ketik kategori baru" style={{ width: '100%', minHeight: 36, border: '1px solid #e5eaf0', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 12, boxSizing: 'border-box' }} />
+                <input value={draft.group_name} onChange={(e) => setDraft({ ...draft, group_name: e.target.value })} placeholder="Atau ketik kategori baru" style={{ width: '100%', minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', marginTop: 4, fontSize: 12, boxSizing: 'border-box' }} />
               </label>
-              <div style={{ background: '#e8f0fe', border: '1px solid #c3dafe', borderRadius: 8, padding: 12, fontSize: 12, color: '#1a2847' }}>
+              <div style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-soft)', borderRadius: 8, padding: 12, fontSize: 12, color: 'var(--gray-900)' }}>
                 <b>📍 Nanti akan muncul:</b><br />
                 <div style={{ marginTop: 6 }}>PIC → Beranda → <b>{draft.group_name || 'LAPORAN'}</b> → <b style={{ color: toneColors[draft.tone || 'blue'] }}>{draft.name || 'Nama form'}</b></div>
-                <div style={{ marginTop: 6, color: '#64748b', fontSize: 11 }}>Default: terlihat oleh semua PIC aktif. Atur pembatasan di <b>Admin → User & Akses</b> jika perlu.</div>
+                <div style={{ marginTop: 6, color: 'var(--gray-500)', fontSize: 11 }}>Default: terlihat oleh semua PIC aktif. Atur pembatasan di <b>Admin → User & Akses</b> jika perlu.</div>
               </div>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Warna tema
                 <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                   {tones.map((t) => {
-                    const colorMap: Record<string, string> = { blue: '#1769aa', green: '#16845b', orange: '#bd6a17', purple: '#7351b5', amber: '#d98a2b', red: '#c43d42' };
+                    const colorMap: Record<string, string> = { blue: 'var(--accent)', green: 'var(--success)', orange: 'var(--warning)', purple: '#7351b5', amber: 'var(--warning)', red: 'var(--danger)' };
                     return (
-                      <button key={t} type="button" onClick={() => setDraft({ ...draft, tone: t })} style={{ width: 40, height: 40, border: draft.tone === t ? '3px solid #102b46' : '1px solid #cfd9e4', background: colorMap[t], borderRadius: 8, cursor: 'pointer' }} title={t} />
+                      <button key={t} type="button" onClick={() => setDraft({ ...draft, tone: t })} style={{ width: 40, height: 40, border: draft.tone === t ? '3px solid var(--gray-900)' : '1px solid var(--gray-300)', background: colorMap[t], borderRadius: 8, cursor: 'pointer' }} title={t} />
                     );
                   })}
                 </div>
               </label>
               <label style={{ fontSize: 12, fontWeight: 600 }}>Icon menu
-                <div style={{ fontSize: 11, color: '#64748b', fontWeight: 400, marginTop: 2, marginBottom: 6 }}>Icon tampil di sidebar, Beranda PIC, dan kartu laporan</div>
+                <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 400, marginTop: 2, marginBottom: 6 }}>Icon tampil di sidebar, Beranda PIC, dan kartu laporan</div>
                 <IconPicker value={draft.icon} onChange={(v) => setDraft({ ...draft, icon: v })} />
               </label>
-              {newErr && <div style={{ color: '#a8292f', fontSize: 12 }}>{newErr}</div>}
+              {newErr && <div style={{ color: 'var(--danger)', fontSize: 12 }}>{newErr}</div>}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button type="button" onClick={() => setShowNew(false)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
-              <button type="button" onClick={createTpl} style={{ flex: 1, minHeight: 44, background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Buat & Mulai Edit Field</button>
+              <button type="button" onClick={() => setShowNew(false)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={createTpl} style={{ flex: 1, minHeight: 44, background: 'var(--success)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Buat & Mulai Edit Field</button>
             </div>
           </div>
         </div>

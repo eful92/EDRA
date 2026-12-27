@@ -11,7 +11,7 @@ const rolesAll = ['PIC','ADMIN','MANAGER','SPV'];
 
 export default function AdminApps() {
   const [rows, setRows] = useState<App[]>([]);
-  const [draft, setDraft] = useState<Partial<App>>({ color: '#0d8a60', roles: ['PIC'], category: '' });
+  const [draft, setDraft] = useState<Partial<App>>({ color: 'var(--success)', roles: ['PIC'], category: '' });
   const [editId, setEditId] = useState<string | null>(null);
 
   async function load() { const { data } = await supabase.from('external_apps').select('*').order('category'); setRows((data as App[]) ?? []); }
@@ -27,7 +27,7 @@ export default function AdminApps() {
       : await supabase.from('external_apps').insert(payload);
     if (error) { toast.error(error.message); return; }
     toast.success(editId ? 'Diperbarui' : 'Ditambahkan');
-    setDraft({ color: '#0d8a60', roles: ['PIC'], category: '' }); setEditId(null); load();
+    setDraft({ color: 'var(--success)', roles: ['PIC'], category: '' }); setEditId(null); load();
   }
 
   function exportCsv() {
@@ -52,7 +52,7 @@ export default function AdminApps() {
         const cells = line.match(/(?:[^",]|"[^"]*")+/g)?.map((c) => c.trim().replace(/^"|"$/g, '')) || [];
         const o: Record<string, string> = {}; head.forEach((h, i) => { o[h] = cells[i] || ''; });
         if (!o.name || !o.url || !o.category) { failed++; continue; }
-        const payload = { name: o.name, url: o.url, category: o.category, color: o.color || '#0d8a60', description: o.description || '', roles: (o.roles || 'PIC').split('|').map((r) => r.trim()).filter(Boolean), is_active: o.is_active !== 'false' };
+        const payload = { name: o.name, url: o.url, category: o.category, color: o.color || 'var(--success)', description: o.description || '', roles: (o.roles || 'PIC').split('|').map((r) => r.trim()).filter(Boolean), is_active: o.is_active !== 'false' };
         const { error } = await supabase.from('external_apps').insert(payload);
         if (error) failed++; else ok++;
       }
@@ -142,7 +142,7 @@ export default function AdminApps() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, marginTop: 14 }}>
-            <button type="button" onClick={() => { setDraft({ color: '#0d8a60', roles: ['PIC'], category: '' }); setEditId(null); }} className="btn">Batal</button>
+            <button type="button" onClick={() => { setDraft({ color: 'var(--success)', roles: ['PIC'], category: '' }); setEditId(null); }} className="btn">Batal</button>
             <button type="button" onClick={save} className="btn btn-primary" style={{ flex: 1 }}>{editId ? 'Simpan' : 'Tambahkan'}</button>
           </div>
         </div>
