@@ -1,42 +1,57 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
 import './index.css';
 import { AuthProvider, useAuth } from './lib/auth';
-import Login from './pages/Login';
-import PicHome from './pages/PicHome';
-import PicForm from './pages/PicForm';
-import PicHistory from './pages/PicHistory';
-import PicLembur from './pages/PicLembur';
-import SpvDashboard from './pages/SpvDashboard';
-import SpvMyDashboard from './pages/SpvMyDashboard';
-import SpvLemburSummary from './pages/SpvLemburSummary';
-import DataExplorer from './pages/DataExplorer';
+import { registerSW } from './lib/sw-register';
 import ErrorBoundary from './components/ErrorBoundary';
 import Toaster from './components/Toaster';
-import SpvMobile from './pages/SpvMobile';
-import ReportReview from './pages/ReportReview';
-import AbnormalFollowup from './pages/AbnormalFollowup';
-import PrintReport from './pages/PrintReport';
-import Compare from './pages/Compare';
-import DataChat from './pages/DataChat';
-import Notifications from './pages/Notifications';
-import Help from './pages/Help';
-import AdminMenu from './pages/AdminMenu';
-import AdminBuilder from './pages/AdminBuilder';
-import AdminUsers from './pages/AdminUsers';
-import AdminMaster from './pages/AdminMaster';
-import AdminApps from './pages/AdminApps';
-import AdminAudit from './pages/AdminAudit';
-import AdminSettings from './pages/AdminSettings';
-import AdminImport from './pages/AdminImport';
+import Login from './pages/Login';  // eager — first entry point
+import PicHome from './pages/PicHome';  // eager — most common PIC landing
+
+// Lazy load — split per role bundle
+const PicForm = lazy(() => import('./pages/PicForm'));
+const PicHistory = lazy(() => import('./pages/PicHistory'));
+const PicLembur = lazy(() => import('./pages/PicLembur'));
+const SpvDashboard = lazy(() => import('./pages/SpvDashboard'));
+const SpvMyDashboard = lazy(() => import('./pages/SpvMyDashboard'));
+const SpvLemburSummary = lazy(() => import('./pages/SpvLemburSummary'));
+const DataExplorer = lazy(() => import('./pages/DataExplorer'));
+const SpvMobile = lazy(() => import('./pages/SpvMobile'));
+const ReportReview = lazy(() => import('./pages/ReportReview'));
+const AbnormalFollowup = lazy(() => import('./pages/AbnormalFollowup'));
+const PrintReport = lazy(() => import('./pages/PrintReport'));
+const Compare = lazy(() => import('./pages/Compare'));
+const DataChat = lazy(() => import('./pages/DataChat'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Help = lazy(() => import('./pages/Help'));
+const AdminMenu = lazy(() => import('./pages/AdminMenu'));
+const AdminBuilder = lazy(() => import('./pages/AdminBuilder'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const AdminMaster = lazy(() => import('./pages/AdminMaster'));
+const AdminApps = lazy(() => import('./pages/AdminApps'));
+const AdminAudit = lazy(() => import('./pages/AdminAudit'));
+const AdminSettings = lazy(() => import('./pages/AdminSettings'));
+const AdminImport = lazy(() => import('./pages/AdminImport'));
+
+function RouteFallback() {
+  return (
+    <div style={{ padding: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gray-500)', fontSize: 13 }}>
+        <div style={{ width: 16, height: 16, border: '2px solid var(--gray-200)', borderTopColor: 'var(--accent)', borderRadius: '50%', animation: 'edra-spin 0.6s linear infinite' }} />
+        Memuat halaman…
+      </div>
+      <style>{`@keyframes edra-spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
 
 function Guard({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { user, profile, loading } = useAuth();
-  if (loading) return <div style={{ padding: 20 }}>Memuat...</div>;
+  if (loading) return <RouteFallback />;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && profile && !roles.includes(profile.role)) return <Navigate to="/" replace />;
-  return <>{children}</>;
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
 
 function Home() {
@@ -88,3 +103,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+// Register Service Worker setelah initial render
+registerSW();

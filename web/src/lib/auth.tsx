@@ -55,7 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
   };
-  const signOut = async () => { await supabase.auth.signOut(); };
+  const signOut = async () => {
+    // Clear in-memory query cache supaya user lain tidak lihat data sesi lama
+    const { clearCache } = await import('./qcache');
+    clearCache();
+    await supabase.auth.signOut();
+  };
 
   return <AuthCtx.Provider value={{ user, profile, loading, token, signIn, signOut }}>{children}</AuthCtx.Provider>;
 }

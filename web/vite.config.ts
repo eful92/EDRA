@@ -6,11 +6,21 @@ export default defineConfig({
   base: './',
   server: { port: 5173 },
   build: {
+    target: 'es2020',
+    cssCodeSplit: false,  // single CSS file — biar cache-able sekali
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          supabase: ['@supabase/supabase-js']
+        manualChunks(id) {
+          // Vendor split by package
+          if (id.includes('node_modules')) {
+            if (id.includes('react-router')) return 'router';
+            if (id.includes('react') || id.includes('scheduler')) return 'react';
+            if (id.includes('supabase') || id.includes('@supabase')) return 'supabase';
+            return 'vendor';
+          }
+          // Shared app internals
+          if (id.includes('/src/components/')) return 'ui';
+          if (id.includes('/src/lib/')) return 'lib';
         }
       }
     }

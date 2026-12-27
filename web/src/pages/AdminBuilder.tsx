@@ -7,6 +7,7 @@ import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
 import { IconPicker, getIconComp } from '../components/IconPicker';
 import { toast } from '../lib/toast';
+import { invalidate } from '../lib/qcache';
 
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; icon: string | null; rules_json?: Rule[] };
 type OJ = { source?: string; options?: string[] } | null;
@@ -146,6 +147,8 @@ export default function AdminBuilder() {
     } else {
       sheetMsg = ' (spreadsheet lama tetap dipakai)';
     }
+    // Invalidate sidebar cache supaya template baru/update tampil langsung di semua session
+    invalidate('sidebar:*');
     setMsg('✓ PUBLISHED v' + v + sheetMsg + '. Form live di PIC Beranda → "' + (sel.group_name || 'Lainnya') + '".');
     load();
   }

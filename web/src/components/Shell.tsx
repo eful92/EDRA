@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
+import { cachedQuery } from '../lib/qcache';
 import { Icon } from './Icon';
 import { getIconComp } from './IconPicker';
 
@@ -70,15 +71,20 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       const role = profile?.role;
       let codes: string[] | null = null;
       if (role === 'PIC') {
-        const { data: fa } = await supabase.from('form_access').select('template_code').eq('user_id', user.id).eq('can_view', true);
+        const faKey = 'sidebar:form_access:' + user.id;
+        const fa = await cachedQuery<{ template_code: string }[]>(faKey, async () => {
+          return await supabase.from('form_access').select('template_code').eq('user_id', user.id).eq('can_view', true);
+        }, { ttl: 60_000 });
         if (!fa || fa.length === 0) { setDynGroups([]); return; }
-        codes = (fa as { template_code: string }[]).map((x) => x.template_code);
+        codes = fa.map((x) => x.template_code);
         if (codes.length === 0) { setDynGroups([]); return; }
       }
-      let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
-      if (codes) q = q.in('code', codes);
-      const { data } = await q.order('group_name', { nullsFirst: false }).order('name');
-      const rows = (data as { code: string; name: string; group_name: string | null; icon: string | null }[] | null) ?? [];
+      const tplKey = 'sidebar:templates:' + (codes ? codes.sort().join(',') : 'all');
+      const rows = (await cachedQuery<{ code: string; name: string; group_name: string | null; icon: string | null }[]>(tplKey, async () => {
+        let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
+        if (codes) q = q.in('code', codes);
+        return await q.order('group_name', { nullsFirst: false }).order('name');
+      }, { ttl: 60_000 })) ?? [];
       const groups = new Map<string, Item[]>();
       for (const r of rows) {
         const g = (r.group_name || 'LAPORAN').toUpperCase();
