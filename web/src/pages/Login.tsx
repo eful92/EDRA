@@ -24,13 +24,12 @@ export default function Login() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--gray-50)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 380 }}>
-        {/* Logo + brand */}
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ display: 'inline-flex', marginBottom: 16 }}>
-            <Logo size={44} color="var(--accent)" variant="mark" />
+        {/* Logo brand penuh */}
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <div style={{ display: 'inline-flex', marginBottom: 8 }}>
+            <Logo variant="wordmark" size={80} />
           </div>
-          <h1 style={{ fontSize: 22, letterSpacing: '-0.02em', margin: 0 }}>Masuk ke EDRA</h1>
-          <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Enterprise Dynamic Reporting & Analytics</div>
+          <div style={{ fontSize: 13, color: 'var(--gray-500)' }}>Masuk untuk melanjutkan</div>
         </div>
 
         {/* Form card */}

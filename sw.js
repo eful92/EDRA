@@ -5,7 +5,7 @@
  * - Images / Drive: cache-first with 7-day expiration
  * - Bump VERSION setiap deploy untuk invalidate cache lama
  */
-const VERSION = 'edra-v7';
+const VERSION = 'edra-v8';
 const APP_SHELL = 'edra-shell-' + VERSION;
 const RUNTIME_API = 'edra-api-' + VERSION;
 const RUNTIME_IMG = 'edra-img-' + VERSION;
@@ -17,7 +17,10 @@ const PRECACHE = [
   SCOPE + 'index.html',
   SCOPE + '404.html',
   SCOPE + 'favicon.svg',
-  SCOPE + 'apple-touch-icon.svg',
+  SCOPE + 'favicon-32.png',
+  SCOPE + 'apple-touch-icon.png',
+  SCOPE + 'edra-mark.png',
+  SCOPE + 'edra-logo.png',
   SCOPE + 'manifest.webmanifest',
 ];
 

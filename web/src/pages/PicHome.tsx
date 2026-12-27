@@ -64,7 +64,7 @@ export default function PicHome() {
       {/* Header */}
       <header style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: 'var(--border)', background: '#fff' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Logo size={28} color="var(--accent)" variant="mark" />
+          <Logo size={32} variant="mark" />
           <div>
             <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.01em' }}>{profile?.full_name?.split(' ')[0] || 'PIC'}</div>
             <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4 }}>EDRA · {profile?.role || 'PIC'}</div>
