@@ -36,6 +36,9 @@ const AdminAudit = lazy(() => import('./pages/AdminAudit'));
 const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminImport = lazy(() => import('./pages/AdminImport'));
 const AdminSetup = lazy(() => import('./pages/AdminSetup'));
+const SheetDashboardList = lazy(() => import('./pages/SheetDashboardList'));
+const SheetDashboardNew = lazy(() => import('./pages/SheetDashboardNew'));
+const SheetDashboardView = lazy(() => import('./pages/SheetDashboardView'));
 
 function RouteFallback() {
   return (
@@ -101,6 +104,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/settings" element={<Guard roles={Admin}><AdminSettings /></Guard>} />
           <Route path="/admin/import" element={<Guard roles={Admin}><AdminImport /></Guard>} />
           <Route path="/admin/setup" element={<Guard roles={Admin}><AdminSetup /></Guard>} />
+          <Route path="/spv/sheets" element={<Guard roles={Spv}><SheetDashboardList /></Guard>} />
+          <Route path="/spv/sheets/new" element={<Guard roles={Spv}><SheetDashboardNew /></Guard>} />
+          <Route path="/spv/sheets/:id" element={<Guard roles={Spv}><SheetDashboardView /></Guard>} />
         </Routes>
       </HashRouter>
       <Toaster />

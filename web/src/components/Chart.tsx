@@ -122,3 +122,107 @@ export function ProgressBar({ value, max = 100, color = '#0d8a60', height = 6 }:
     </div>
   );
 }
+
+/**
+ * Line chart dengan axis sederhana. Data point hover label.
+ */
+export function LineChart({ items, color = '#0d8a60', height = 180, filled = false }: { items: { label: string; value: number }[]; color?: string; height?: number; filled?: boolean }) {
+  if (items.length === 0) return <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-400)', fontSize: 12 }}>Belum ada data</div>;
+  const padL = 36, padR = 8, padT = 16, padB = 28;
+  const w = 600, h = height;
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const values = items.map((i) => i.value);
+  const min = Math.min(...values, 0);
+  const max = Math.max(...values, 1);
+  const range = Math.max(1, max - min);
+  const step = items.length > 1 ? innerW / (items.length - 1) : 0;
+  const points = items.map((it, i) => [padL + i * step, padT + innerH - ((it.value - min) / range) * innerH] as [number, number]);
+  const linePath = 'M ' + points.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L ');
+  const fillPath = filled ? linePath + ' L ' + points[points.length - 1][0] + ',' + (padT + innerH) + ' L ' + points[0][0] + ',' + (padT + innerH) + ' Z' : '';
+  // Y ticks: 4
+  const ticks = Array.from({ length: 5 }, (_, i) => ({
+    y: padT + innerH - (i / 4) * innerH,
+    val: min + (i / 4) * range
+  }));
+  const id = 'ln-' + color.replace(/[^a-z0-9]/gi, '');
+  return (
+    <svg viewBox={'0 0 ' + w + ' ' + h} style={{ width: '100%', height, display: 'block' }} preserveAspectRatio="none">
+      {filled && (
+        <>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={fillPath} fill={'url(#' + id + ')'} />
+        </>
+      )}
+      {/* Grid lines */}
+      {ticks.map((t, i) => (
+        <g key={i}>
+          <line x1={padL} y1={t.y} x2={w - padR} y2={t.y} stroke="var(--gray-100)" strokeWidth="1" />
+          <text x={padL - 4} y={t.y + 3} fontSize="9" fill="var(--gray-400)" textAnchor="end">{formatAxis(t.val)}</text>
+        </g>
+      ))}
+      <path d={linePath} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {points.map((p, i) => (
+        <circle key={i} cx={p[0]} cy={p[1]} r="3" fill="#fff" stroke={color} strokeWidth="1.5">
+          <title>{items[i].label}: {items[i].value}</title>
+        </circle>
+      ))}
+      {/* X labels — show subset kalau banyak */}
+      {items.map((it, i) => {
+        const skip = Math.ceil(items.length / 8);
+        if (i % skip !== 0 && i !== items.length - 1) return null;
+        return <text key={i} x={points[i][0]} y={h - 8} fontSize="9" fill="var(--gray-500)" textAnchor="middle">{String(it.label).slice(0, 10)}</text>;
+      })}
+    </svg>
+  );
+}
+
+function formatAxis(n: number): string {
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(0) + 'k';
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(1);
+}
+
+/**
+ * Pie chart (tanpa hole, full fill). Legend di samping.
+ */
+export function PieChart({ items, size = 160 }: { items: { label: string; value: number; color: string }[]; size?: number }) {
+  const total = items.reduce((a, b) => a + b.value, 0) || 1;
+  const r = size / 2 - 4;
+  const cx = size / 2, cy = size / 2;
+  let acc = 0;
+  const arcs = items.map((it) => {
+    const start = acc / total;
+    acc += it.value;
+    const end = acc / total;
+    const a1 = 2 * Math.PI * start - Math.PI / 2;
+    const a2 = 2 * Math.PI * end - Math.PI / 2;
+    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+    const large = end - start > 0.5 ? 1 : 0;
+    const d = ['M', cx, cy, 'L', x1.toFixed(2), y1.toFixed(2), 'A', r, r, 0, large, 1, x2.toFixed(2), y2.toFixed(2), 'Z'].join(' ');
+    return { d, color: it.color, label: it.label, value: it.value };
+  });
+  return (
+    <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+      <svg width={size} height={size} style={{ flexShrink: 0 }}>
+        {arcs.map((a, i) => <path key={i} d={a.d} fill={a.color} stroke="#fff" strokeWidth="1"><title>{a.label}: {a.value}</title></path>)}
+      </svg>
+      <div style={{ flex: 1, minWidth: 140, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {items.map((it) => (
+          <div key={it.label} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: it.color, flexShrink: 0 }} />
+            <span style={{ flex: 1, color: 'var(--gray-700)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+            <span style={{ fontWeight: 600 }}>{it.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

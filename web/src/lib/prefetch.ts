@@ -30,6 +30,8 @@ const prefetchers: Record<string, () => Promise<unknown>> = {
   'admin-settings':    () => import('../pages/AdminSettings'),
   'admin-import':      () => import('../pages/AdminImport'),
   'admin-setup':       () => import('../pages/AdminSetup'),
+  'spv-sheets':        () => import('../pages/SheetDashboardList'),
+  'spv-sheets-new':    () => import('../pages/SheetDashboardNew'),
 };
 
 const fetched = new Set<string>();
@@ -75,5 +77,7 @@ export function routeKeyFromPath(path: string): string | null {
   if (path === '/admin/settings') return 'admin-settings';
   if (path === '/admin/import') return 'admin-import';
   if (path === '/admin/setup') return 'admin-setup';
+  if (path === '/spv/sheets') return 'spv-sheets';
+  if (path === '/spv/sheets/new') return 'spv-sheets-new';
   return null;
 }
