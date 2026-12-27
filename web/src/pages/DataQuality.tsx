@@ -5,6 +5,7 @@ import Shell from '../components/Shell';
 import { Icon } from '../components/Icon';
 import { SkeletonStat } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
+import { toast } from '../lib/toast';
 
 type Template = { id: string; code: string; name: string };
 type Field = { template_id: string; field_key: string; label: string; field_type: string; is_required: boolean; validation_json: unknown };
@@ -191,26 +192,34 @@ export default function DataQuality() {
 
   async function load() {
     setLoading(true);
-    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
-    const from = daysAgo(days);
-    const [tpls, reps] = await Promise.all([
-      supabase.from('report_templates').select('id,code,name').eq('is_active', true),
-      supabase.from('reports').select('id,no,template_code,tgl,status,payload_json,created_by,created_at,submitted_at,reject_reason').gte('tgl', from).limit(5000),
-    ]);
-    const tplList = (tpls.data as Template[]) ?? [];
-    const tplIds = tplList.map((t) => t.id);
-    const { data: fieldsData } = tplIds.length
-      ? await supabase.from('template_fields').select('template_id,field_key,label,field_type,is_required,validation_json').in('template_id', tplIds)
-      : { data: [] };
-    const idToCode = Object.fromEntries(tplList.map((t) => [t.id, t.code]));
-    const byTpl: Record<string, Field[]> = {};
-    for (const f of (fieldsData as Field[]) ?? []) {
-      const code = idToCode[f.template_id];
-      if (code) (byTpl[code] = byTpl[code] || []).push(f);
+    try {
+      const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
+      const from = daysAgo(days);
+      const [tpls, reps] = await Promise.all([
+        supabase.from('report_templates').select('id,code,name').eq('is_active', true),
+        supabase.from('reports').select('id,no,template_code,tgl,status,payload_json,created_by,created_at,submitted_at,reject_reason').gte('tgl', from).limit(5000),
+      ]);
+      if (tpls.error) throw tpls.error;
+      if (reps.error) throw reps.error;
+      const tplList = (tpls.data as Template[]) ?? [];
+      const tplIds = tplList.map((t) => t.id);
+      const { data: fieldsData, error: fErr } = tplIds.length
+        ? await supabase.from('template_fields').select('template_id,field_key,label,field_type,is_required,validation_json').in('template_id', tplIds)
+        : { data: [], error: null };
+      if (fErr) throw fErr;
+      const idToCode = Object.fromEntries(tplList.map((t) => [t.id, t.code]));
+      const byTpl: Record<string, Field[]> = {};
+      for (const f of (fieldsData as Field[]) ?? []) {
+        const code = idToCode[f.template_id];
+        if (code) (byTpl[code] = byTpl[code] || []).push(f);
+      }
+      setFieldsByTemplate(byTpl);
+      setReports((reps.data as Report[]) ?? []);
+    } catch (e) {
+      toast.error('Gagal muat data: ' + (e as Error).message);
+    } finally {
+      setLoading(false);
     }
-    setFieldsByTemplate(byTpl);
-    setReports((reps.data as Report[]) ?? []);
-    setLoading(false);
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [period]);
 

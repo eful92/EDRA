@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import EmptyState from '../components/EmptyState';
 import { SkeletonList } from '../components/Skeleton';
 import { ProgressBar } from '../components/Chart';
+import { toast } from '../lib/toast';
 
 type Profile = { id: string; full_name: string; username: string; role: string; warehouse_id: string | null; is_active: boolean };
 type Report = {
@@ -71,17 +72,25 @@ export default function Performance() {
 
   async function load() {
     setLoading(true);
-    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
-    const from = daysAgo(days);
-    const [p, r, w] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,username,role,warehouse_id,is_active'),
-      supabase.from('reports').select('id,template_code,tgl,status,created_by,created_at,submitted_at,reject_reason').gte('tgl', from).limit(10000),
-      supabase.from('warehouses').select('id,name'),
-    ]);
-    setProfiles((p.data as Profile[]) ?? []);
-    setReports((r.data as Report[]) ?? []);
-    setWarehouses((w.data as Warehouse[]) ?? []);
-    setLoading(false);
+    try {
+      const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
+      const from = daysAgo(days);
+      const [p, r, w] = await Promise.all([
+        supabase.from('profiles').select('id,full_name,username,role,warehouse_id,is_active'),
+        supabase.from('reports').select('id,template_code,tgl,status,created_by,created_at,submitted_at,reject_reason').gte('tgl', from).limit(10000),
+        supabase.from('warehouses').select('id,name'),
+      ]);
+      if (p.error) throw p.error;
+      if (r.error) throw r.error;
+      if (w.error) throw w.error;
+      setProfiles((p.data as Profile[]) ?? []);
+      setReports((r.data as Report[]) ?? []);
+      setWarehouses((w.data as Warehouse[]) ?? []);
+    } catch (e) {
+      toast.error('Gagal muat data: ' + (e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [period]);
 

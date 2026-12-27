@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { SkeletonStat } from '../components/Skeleton';
 import { Sparkline } from '../components/Chart';
 import { generateInsights, lastNDays, prevNDays, reportsInPeriod, dailyCount, pop, type RawReport, type Insight } from '../lib/intelligence';
+import { toast } from '../lib/toast';
 
 type Template = { code: string; name: string };
 type Profile = { id: string; full_name: string };
@@ -24,16 +25,24 @@ export default function ExecutiveCenter() {
 
   async function load() {
     setLoading(true);
-    const from = lastNDays(60).from;  // 60 hari untuk PoP + trend
-    const [reps, tpls, profs] = await Promise.all([
-      supabase.from('reports').select('id,template_code,tgl,status,created_by,created_at,submitted_at,reject_reason,payload_json').gte('tgl', from).limit(10000),
-      supabase.from('report_templates').select('code,name'),
-      supabase.from('profiles').select('id,full_name'),
-    ]);
-    setReports((reps.data as RawReport[]) ?? []);
-    setTplNames(new Map(((tpls.data as Template[]) ?? []).map((t) => [t.code, t.name])));
-    setUsers(new Map(((profs.data as Profile[]) ?? []).map((p) => [p.id, p.full_name])));
-    setLoading(false);
+    try {
+      const from = lastNDays(60).from;
+      const [reps, tpls, profs] = await Promise.all([
+        supabase.from('reports').select('id,template_code,tgl,status,created_by,created_at,submitted_at,reject_reason,payload_json').gte('tgl', from).limit(10000),
+        supabase.from('report_templates').select('code,name'),
+        supabase.from('profiles').select('id,full_name'),
+      ]);
+      if (reps.error) throw reps.error;
+      if (tpls.error) throw tpls.error;
+      if (profs.error) throw profs.error;
+      setReports((reps.data as RawReport[]) ?? []);
+      setTplNames(new Map(((tpls.data as Template[]) ?? []).map((t) => [t.code, t.name])));
+      setUsers(new Map(((profs.data as Profile[]) ?? []).map((p) => [p.id, p.full_name])));
+    } catch (e) {
+      toast.error('Gagal muat data: ' + (e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []);
 
