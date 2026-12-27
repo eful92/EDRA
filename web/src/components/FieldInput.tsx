@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { fetchSheetsOptions } from '../lib/gsheets';
 import PhotoInput from './PhotoInput';
 import SignaturePad from './SignaturePad';
 
@@ -26,6 +27,10 @@ async function resolveOptions(f: Field): Promise<Option[]> {
   if (src === 'master_items') {
     const { data } = await supabase.from('master_items').select('kode,nama').eq('is_active', true).order('nama').limit(200);
     return ((data as { kode: string; nama: string }[]) ?? []).map((r) => ({ value: r.kode, label: r.nama }));
+  }
+  if (src.startsWith('gsheets:')) {
+    const list = await fetchSheetsOptions(src);
+    return list.map((v) => ({ value: v, label: v }));
   }
   return [];
 }

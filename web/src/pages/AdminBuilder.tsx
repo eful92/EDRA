@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { extractSheetsIdFromUrl, fetchSheetsOptions } from '../lib/gsheets';
 import Shell from '../components/Shell';
 
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null };
@@ -31,6 +32,15 @@ export default function AdminBuilder() {
   const [importSaveCat, setImportSaveCat] = useState('ekspedisi');
   const [importMsg, setImportMsg] = useState('');
   const [masterPreview, setMasterPreview] = useState<{ src: string; items: string[] } | null>(null);
+  const [showSchemaIO, setShowSchemaIO] = useState(false);
+  const [schemaMsg, setSchemaMsg] = useState('');
+  const [sheetsModal, setSheetsModal] = useState<number | null>(null);
+  const [sheetsUrl, setSheetsUrl] = useState('');
+  const [sheetsSheet, setSheetsSheet] = useState('Sheet1');
+  const [sheetsCol, setSheetsCol] = useState('A');
+  const [sheetsPreview, setSheetsPreview] = useState<string[]>([]);
+  const [sheetsBusy, setSheetsBusy] = useState(false);
+  const [sheetsErr, setSheetsErr] = useState('');
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -166,6 +176,140 @@ export default function AdminBuilder() {
     setMsg(error ? '❌ ' + error.message : '✓ ' + fresh.length + ' opsi ditambah ke Master: ' + cat);
   }
 
+  // === Template Schema CSV Export/Import ===
+  async function exportSchemaCsv() {
+    const { data: tdata } = await supabase.from('report_templates').select('id,code,name,group_name,tone').order('name');
+    const tpls2 = (tdata as T[]) ?? [];
+    const { data: fdata } = await supabase.from('template_fields').select('*').order('template_id, order_index');
+    const flist = (fdata as (F & { template_id: string })[]) ?? [];
+    const tMap = new Map(tpls2.map((t) => [t.id, t]));
+    const header = ['template_code','template_name','group_name','tone','section','field_key','label','field_type','required','options_source','options_manual','validation_min','validation_max','order_index'];
+    const lines = [header.join(',')];
+    flist.forEach((f) => {
+      const t = tMap.get(f.template_id); if (!t) return;
+      const row = [
+        t.code, t.name, t.group_name || '', t.tone || '',
+        f.section || 'Umum', f.field_key, f.label, f.field_type,
+        f.is_required ? 'true' : 'false',
+        f.options_json?.source || '',
+        (f.options_json?.options || []).join('|'),
+        String((f.validation_json as { min?: number } | null)?.min ?? ''),
+        String((f.validation_json as { max?: number } | null)?.max ?? ''),
+        String(f.order_index)
+      ];
+      lines.push(row.map((v) => JSON.stringify(v)).join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'edra_template_schema_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+    setSchemaMsg('✓ Export ' + flist.length + ' field dari ' + tpls2.length + ' template');
+  }
+
+  function parseCsvLine(line: string): string[] {
+    const out: string[] = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  async function importSchemaCsv(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      setSchemaMsg('');
+      const text = String(reader.result);
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) { setSchemaMsg('❌ CSV kosong'); return; }
+      const header = parseCsvLine(lines[0]).map((h) => h.trim());
+      const rows = lines.slice(1).map((l) => {
+        const cells = parseCsvLine(l);
+        const o: Record<string, string> = {}; header.forEach((h, i) => { o[h] = (cells[i] || '').trim(); });
+        return o;
+      });
+
+      const byTpl: Record<string, { meta: { code: string; name: string; group_name: string; tone: string }; fields: typeof rows }> = {};
+      rows.forEach((r) => {
+        const code = r.template_code; if (!code) return;
+        if (!byTpl[code]) byTpl[code] = { meta: { code, name: r.template_name || code, group_name: r.group_name || 'LAPORAN', tone: r.tone || 'blue' }, fields: [] };
+        byTpl[code].fields.push(r);
+      });
+
+      let tplCreated = 0, tplUpdated = 0, fieldTotal = 0, failed = 0;
+      for (const code in byTpl) {
+        const { meta, fields: frows } = byTpl[code];
+        const ex = tpls.find((t) => t.code === code);
+        let tid: string;
+        if (ex) {
+          await supabase.from('report_templates').update({ name: meta.name, group_name: meta.group_name, tone: meta.tone }).eq('id', ex.id);
+          tid = ex.id; tplUpdated++;
+        } else {
+          const { data, error } = await supabase.from('report_templates').insert({ code: meta.code, name: meta.name, group_name: meta.group_name, tone: meta.tone, is_active: true, current_version: 1 }).select().single();
+          if (error || !data) { failed++; continue; }
+          tid = (data as T).id; tplCreated++;
+        }
+        await supabase.from('template_fields').delete().eq('template_id', tid);
+        if (frows.length) {
+          const insert = frows.map((r, i) => {
+            const opts_source = r.options_source || '';
+            const opts_manual = r.options_manual ? r.options_manual.split('|').map((s) => s.trim()).filter(Boolean) : [];
+            const options_json = opts_source ? { source: opts_source } : opts_manual.length ? { options: opts_manual } : null;
+            const min = r.validation_min !== '' && !isNaN(Number(r.validation_min)) ? Number(r.validation_min) : undefined;
+            const max = r.validation_max !== '' && !isNaN(Number(r.validation_max)) ? Number(r.validation_max) : undefined;
+            const validation_json = (min !== undefined || max !== undefined) ? { min, max } : null;
+            return {
+              template_id: tid, field_key: r.field_key, label: r.label, field_type: r.field_type || 'text',
+              is_required: r.required === 'true' || r.required === 'TRUE' || r.required === '1',
+              order_index: Number(r.order_index) || i + 1, section: r.section || 'Umum',
+              options_json, validation_json
+            };
+          });
+          const { error } = await supabase.from('template_fields').insert(insert);
+          if (!error) fieldTotal += insert.length;
+        }
+      }
+      setSchemaMsg('✓ Import selesai: ' + tplCreated + ' template baru, ' + tplUpdated + ' update, ' + fieldTotal + ' field' + (failed ? ', ' + failed + ' gagal' : ''));
+      load();
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  // === Google Sheets option source ===
+  function openSheetsPicker(i: number) {
+    setSheetsModal(i);
+    const cur = fields[i].options_json?.source || '';
+    const m = cur.match(/^gsheets:([A-Za-z0-9_-]+)(?::([^:]+))?(?::([A-Z]+))?$/);
+    if (m) {
+      setSheetsUrl('https://docs.google.com/spreadsheets/d/' + m[1] + '/');
+      setSheetsSheet(m[2] || 'Sheet1');
+      setSheetsCol(m[3] || 'A');
+    } else { setSheetsUrl(''); setSheetsSheet('Sheet1'); setSheetsCol('A'); }
+    setSheetsPreview([]); setSheetsErr('');
+  }
+
+  async function testSheets() {
+    setSheetsBusy(true); setSheetsErr(''); setSheetsPreview([]);
+    const id = extractSheetsIdFromUrl(sheetsUrl); if (!id) { setSheetsErr('URL tidak valid. Harus URL Google Sheets'); setSheetsBusy(false); return; }
+    const src = 'gsheets:' + id + ':' + sheetsSheet + ':' + sheetsCol;
+    const items = await fetchSheetsOptions(src);
+    if (!items.length) { setSheetsErr('Tidak ada data. Pastikan Sheets di-share "Anyone with link" dan ada data di kolom tersebut (header di baris 1).'); }
+    setSheetsPreview(items.slice(0, 20));
+    setSheetsBusy(false);
+  }
+
+  function saveSheetsSource() {
+    if (sheetsModal == null) return;
+    const id = extractSheetsIdFromUrl(sheetsUrl); if (!id) return;
+    const src = 'gsheets:' + id + ':' + sheetsSheet + ':' + sheetsCol;
+    updF(sheetsModal, { options_json: { source: src } });
+    setSheetsModal(null);
+  }
+
   function handleFileImport(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; if (!file) return;
     const reader = new FileReader();
@@ -186,11 +330,34 @@ export default function AdminBuilder() {
     <Shell>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <div><h1 style={{ margin: 0, fontSize: 22 }}>Template & Form</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Buat form baru tanpa coding. Dukung opsi manual atau tarik dari Master Data.</div></div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: showSchemaIO ? '#eaf3fb' : '#fff', color: '#1769aa', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>📊 Spreadsheet I/O</button>
           {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: preview ? '#102b46' : '#fff', color: preview ? '#fff' : '#172536', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : 'Pratinjau →'}</button>}
           <button type="button" onClick={() => setShowNew(true)} style={{ minHeight: 36, padding: '0 16px', background: '#16845b', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>+ Buat Form Baru</button>
         </div>
       </div>
+      {showSchemaIO && (
+        <div style={{ background: '#eaf3fb', border: '1px solid #b8d4ea', borderRadius: 12, padding: 16, marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 14, color: '#1a2847' }}>📊 Spreadsheet Template Schema I/O</h3>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, maxWidth: 700 }}>
+                Export seluruh template + field sebagai CSV, edit di Google Sheets / Excel, lalu import kembali. Satu baris CSV = satu field. Kolom <code>template_code</code> yang sama otomatis di-grup jadi satu template.
+                <br />Kolom: <code>template_code, template_name, group_name, tone, section, field_key, label, field_type, required, options_source, options_manual, validation_min, validation_max, order_index</code>
+                <br />Options: isi <code>options_source</code> (contoh: <code>master_options:ekspedisi</code>, <code>master_items</code>, <code>gsheets:ID:Sheet1:A</code>) ATAU <code>options_manual</code> (pisah |).
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={exportSchemaCsv} style={{ minHeight: 36, padding: '0 14px', background: '#fff', border: '1px solid #cfd9e4', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⬇ Export Semua Template</button>
+              <label style={{ minHeight: 36, padding: '0 14px', background: '#0d9488', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+                📥 Import Template
+                <input type="file" accept=".csv" onChange={importSchemaCsv} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
+              </label>
+            </div>
+          </div>
+          {schemaMsg && <div style={{ marginTop: 10, fontSize: 13, color: schemaMsg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontWeight: 600, padding: 8, background: schemaMsg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', borderRadius: 6 }}>{schemaMsg}</div>}
+        </div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 14 }}>
         <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, overflow: 'hidden' }}>
           {tpls.map((t) => (
@@ -260,18 +427,26 @@ export default function AdminBuilder() {
                           </div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 8 }}>
-                          <select value={src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : 'manual'} onChange={(e) => {
+                          <select value={src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : src.startsWith('gsheets:') ? 'gsheets' : 'manual'} onChange={(e) => {
                             const val = e.target.value;
                             if (val === 'manual') updF(i, { options_json: { options: f.options_json?.options || [] } });
                             else if (val === 'master_items') updF(i, { options_json: { source: 'master_items' } });
+                            else if (val === 'gsheets') openSheetsPicker(i);
                             else updF(i, { options_json: { source: val } });
                           }} style={{ minHeight: 34, border: '1px solid #cfd9e4', borderRadius: 6, padding: '0 8px', fontSize: 12 }}>
                             <option value="manual">Manual (ketik / import)</option>
                             <option value="master_items">📦 Master Item (pipa)</option>
                             {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Master: {c}</option>)}
+                            <option value="gsheets">📊 Google Sheets (live sync)</option>
                           </select>
                           {(!src || src === '') ? (
                             <textarea value={optsText(f)} onChange={(e) => updF(i, { options_json: { options: parseOpts(e.target.value) } })} placeholder="Satu opsi per baris (atau tekan 📥 Import)" rows={3} style={{ border: '1px solid #cfd9e4', borderRadius: 6, padding: 8, fontSize: 12 }} />
+                          ) : src.startsWith('gsheets:') ? (
+                            <div style={{ padding: 10, background: '#eaf3fb', borderRadius: 6, fontSize: 12 }}>
+                              <div style={{ color: '#1a2847', fontWeight: 600, marginBottom: 4 }}>📊 Live sync dari Google Sheets</div>
+                              <div style={{ color: '#64748b', fontFamily: 'ui-monospace, monospace', fontSize: 11 }}>{src}</div>
+                              <button type="button" onClick={() => openSheetsPicker(i)} style={{ marginTop: 6, padding: '4px 10px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 4, cursor: 'pointer', fontSize: 11 }}>✏ Ubah URL/sheet/kolom</button>
+                            </div>
                           ) : (
                             <div style={{ padding: 10, color: '#5b6b80', fontSize: 12, fontStyle: 'italic', background: '#eaf3fb', borderRadius: 6 }}>
                               Opsi terhubung ke <b>{src}</b>. Sinkron otomatis saat Master Data berubah. Kelola di <b>Admin → Master Data</b>.
@@ -314,6 +489,45 @@ export default function AdminBuilder() {
           )}
         </div>
       </div>
+
+      {sheetsModal != null && (
+        <div onClick={() => setSheetsModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>📊 Google Sheets sebagai Sumber Opsi</h2>
+              <button type="button" onClick={() => setSheetsModal(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: '#5b6b80' }}>×</button>
+            </div>
+            <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 12, padding: 10, background: '#fef9e7', borderRadius: 8 }}>
+              <b>⚠ Penting:</b> Spreadsheet harus di-share "Anyone with the link can view" (public). Baris 1 di-skip otomatis sebagai header. Setiap perubahan di Sheets akan tersync ke form setelah max 1-5 menit (cache).
+            </div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 10 }}>URL Google Sheets *
+              <input value={sheetsUrl} onChange={(e) => setSheetsUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/.../edit" style={{ width: '100%', minHeight: 44, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, fontSize: 12, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} autoFocus />
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Nama Sheet (tab)
+                <input value={sheetsSheet} onChange={(e) => setSheetsSheet(e.target.value)} placeholder="Sheet1" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box' }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Kolom
+                <input value={sheetsCol} onChange={(e) => setSheetsCol(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} placeholder="A" style={{ width: '100%', minHeight: 40, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', marginTop: 4, boxSizing: 'border-box', fontFamily: 'ui-monospace, monospace' }} />
+              </label>
+            </div>
+            <button type="button" onClick={testSheets} disabled={sheetsBusy || !sheetsUrl} style={{ marginTop: 12, width: '100%', minHeight: 40, background: '#1769aa', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsBusy || !sheetsUrl ? 'default' : 'pointer', opacity: sheetsBusy || !sheetsUrl ? 0.5 : 1 }}>{sheetsBusy ? '⏳ Mengambil...' : '👁 Test & Preview'}</button>
+            {sheetsErr && <div style={{ color: '#a8292f', fontSize: 12, marginTop: 10, padding: 8, background: '#fdd4d6', borderRadius: 6 }}>❌ {sheetsErr}</div>}
+            {sheetsPreview.length > 0 && (
+              <div style={{ marginTop: 10, padding: 10, background: '#d4f0e3', borderRadius: 8 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#0d8a60', marginBottom: 6 }}>✓ Ditemukan {sheetsPreview.length}{sheetsPreview.length >= 20 ? '+' : ''} opsi (preview 20 pertama):</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxHeight: 160, overflowY: 'auto' }}>
+                  {sheetsPreview.map((o, i) => <span key={i} style={{ padding: '3px 10px', background: '#fff', border: '1px solid #c8e6d4', borderRadius: 12, fontSize: 11 }}>{o}</span>)}
+                </div>
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+              <button type="button" onClick={() => setSheetsModal(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={saveSheetsSource} disabled={!sheetsPreview.length} style={{ flex: 1, minHeight: 44, background: sheetsPreview.length ? '#16845b' : '#9db5c7', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsPreview.length ? 'pointer' : 'default' }}>✓ Gunakan sumber ini</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {importIdx != null && (
         <div onClick={() => setImportIdx(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
