@@ -16,6 +16,8 @@ export default function PicForm() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [geo, setGeo] = useState<{ lat: number; lng: number; ts: string } | null>(() => (loadDraft<Record<string, unknown>>(code) as { _geo?: { lat: number; lng: number; ts: string } })?._geo ?? null);
+  const [geoErr, setGeoErr] = useState('');
   const cid = useMemo(() => clientSubmissionId(), []);
 
   useEffect(() => {
@@ -30,6 +32,21 @@ export default function PicForm() {
     const next = { ...values, [k]: v };
     setValues(next); saveDraft(code, next);
     if (errs[k]) setErrs({ ...errs, [k]: '' });
+  }
+
+  function captureGeo() {
+    setGeoErr('');
+    if (!navigator.geolocation) { setGeoErr('Browser tidak dukung GPS'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const g = { lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6, ts: new Date().toISOString() };
+        setGeo(g);
+        const next = { ...values, _geo: g };
+        setValues(next); saveDraft(code, next);
+      },
+      (err) => setGeoErr(err.message || 'Gagal ambil lokasi'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   function validate() {
@@ -91,6 +108,16 @@ export default function PicForm() {
             ))}
           </div>
         ))}
+        <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>📍 Lokasi GPS (opsional)</div>
+              <div style={{ fontSize: 11, color: '#5b6b80', marginTop: 2 }}>{geo ? geo.lat.toFixed(5) + ', ' + geo.lng.toFixed(5) + ' · ' + new Date(geo.ts).toLocaleTimeString('id-ID') : 'Belum di-capture'}</div>
+              {geoErr && <div style={{ color: '#a8292f', fontSize: 11, marginTop: 2 }}>{geoErr}</div>}
+            </div>
+            <button type="button" onClick={captureGeo} style={{ padding: '8px 14px', border: '1px solid #cfd9e4', background: geo ? '#e9f7f1' : '#fff', color: geo ? '#0f6b48' : '#1769aa', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{geo ? '🔄 Update' : '📍 Capture'}</button>
+          </div>
+        </div>
         {msg && <div style={{ background: '#102b46', color: '#fff', borderRadius: 8, padding: 12, fontSize: 14 }}>{msg}</div>}
         <div style={{ fontSize: 12, color: '#5b6b80' }}>Isian tersimpan otomatis di HP ini.</div>
         <div style={{ position: 'sticky', bottom: 0, background: '#f7f9fc', borderTop: '1px solid #e3e9f0', margin: '0 -16px -16px', padding: '12px 16px', display: 'flex', gap: 10 }}>

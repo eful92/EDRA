@@ -26,13 +26,52 @@ export default function AdminApps() {
       ? await supabase.from('external_apps').update(payload).eq('id', editId)
       : await supabase.from('external_apps').insert(payload);
     if (error) { setErr(error.message); return; }
-    setMsg(editId ? 'Diperbarui' : 'Ditambahkan'); setDraft({ color: '#1769aa', roles: ['PIC'], category: '' }); setEditId(null); load();
+    setMsg(editId ? '✓ Diperbarui' : '✓ Ditambahkan'); setDraft({ color: '#1769aa', roles: ['PIC'], category: '' }); setEditId(null); load();
+  }
+
+  function exportCsv() {
+    const header = 'name,url,category,color,description,roles,is_active';
+    const lines = [header];
+    rows.forEach((a) => lines.push([a.name, a.url, a.category, a.color || '', a.description || '', a.roles.join('|'), a.is_active].map((v) => JSON.stringify(v ?? '')).join(',')));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'edra_apps_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  }
+
+  async function importCsv(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const text = String(reader.result);
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) { setErr('File CSV kosong atau tidak ada data'); return; }
+      const head = lines[0].split(/[,;\t]/).map((s) => s.trim().toLowerCase().replace(/^"|"$/g, ''));
+      let ok = 0, failed = 0;
+      for (const line of lines.slice(1)) {
+        const cells = line.match(/(?:[^",]|"[^"]*")+/g)?.map((c) => c.trim().replace(/^"|"$/g, '')) || [];
+        const o: Record<string, string> = {}; head.forEach((h, i) => { o[h] = cells[i] || ''; });
+        if (!o.name || !o.url || !o.category) { failed++; continue; }
+        const payload = { name: o.name, url: o.url, category: o.category, color: o.color || '#1769aa', description: o.description || '', roles: (o.roles || 'PIC').split('|').map((r) => r.trim()).filter(Boolean), is_active: o.is_active !== 'false' };
+        const { error } = await supabase.from('external_apps').insert(payload);
+        if (error) failed++; else ok++;
+      }
+      setMsg('✓ ' + ok + ' diimpor, ' + failed + ' gagal'); load();
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   }
 
   return (
     <Shell>
-      <h1 style={{ margin: '0 0 4px', fontSize: 22 }}>Aplikasi eksternal</h1>
-      <div style={{ fontSize: 13, color: '#5b6b80', marginBottom: 14 }}>Daftarkan aplikasi lain supaya muncul di Beranda PIC sesuai kategori.</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <div><h1 style={{ margin: 0, fontSize: 22 }}>Aplikasi eksternal</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Daftarkan aplikasi lain supaya muncul di Beranda PIC sesuai kategori</div></div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <label style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12, display: 'inline-flex', alignItems: 'center' }}>
+            📥 Import CSV
+            <input type="file" accept=".csv" onChange={importCsv} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
+          </label>
+          <button type="button" onClick={exportCsv} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #cfd9e4', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⬇ Export CSV</button>
+        </div>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 14, alignItems: 'start' }}>
         <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, overflow: 'hidden' }}>
           {rows.map((a) => (
