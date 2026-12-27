@@ -1,5 +1,6 @@
 import { computeWidget, formatNumber, chartPalette, type Widget, type Row } from '../lib/sheetDashboard';
 import { Bars, VBars, Donut, LineChart, PieChart } from './Chart';
+import { Icon } from './Icon';
 
 /**
  * Render satu widget berdasarkan config + rows mentah dari spreadsheet.
@@ -75,13 +76,13 @@ export default function SheetWidget({ widget, rows }: { widget: Widget; rows: Ro
           </div>
         )}
 
-        {result.kind === 'matrix' && <MatrixRender result={result} />}
+        {result.kind === 'matrix' && <MatrixRender result={result} title={widget.title} />}
       </div>
     </div>
   );
 }
 
-function MatrixRender({ result }: { result: Extract<ReturnType<typeof computeWidget>, { kind: 'matrix' }> }) {
+function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof computeWidget>, { kind: 'matrix' }>; title?: string }) {
   const metaKeys = Object.keys(result.rows[0]?.meta || {}).filter((k) => k !== result.rowLabelKey && !result.valueKeys.includes(k) && k.toLowerCase() !== 'total');
   const target = result.target;
   function cellColor(v: number | null): { bg: string; fg: string } {
@@ -98,8 +99,35 @@ function MatrixRender({ result }: { result: Extract<ReturnType<typeof computeWid
     if (ratio >= 0.25) return { bg: '#fde68a', fg: '#92400e' };
     return { bg: '#fecaca', fg: '#991b1b' };
   }
+
+  function exportCsv() {
+    const esc = (s: string | number | null) => s === null || s === undefined ? '' : /[,"\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+    const header = [result.rowLabelKey, ...metaKeys, ...result.valueKeys, 'TOTAL'];
+    const lines = [header.map(esc).join(',')];
+    result.rows.forEach((r) => {
+      const row = [r.label, ...metaKeys.map((k) => r.meta[k] ?? ''), ...r.values.map((v) => v ?? 0), r.total];
+      lines.push(row.map(esc).join(','));
+    });
+    const totalRow = ['TOTAL', ...metaKeys.map(() => ''), ...result.columnTotals, result.grandTotal];
+    lines.push(totalRow.map(esc).join(','));
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (title || 'matrix') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+  }
+
   return (
-    <div style={{ overflow: 'auto', fontSize: 11 }}>
+    <div style={{ overflow: 'auto', fontSize: 11, position: 'relative' }}>
+      <button
+        type="button"
+        onClick={exportCsv}
+        className="btn"
+        title="Export ke CSV (bisa dibuka di Excel)"
+        style={{ position: 'absolute', top: 0, right: 0, height: 22, padding: '0 8px', fontSize: 10, zIndex: 2, background: '#fff' }}
+      >
+        <Icon.Download size={10} /> CSV
+      </button>
       <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: Math.max(600, 120 + metaKeys.length * 60 + result.valueKeys.length * 42 + 60) }}>
         <thead>
           <tr style={{ background: 'var(--gray-900)', color: '#fff' }}>

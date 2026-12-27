@@ -16,7 +16,7 @@ type Dash = {
   shared_with_roles: string[];
 };
 
-const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'pie', 'donut', 'table'];
+const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'pie', 'donut', 'table', 'matrix'];
 const AGGS: { value: Aggregation; label: string }[] = [
   { value: 'count', label: 'Count' }, { value: 'sum', label: 'Sum' }, { value: 'avg', label: 'Average' },
   { value: 'min', label: 'Min' }, { value: 'max', label: 'Max' }, { value: 'distinct', label: 'Distinct' },
@@ -236,6 +236,54 @@ function WidgetCard({ widget, columns, onChange, onRemove, onMoveUp, onMoveDown,
           {[1, 2, 3, 4].map((n) => <option key={n} value={n}>H {n}</option>)}
         </select>
       </div>
+
+      {/* Matrix-specific controls */}
+      {widget.type === 'matrix' && (
+        <div style={{ marginTop: 8, padding: 8, background: 'var(--warm-soft)', borderRadius: 'var(--r-sm)', border: '1px solid rgba(245,166,35,.25)' }}>
+          <div style={{ fontSize: 10, color: 'var(--warm-text)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6 }}>Pengaturan Matrix</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+            <label style={{ fontSize: 10, color: 'var(--gray-700)', gridColumn: 'span 2' }}>
+              Kolom baris (nama karyawan)
+              <select value={widget.rowLabel || ''} onChange={(e) => onChange({ rowLabel: e.target.value || undefined })} className="input" style={{ height: 26, fontSize: 11, marginTop: 2 }}>
+                <option value="">(auto: kolom pertama)</option>
+                {columns.map((c) => <option key={c.id} value={c.label}>{c.label}</option>)}
+              </select>
+            </label>
+            <label style={{ fontSize: 10, color: 'var(--gray-700)' }}>
+              Target per cell
+              <input type="number" value={widget.target ?? ''} onChange={(e) => onChange({ target: e.target.value === '' ? undefined : Number(e.target.value) })} placeholder="mis. 1" className="input" style={{ height: 26, fontSize: 11, marginTop: 2 }} />
+            </label>
+            <label style={{ fontSize: 10, color: 'var(--gray-700)' }}>
+              Tanpa target → heatmap
+              <div style={{ fontSize: 9, color: 'var(--gray-500)', marginTop: 4, lineHeight: 1.3 }}>Kosongkan untuk pakai gradient hijau→kuning→merah berdasarkan nilai max.</div>
+            </label>
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontSize: 10, color: 'var(--gray-700)', marginBottom: 4 }}>Sembunyikan kolom (privacy — mis. NIK)</div>
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              {columns.map((c) => {
+                const hidden = (widget.hideColumns || []).includes(c.label);
+                return (
+                  <label key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px', border: hidden ? '1px solid var(--warm)' : 'var(--border)', borderRadius: 999, fontSize: 10, background: hidden ? 'var(--warm)' : '#fff', color: hidden ? '#fff' : 'var(--gray-700)', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={hidden}
+                      onChange={() => {
+                        const current = widget.hideColumns || [];
+                        const next = hidden ? current.filter((x) => x !== c.label) : [...current, c.label];
+                        onChange({ hideColumns: next });
+                      }}
+                      style={{ width: 10, height: 10, accentColor: '#fff' }}
+                    />
+                    {hidden && <Icon.EyeOff size={10} color="#fff" />}
+                    {c.label}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
