@@ -8,6 +8,7 @@ type Template = { code: string; name: string; group_name: string | null; tone: s
 type Counts = Record<string, { total: number; menunggu: number; disetujui: number; ditolak: number }>;
 type Report = { id: string; template_code: string; tgl: string; status: string; submitted_at: string | null };
 type Finding = { id: string; status: 'OPEN'|'PROSES'|'SELESAI'; tenggat: string | null };
+type Activity = { id: string; no: string; template_code: string; status: string; created_at: string };
 
 function iso(d: Date) { return d.toISOString().slice(0, 10); }
 function daysAgo(n: number) { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); }
@@ -25,6 +26,7 @@ export default function SpvDashboard() {
   const [rowsAll, setRowsAll] = useState<Report[]>([]);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [refreshing, setRefreshing] = useState(false);
+  const [activities, setActivities] = useState<Activity[]>([]);
 
   async function loadAll() {
     setRefreshing(true);
@@ -43,13 +45,15 @@ export default function SpvDashboard() {
     setCounts(Object.fromEntries(countsData));
     const t0 = iso(new Date());
     const t1 = daysAgo(1);
-    const [tc, yc, sc, fd, ra] = await Promise.all([
+    const [tc, yc, sc, fd, ra, act] = await Promise.all([
       supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t0),
       supabase.from('reports').select('*', { count: 'exact', head: true }).eq('tgl', t1),
       supabase.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'SUBMITTED').lt('submitted_at', new Date(Date.now() - 4 * 3600 * 1000).toISOString()),
       supabase.from('report_findings').select('id,status,tenggat').in('status', ['OPEN','PROSES']).limit(500),
-      supabase.from('reports').select('id,template_code,tgl,status,submitted_at').gte('tgl', daysAgo(7)).lte('tgl', t0).limit(2000)
+      supabase.from('reports').select('id,template_code,tgl,status,submitted_at').gte('tgl', daysAgo(7)).lte('tgl', t0).limit(2000),
+      supabase.from('reports').select('id,no,template_code,status,created_at').order('created_at', { ascending: false }).limit(10)
     ]);
+    setActivities((act.data as Activity[]) ?? []);
     setToday(tc.count ?? 0);
     setYesterday(yc.count ?? 0);
     setSlaAtRisk(sc.count ?? 0);
@@ -135,6 +139,28 @@ export default function SpvDashboard() {
           <b style={{ fontSize: 14 }}>Volume per laporan (total)</b>
           <div style={{ fontSize: 11, color: '#5b6b80', marginBottom: 8 }}>Sejak awal pencatatan</div>
           <Bars items={templates.map((t) => ({ label: t.name, value: counts[t.code]?.total ?? 0 }))} />
+        </div>
+      </div>
+
+      <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, marginBottom: 14, overflow: 'hidden' }}>
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid #e3e9f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <b style={{ fontSize: 14 }}>📡 Aktivitas terbaru</b>
+          <span style={{ fontSize: 11, color: '#5b6b80' }}>{activities.length} laporan terakhir</span>
+        </div>
+        <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+          {activities.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: '#5b6b80', fontSize: 13 }}>Belum ada aktivitas.</div>}
+          {activities.map((a) => {
+            const color = a.status === 'APPROVED' ? '#0f6b48' : a.status === 'REJECTED' ? '#a8292f' : '#a85c10';
+            return (
+              <Link key={a.id} to={'/spv/review/' + a.template_code} style={{ display: 'flex', gap: 10, padding: '10px 16px', borderTop: '1px solid #e3e9f0', fontSize: 12, textDecoration: 'none', color: '#172536', alignItems: 'center' }}>
+                <span style={{ width: 8, height: 8, borderRadius: 4, background: color }}></span>
+                <b style={{ minWidth: 100 }}>{a.no}</b>
+                <span style={{ color: '#5b6b80', flex: 1 }}>{a.template_code.toUpperCase()}</span>
+                <span style={{ background: color + '20', color, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10 }}>{a.status}</span>
+                <span style={{ fontSize: 10, color: '#5b6b80', minWidth: 110, textAlign: 'right' }}>{new Date(a.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</span>
+              </Link>
+            );
+          })}
         </div>
       </div>
 

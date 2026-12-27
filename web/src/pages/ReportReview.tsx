@@ -181,9 +181,13 @@ export default function ReportReview() {
               {sel.reject_reason && <div style={{ background: '#fdecec', color: '#8f2228', padding: 8, borderRadius: 6, fontSize: 12, marginBottom: 10 }}>Alasan ditolak: {sel.reject_reason}</div>}
               <details open><summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Data isian</summary>
                 <div style={{ background: '#f7f9fc', padding: 10, borderRadius: 6, fontSize: 12, marginTop: 6 }}>
-                  {Object.entries(sel.payload_json).filter(([, v]) => !(typeof v === 'object' && v && 'url' in (v as object))).map(([k, v]) => (
-                    <div key={k} style={{ marginBottom: 4 }}><b>{k}:</b> {Array.isArray(v) ? v.join(', ') : String(v)}</div>
-                  ))}
+                  {Object.entries(sel.payload_json).filter(([, v]) => !(typeof v === 'object' && v && 'url' in (v as object))).map(([k, v]) => {
+                    if (k === '_geo' && typeof v === 'object' && v !== null) {
+                      const g = v as { lat: number; lng: number; ts?: string };
+                      return <div key={k} style={{ marginBottom: 4 }}><b>📍 Lokasi:</b> {g.lat.toFixed(5)}, {g.lng.toFixed(5)} <a href={'https://www.google.com/maps?q=' + g.lat + ',' + g.lng} target="_blank" rel="noopener" style={{ color: '#1769aa' }}>Buka Maps ↗</a></div>;
+                    }
+                    return <div key={k} style={{ marginBottom: 4 }}><b>{k}:</b> {Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}</div>;
+                  })}
                 </div>
               </details>
               {photos.length > 0 && (

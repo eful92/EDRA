@@ -10,6 +10,7 @@ import PicLembur from './pages/PicLembur';
 import SpvDashboard from './pages/SpvDashboard';
 import SpvMyDashboard from './pages/SpvMyDashboard';
 import SpvLemburSummary from './pages/SpvLemburSummary';
+import ErrorBoundary from './components/ErrorBoundary';
 import SpvMobile from './pages/SpvMobile';
 import ReportReview from './pages/ReportReview';
 import AbnormalFollowup from './pages/AbnormalFollowup';
@@ -47,6 +48,7 @@ const Pic = ['PIC','ADMIN'];
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <AuthProvider>
       <HashRouter>
         <Routes>
@@ -78,5 +80,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </Routes>
       </HashRouter>
     </AuthProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

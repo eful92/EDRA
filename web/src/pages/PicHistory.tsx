@@ -57,6 +57,20 @@ export default function PicHistory() {
     window.open('https://wa.me/?text=' + text, '_blank');
   }
 
+  function duplicate(r: Report) {
+    const KEY = 'edra:draft:' + r.template_code;
+    const copy = { ...r.payload_json };
+    delete (copy as Record<string, unknown>)._geo;
+    localStorage.setItem(KEY, JSON.stringify(copy));
+    nav('/pic/form/' + r.template_code);
+  }
+
+  function geoLink(payload: Record<string, unknown>): string | null {
+    const g = payload._geo as { lat: number; lng: number } | undefined;
+    if (!g || typeof g.lat !== 'number' || typeof g.lng !== 'number') return null;
+    return 'https://www.google.com/maps?q=' + g.lat + ',' + g.lng;
+  }
+
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f7f9fc', paddingBottom: 60 }}>
       <header style={{ background: '#102b46', color: '#fff', padding: '16px 18px', borderRadius: '0 0 22px 22px', display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -106,7 +120,8 @@ export default function PicHistory() {
               )}
               <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => setSel(r)} style={{ flex: 1, minHeight: 36, background: '#eaf3fb', color: '#1769aa', border: '1px solid #b8d4ea', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Detail</button>
-                <button type="button" onClick={() => shareWA(r)} style={{ minHeight: 36, padding: '0 14px', background: '#25D366', color: '#fff', border: 0, borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Share WA</button>
+                <button type="button" onClick={() => shareWA(r)} style={{ minHeight: 36, padding: '0 14px', background: '#25D366', color: '#fff', border: 0, borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>WA</button>
+                <button type="button" onClick={() => duplicate(r)} title="Buat laporan baru dengan data yang sama" style={{ minHeight: 36, padding: '0 12px', background: '#fff', color: '#7351b5', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⧉ Duplikat</button>
                 {(r.status === 'DRAFT' || r.status === 'REJECTED') && (
                   <Link to={'/pic/form/' + r.template_code} style={{ padding: '0 14px', minHeight: 36, background: '#1769aa', color: '#fff', borderRadius: 6, fontSize: 12, textDecoration: 'none', fontWeight: 700, display: 'flex', alignItems: 'center' }}>
                     {r.status === 'REJECTED' ? 'Perbaiki' : 'Lanjutkan'}
@@ -129,6 +144,15 @@ export default function PicHistory() {
             {sel.reject_reason && <div style={{ background: '#fdecec', color: '#8f2228', padding: 10, borderRadius: 6, fontSize: 13, marginBottom: 10 }}><b>Alasan ditolak:</b> {sel.reject_reason}</div>}
             <div style={{ background: '#f7f9fc', borderRadius: 8, padding: 12, fontSize: 13 }}>
               {Object.entries(sel.payload_json).map(([k, v]) => {
+                if (k === '_geo' && typeof v === 'object' && v !== null) {
+                  const g = v as { lat: number; lng: number; ts?: string };
+                  return (
+                    <div key={k} style={{ marginBottom: 10 }}>
+                      <b>📍 Lokasi</b>: {g.lat.toFixed(5)}, {g.lng.toFixed(5)}
+                      <a href={'https://www.google.com/maps?q=' + g.lat + ',' + g.lng} target="_blank" rel="noopener" style={{ marginLeft: 8, padding: '2px 8px', background: '#1769aa', color: '#fff', borderRadius: 4, fontSize: 11, textDecoration: 'none' }}>Buka Maps ↗</a>
+                    </div>
+                  );
+                }
                 if (typeof v === 'object' && v !== null && 'url' in v) {
                   return (
                     <div key={k} style={{ marginBottom: 10 }}>
@@ -140,8 +164,10 @@ export default function PicHistory() {
                 return <div key={k} style={{ marginBottom: 6 }}><b>{k}</b>: {typeof v === 'object' ? JSON.stringify(v) : String(v)}</div>;
               })}
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
               <button type="button" onClick={() => shareWA(sel)} style={{ flex: 1, minHeight: 44, background: '#25D366', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Share WhatsApp</button>
+              <button type="button" onClick={() => { duplicate(sel); setSel(null); }} style={{ flex: 1, minHeight: 44, background: '#fff', color: '#7351b5', border: '1px solid #7351b5', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>⧉ Duplikat jadi baru</button>
+              {geoLink(sel.payload_json) && <a href={geoLink(sel.payload_json)!} target="_blank" rel="noopener" style={{ minHeight: 44, padding: '0 14px', background: '#fff', color: '#1769aa', border: '1px solid #cfd9e4', borderRadius: 8, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>📍 Maps</a>}
               {(sel.status === 'DRAFT' || sel.status === 'REJECTED') && (
                 <Link to={'/pic/form/' + sel.template_code} style={{ flex: 1, minHeight: 44, background: '#1769aa', color: '#fff', borderRadius: 8, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {sel.status === 'REJECTED' ? 'Perbaiki' : 'Lanjutkan Draft'}
