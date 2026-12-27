@@ -22,6 +22,7 @@ const nav: { group: string; items: Item[] }[] = [
     { to: '/spv/review/lembur', label: 'Lemburan', icon: '●' },
   ]},
   { group: 'ANALYTICS', items: [
+    { to: '/spv/explorer', label: 'Data Explorer', icon: '◎' },
     { to: '/spv/chat', label: 'Data Chat', icon: '◍' },
     { to: '/spv/compare', label: 'Compare Gudang', icon: '⇄' },
     { to: '/spv/notifications', label: 'Notifikasi', icon: '◉' },
@@ -44,7 +45,7 @@ const nav: { group: string; items: Item[] }[] = [
 const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Summary Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
-  chat: 'Data Chat', compare: 'Compare Gudang', notifications: 'Notifikasi', help: 'Panduan',
+  chat: 'Data Chat', compare: 'Compare Gudang', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Data Explorer',
   admin: 'Admin', menu: 'Menu & Grup', builder: 'Template & Form', users: 'User & Akses', master: 'Master Data', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor Data',
   pic: 'PIC'
 };
