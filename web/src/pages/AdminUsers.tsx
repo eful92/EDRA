@@ -162,19 +162,19 @@ export default function AdminUsers() {
                 </div>
               </div>
               <div style={{ marginTop: 14, overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                <table className="edra-access-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead style={{ background: '#f7f9fc', fontSize: 11, color: '#5b6b80', textTransform: 'uppercase' }}>
-                    <tr><th style={{ textAlign: 'left', padding: '10px 12px' }}>Form</th><th style={{ padding: '10px 12px' }}>Input</th><th style={{ padding: '10px 12px' }}>Lihat</th><th style={{ padding: '10px 12px' }}>Review</th></tr>
+                    <tr><th style={{ textAlign: 'left', padding: '10px 12px' }}>Form</th><th style={{ padding: '10px 6px' }}>Input</th><th style={{ padding: '10px 6px' }}>Lihat</th><th style={{ padding: '10px 6px' }}>Review</th></tr>
                   </thead>
                   <tbody>
                     {tpls.map((t) => {
                       const a = access.find((x) => x.template_code === t.code);
                       return (
                         <tr key={t.code} style={{ borderTop: '1px solid #e3e9f0' }}>
-                          <td style={{ padding: '10px 12px' }}><b>{t.name}</b> <span style={{ fontSize: 10, color: '#5b6b80' }}>{t.code}</span></td>
-                          <td style={{ padding: '10px 12px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_input} onChange={(e) => setAcc(t.code, { can_input: e.target.checked })} /></td>
-                          <td style={{ padding: '10px 12px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_view} onChange={(e) => setAcc(t.code, { can_view: e.target.checked })} /></td>
-                          <td style={{ padding: '10px 12px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_review} onChange={(e) => setAcc(t.code, { can_review: e.target.checked })} /></td>
+                          <td style={{ padding: '10px 12px' }}><b>{t.name}</b> <span className="edra-code-badge" style={{ fontSize: 10, color: '#5b6b80' }}>{t.code}</span></td>
+                          <td style={{ padding: '10px 6px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_input} onChange={(e) => setAcc(t.code, { can_input: e.target.checked })} style={{ width: 20, height: 20, cursor: 'pointer' }} /></td>
+                          <td style={{ padding: '10px 6px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_view} onChange={(e) => setAcc(t.code, { can_view: e.target.checked })} style={{ width: 20, height: 20, cursor: 'pointer' }} /></td>
+                          <td style={{ padding: '10px 6px', textAlign: 'center' }}><input type="checkbox" checked={!!a?.can_review} onChange={(e) => setAcc(t.code, { can_review: e.target.checked })} style={{ width: 20, height: 20, cursor: 'pointer' }} /></td>
                         </tr>
                       );
                     })}
