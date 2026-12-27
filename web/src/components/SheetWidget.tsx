@@ -74,7 +74,75 @@ export default function SheetWidget({ widget, rows }: { widget: Widget; rows: Ro
             {result.rows.length === 50 && <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 6, textAlign: 'center' }}>Menampilkan 50 baris pertama</div>}
           </div>
         )}
+
+        {result.kind === 'matrix' && <MatrixRender result={result} />}
       </div>
+    </div>
+  );
+}
+
+function MatrixRender({ result }: { result: Extract<ReturnType<typeof computeWidget>, { kind: 'matrix' }> }) {
+  const metaKeys = Object.keys(result.rows[0]?.meta || {}).filter((k) => k !== result.rowLabelKey && !result.valueKeys.includes(k) && k.toLowerCase() !== 'total');
+  const target = result.target;
+  function cellColor(v: number | null): { bg: string; fg: string } {
+    if (v === null) return { bg: '#fff', fg: 'var(--gray-400)' };
+    if (v === 0) return { bg: '#fdecec', fg: '#991b1b' };
+    if (target !== undefined) {
+      if (v >= target) return { bg: '#dcfce7', fg: '#166534' };
+      if (v >= target * 0.5) return { bg: '#fef3c7', fg: '#92400e' };
+      return { bg: '#fee2e2', fg: '#991b1b' };
+    }
+    const ratio = v / Math.max(1, result.max);
+    if (ratio >= 0.75) return { bg: '#86efac', fg: '#14532d' };
+    if (ratio >= 0.5)  return { bg: '#bbf7d0', fg: '#166534' };
+    if (ratio >= 0.25) return { bg: '#fde68a', fg: '#92400e' };
+    return { bg: '#fecaca', fg: '#991b1b' };
+  }
+  return (
+    <div style={{ overflow: 'auto', fontSize: 11 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: Math.max(600, 120 + metaKeys.length * 60 + result.valueKeys.length * 42 + 60) }}>
+        <thead>
+          <tr style={{ background: 'var(--gray-900)', color: '#fff' }}>
+            <th style={{ padding: '6px 10px', textAlign: 'left', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, position: 'sticky', left: 0, background: 'var(--gray-900)', zIndex: 1, minWidth: 120 }}>{result.rowLabelKey}</th>
+            {metaKeys.map((k) => (
+              <th key={k} style={{ padding: '6px 8px', textAlign: 'left', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4 }}>{k}</th>
+            ))}
+            {result.valueKeys.map((k) => (
+              <th key={k} style={{ padding: '6px 4px', textAlign: 'center', fontSize: 10, fontWeight: 600, letterSpacing: 0.4, minWidth: 38 }}>{k.slice(0, 3).toUpperCase()}</th>
+            ))}
+            <th style={{ padding: '6px 8px', textAlign: 'center', fontSize: 10, fontWeight: 600, letterSpacing: 0.4, background: 'var(--warm)' }}>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.rows.map((r, i) => (
+            <tr key={i} style={{ borderBottom: 'var(--border)' }}>
+              <td style={{ padding: '5px 10px', fontWeight: 500, color: 'var(--gray-900)', position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>{r.label}</td>
+              {metaKeys.map((k) => (
+                <td key={k} style={{ padding: '5px 8px', color: 'var(--gray-700)', whiteSpace: 'nowrap' }}>{r.meta[k] === null ? '' : String(r.meta[k])}</td>
+              ))}
+              {r.values.map((v, j) => {
+                const c = cellColor(v);
+                return <td key={j} style={{ padding: '5px 4px', textAlign: 'center', background: c.bg, color: c.fg, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>{v === null ? '' : v}</td>;
+              })}
+              <td style={{ padding: '5px 8px', textAlign: 'center', background: 'var(--warm-soft)', color: 'var(--warm-text)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{r.total}</td>
+            </tr>
+          ))}
+          <tr style={{ background: 'var(--gray-50)', borderTop: '2px solid var(--gray-300)', fontWeight: 600 }}>
+            <td style={{ padding: '6px 10px', color: 'var(--gray-600)', fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.4, position: 'sticky', left: 0, background: 'var(--gray-50)', zIndex: 1 }}>Total</td>
+            {metaKeys.map((k) => <td key={k} />)}
+            {result.columnTotals.map((t, j) => <td key={j} style={{ padding: '6px 4px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{t}</td>)}
+            <td style={{ padding: '6px 8px', textAlign: 'center', background: 'var(--warm)', color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{result.grandTotal}</td>
+          </tr>
+        </tbody>
+      </table>
+      {target !== undefined && (
+        <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 10, color: 'var(--gray-500)', flexWrap: 'wrap' }}>
+          <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#dcfce7', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />≥ target ({target})</span>
+          <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#fef3c7', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />½-target</span>
+          <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#fee2e2', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />&lt; ½-target</span>
+          <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#fdecec', borderRadius: 2, marginRight: 4, verticalAlign: 'middle' }} />0</span>
+        </div>
+      )}
     </div>
   );
 }

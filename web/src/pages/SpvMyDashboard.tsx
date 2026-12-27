@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
 import { Icon } from '../components/Icon';
@@ -7,13 +8,15 @@ import SheetWidget, { widgetSize } from '../components/SheetWidget';
 import EmptyState from '../components/EmptyState';
 import { SkeletonStat } from '../components/Skeleton';
 import { toast } from '../lib/toast';
-import type { Widget, ChartType, Aggregation, Row } from '../lib/sheetDashboard';
+import type { Widget, ChartType, Aggregation, Row, DashboardConfig } from '../lib/sheetDashboard';
 import { chartPalette, chartTypeLabel } from '../lib/sheetDashboard';
+import { fetchSheetGrid, extractSheetsIdFromUrl } from '../lib/gsheets';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
 type TemplateField = { template_id: string; field_key: string; label: string; field_type: string; dashboard_widget: string | null };
 type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown>; created_at: string };
 type Period = 'minggu' | 'bulan' | 'tahun';
+type SheetDash = { id: string; name: string; description: string | null; source_url: string; source_tab: string | null; config_json: DashboardConfig | null; last_synced_at: string | null };
 
 const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'donut'];
 const AGGS: { value: Aggregation; label: string }[] = [
@@ -150,6 +153,11 @@ export default function SpvMyDashboard() {
   const [loading, setLoading] = useState(true);
   const [showPicker, setShowPicker] = useState(false);
   const [editingTpl, setEditingTpl] = useState<string | null>(null);
+  // Sheet dashboards: list dari table sheet_dashboards + row per dashboard
+  const [sheetDashes, setSheetDashes] = useState<SheetDash[]>([]);
+  const [sheetData, setSheetData] = useState<Record<string, Row[]>>({});
+  const [sheetErr, setSheetErr] = useState<Record<string, string>>({});
+  const [sheetLoading, setSheetLoading] = useState<Record<string, boolean>>({});
 
   const { period, layout, visible, widgetsByCode } = cfg;
   const [from, to] = useMemo(() => range(period), [period]);
@@ -166,7 +174,50 @@ export default function SpvMyDashboard() {
     supabase.from('report_templates').select('code,name,group_name,tone,icon').eq('is_active', true).order('group_name').then(({ data }) => {
       setTpls((data as Template[]) ?? []);
     });
+    // Load sheet dashboards milik user ini
+    supabase.from('sheet_dashboards').select('id,name,description,source_url,source_tab,config_json,last_synced_at').order('updated_at', { ascending: false }).then(({ data }) => {
+      setSheetDashes((data as SheetDash[]) ?? []);
+    });
   }, []);
+
+  // Fetch rows per sheet dashboard yang visible
+  useEffect(() => {
+    sheetDashes.forEach((d) => {
+      if (visibleSheet(d.id) === false) return;        // skip yang di-hide
+      if (sheetData[d.id] || sheetErr[d.id] || sheetLoading[d.id]) return;
+      const id = extractSheetsIdFromUrl(d.source_url);
+      if (!id) { setSheetErr((e) => ({ ...e, [d.id]: 'URL tidak valid' })); return; }
+      setSheetLoading((l) => ({ ...l, [d.id]: true }));
+      fetchSheetGrid(id, d.source_tab || 'Sheet1', 2000).then((grid) => {
+        setSheetData((s) => ({ ...s, [d.id]: grid.rows as Row[] }));
+      }).catch((e) => {
+        setSheetErr((er) => ({ ...er, [d.id]: (e as Error).message || 'Gagal fetch' }));
+      }).finally(() => {
+        setSheetLoading((l) => ({ ...l, [d.id]: false }));
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetDashes, visible]);
+
+  const visibleSheet = (id: string) => visible['sheet:' + id] !== false;
+  function toggleSheet(id: string) { update({ visible: { ...visible, ['sheet:' + id]: visible['sheet:' + id] === false ? true : false } }); }
+  async function refreshSheet(d: SheetDash) {
+    const id = extractSheetsIdFromUrl(d.source_url);
+    if (!id) return;
+    setSheetLoading((l) => ({ ...l, [d.id]: true }));
+    setSheetErr((e) => { const n = { ...e }; delete n[d.id]; return n; });
+    try {
+      const grid = await fetchSheetGrid(id, d.source_tab || 'Sheet1', 2000);
+      setSheetData((s) => ({ ...s, [d.id]: grid.rows as Row[] }));
+      await supabase.from('sheet_dashboards').update({ last_synced_at: new Date().toISOString() }).eq('id', d.id);
+      toast.success('Disinkronkan: ' + d.name);
+    } catch (e) {
+      setSheetErr((er) => ({ ...er, [d.id]: (e as Error).message }));
+      toast.error('Gagal sync: ' + (e as Error).message);
+    } finally {
+      setSheetLoading((l) => ({ ...l, [d.id]: false }));
+    }
+  }
 
   useEffect(() => {
     if (!tpls.length) return;
@@ -226,13 +277,95 @@ export default function SpvMyDashboard() {
 
       {showPicker && (
         <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>Tampilkan kartu</div>
+          {sheetDashes.length > 0 && (
+            <>
+              <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>
+                <Icon.ChartBar size={11} /> Dashboard Google Sheet
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+                {sheetDashes.map((d) => (
+                  <label key={d.id} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: visibleSheet(d.id) ? '1px solid var(--warm)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: visibleSheet(d.id) ? 'var(--warm-soft)' : '#fff', color: visibleSheet(d.id) ? 'var(--warm-text)' : 'var(--gray-700)', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={visibleSheet(d.id)} onChange={() => toggleSheet(d.id)} />{d.name}
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>Dashboard laporan EDRA</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {tpls.map((t) => (
               <label key={t.code} style={{ display: 'flex', gap: 6, alignItems: 'center', padding: '6px 10px', border: isVisible(t.code) ? '1px solid var(--accent)' : 'var(--border)', borderRadius: 'var(--r-md)', fontSize: 12, background: isVisible(t.code) ? 'var(--accent-soft)' : '#fff', color: isVisible(t.code) ? 'var(--accent-text)' : 'var(--gray-700)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={isVisible(t.code)} onChange={() => toggle(t.code)} />{t.name}
               </label>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Section: Google Sheet Dashboards */}
+      {sheetDashes.filter((d) => visibleSheet(d.id)).length > 0 && (
+        <div style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div>
+              <h2 style={{ fontSize: 15, fontWeight: 600 }}>Dashboard dari Google Sheet</h2>
+              <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>Monitoring karyawan, safety, improvement — auto-sync dari spreadsheet</div>
+            </div>
+            <Link to="/spv/sheets/new" className="btn" style={{ height: 30, padding: '0 12px', fontSize: 11 }}>
+              <Icon.Plus size={11} /> Hubungkan Sheet
+            </Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {sheetDashes.filter((d) => visibleSheet(d.id)).map((d) => {
+              const widgets = d.config_json?.widgets || [];
+              const rows = sheetData[d.id] || [];
+              const err = sheetErr[d.id];
+              const busy = sheetLoading[d.id];
+              return (
+                <div key={d.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div style={{ padding: '10px 14px', borderBottom: 'var(--border)', display: 'flex', gap: 10, alignItems: 'center', background: 'var(--warm-soft)' }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 'var(--r-md)', background: 'var(--warm)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Icon.ChartBar size={13} color="#fff" />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>{d.name}</div>
+                      <div style={{ fontSize: 10, color: 'var(--gray-600)', marginTop: 1 }}>
+                        {rows.length ? rows.length + ' baris' : (busy ? 'Memuat...' : 'Belum ter-sync')}
+                        {d.last_synced_at && ' · ' + new Date(d.last_synced_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => refreshSheet(d)} disabled={busy} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>
+                      <Icon.Refresh size={11} /> {busy ? '...' : 'Sync'}
+                    </button>
+                    <Link to={'/spv/sheets/' + d.id + '/edit'} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>
+                      <Icon.Settings size={11} /> Atur
+                    </Link>
+                    <button type="button" onClick={() => toggleSheet(d.id)} className="edra-icon-btn" style={{ background: 'transparent', border: 0, color: 'var(--gray-500)', cursor: 'pointer', padding: 4 }} title="Sembunyikan">
+                      <Icon.X size={13} />
+                    </button>
+                  </div>
+                  {err && (
+                    <div style={{ padding: 14, background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <Icon.Alert size={14} color="currentColor" />
+                      <div style={{ flex: 1 }}>Gagal fetch: {err}. Pastikan sheet di-share "Anyone with the link can view".</div>
+                    </div>
+                  )}
+                  {!err && widgets.length === 0 && (
+                    <div style={{ padding: 20, textAlign: 'center' }}>
+                      <div style={{ fontSize: 12, color: 'var(--gray-500)' }}>Belum ada widget di-config. <Link to={'/spv/sheets/' + d.id + '/edit'} style={{ color: 'var(--accent)' }}>Atur widget →</Link></div>
+                    </div>
+                  )}
+                  {!err && widgets.length > 0 && (
+                    <div style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 10 }}>
+                      {widgets.map((w) => (
+                        <div key={w.id} style={widgetSize(w)}>
+                          <SheetWidget widget={w} rows={rows} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

@@ -12,7 +12,7 @@ import SheetWidget, { widgetSize } from '../components/SheetWidget';
 
 type Step = 1 | 2 | 3;
 
-const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'pie', 'donut', 'table'];
+const CHART_TYPES: ChartType[] = ['kpi', 'bar', 'vbar', 'line', 'area', 'pie', 'donut', 'table', 'matrix'];
 const AGGS: { value: Aggregation; label: string }[] = [
   { value: 'count', label: 'Count' },
   { value: 'sum', label: 'Sum' },
@@ -92,6 +92,43 @@ export default function SheetDashboardNew() {
       topN: 10
     };
     setWidgets([...widgets, next]);
+  }
+
+  /**
+   * Preset: Monitoring Karyawan × Bulan (seperti Individual Improvement / Safety Tag)
+   * Deteksi: kolom nama + kolom bulan (JAN..DES) + opsional kolom bagian/regu.
+   * Generate: 1 Matrix heatmap + 3 KPI (grand total, rata-rata per karyawan, top month).
+   */
+  function presetMonitoringKaryawan() {
+    if (!grid) return;
+    const monthNames = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+    const nameCol = grid.columns.find((c) => /nama|name/i.test(c.label))?.label || grid.columns.find((c) => c.type === 'string')?.label || 'Nama';
+    const nikCol = grid.columns.find((c) => /^nik$/i.test(c.label))?.label;
+    const hidden: string[] = nikCol ? [nikCol] : [];
+    const totalCol = grid.columns.find((c) => /^total$/i.test(c.label))?.label;
+    if (totalCol) hidden.push(totalCol);
+    const matrixWidget: Widget = {
+      id: 'matrix-' + Date.now(),
+      type: 'matrix',
+      title: 'Monitoring per karyawan × bulan',
+      rowLabel: nameCol,
+      agg: 'sum',
+      filters: [],
+      w: 12, h: 4,
+      hideColumns: hidden,
+      target: 1,
+      color: chartPalette[0],
+    };
+    // KPI: total semua bulan (sum)
+    const anyMonth = grid.columns.find((c) => monthNames.includes(c.label.toUpperCase()));
+    const kpis: Widget[] = anyMonth ? [
+      { id: 'k1-' + Date.now(), type: 'kpi', title: 'Grand total', agg: 'sum', metric: anyMonth.label, filters: [], w: 3, h: 1, color: chartPalette[0] },
+      { id: 'k2-' + Date.now()+1, type: 'kpi', title: 'Rata-rata/karyawan', agg: 'avg', metric: anyMonth.label, filters: [], w: 3, h: 1, color: chartPalette[1] },
+      { id: 'k3-' + Date.now()+2, type: 'kpi', title: 'Jumlah karyawan', agg: 'count', metric: nameCol, filters: [], w: 3, h: 1, color: chartPalette[2] },
+      { id: 'k4-' + Date.now()+3, type: 'kpi', title: 'Nilai tertinggi', agg: 'max', metric: anyMonth.label, filters: [], w: 3, h: 1, color: chartPalette[3] },
+    ] : [];
+    setWidgets([...kpis, matrixWidget]);
+    toast.success('Preset Monitoring Karyawan diterapkan. NIK otomatis disembunyikan.');
   }
 
   function updateWidget(id: string, patch: Partial<Widget>) {
@@ -213,8 +250,11 @@ export default function SheetDashboardNew() {
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2>Widget & Live Preview</h2>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => setStep(2)} className="btn">Kembali</button>
+                <button type="button" onClick={presetMonitoringKaryawan} className="btn" title="Buat matrix karyawan × 12 bulan + KPI ringkas, NIK auto-hidden" style={{ background: 'var(--warm-soft)', color: 'var(--warm-text)', borderColor: 'var(--warm)' }}>
+                  <Icon.Users size={12} color="currentColor" /> Preset Monitoring Karyawan
+                </button>
                 <button type="button" onClick={addWidget} className="btn"><Icon.Plus size={12} /> Widget</button>
                 <button type="button" onClick={save} disabled={saving} className="btn btn-primary">
                   {saving ? 'Menyimpan...' : <><Icon.Save size={12} color="#fff" /> Simpan Dashboard</>}

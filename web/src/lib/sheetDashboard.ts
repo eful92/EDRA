@@ -3,7 +3,7 @@
  * Pure functions, no network. Input: rows + widget config, output: data ready to render.
  */
 
-export type ChartType = 'kpi' | 'bar' | 'vbar' | 'line' | 'area' | 'pie' | 'donut' | 'table';
+export type ChartType = 'kpi' | 'bar' | 'vbar' | 'line' | 'area' | 'pie' | 'donut' | 'table' | 'matrix';
 export type Aggregation = 'count' | 'sum' | 'avg' | 'min' | 'max' | 'distinct';
 
 export type WidgetFilter = {
@@ -32,6 +32,12 @@ export type Widget = {
   topN?: number;
   /** Format angka: 'number' | 'currency' | 'percent'. */
   format?: 'number' | 'currency' | 'percent';
+  /** Matrix: label kolom row (default: 'Nama'). */
+  rowLabel?: string;
+  /** Matrix: target per cell untuk color-coding (hijau = capai, merah = tidak). */
+  target?: number;
+  /** Matrix/table: kolom yang disembunyikan di view (privacy, mis. 'NIK'). */
+  hideColumns?: string[];
 };
 
 export type DashboardConfig = {
@@ -89,7 +95,17 @@ function aggregate(values: (string | number | null)[], agg: Aggregation): number
 export type KPIResult = { kind: 'kpi'; value: number; formatted: string };
 export type SeriesResult = { kind: 'series'; items: { label: string; value: number }[] };
 export type TableResult = { kind: 'table'; columns: string[]; rows: Row[] };
-export type WidgetResult = KPIResult | SeriesResult | TableResult;
+export type MatrixResult = {
+  kind: 'matrix';
+  rowLabelKey: string;
+  valueKeys: string[];               // kolom bulan (misal: JANUARI..DESEMBER)
+  rows: { label: string; meta: Row; values: (number | null)[]; total: number }[];
+  columnTotals: number[];
+  grandTotal: number;
+  max: number;
+  target?: number;
+};
+export type WidgetResult = KPIResult | SeriesResult | TableResult | MatrixResult;
 
 export function computeWidget(widget: Widget, rows: Row[]): WidgetResult {
   const filtered = applyFilters(rows, widget.filters);
@@ -102,7 +118,44 @@ export function computeWidget(widget: Widget, rows: Row[]): WidgetResult {
   }
 
   if (widget.type === 'table') {
-    return { kind: 'table', columns: Object.keys(filtered[0] || {}), rows: filtered.slice(0, 50) };
+    const hide = new Set(widget.hideColumns ?? []);
+    const cols = Object.keys(filtered[0] || {}).filter((c) => !hide.has(c));
+    return { kind: 'table', columns: cols, rows: filtered.slice(0, 50) };
+  }
+
+  // Matrix: baris = karyawan (rowLabel), kolom = bulan (dimension list auto-detect)
+  // Nilai cell = widget.metric kalau ada, atau count per row
+  if (widget.type === 'matrix') {
+    const rowKey = widget.rowLabel || widget.dimension || 'Nama';
+    const hide = new Set(widget.hideColumns ?? []);
+    // Deteksi kolom bulan otomatis dari header pertama row, exclude rowKey & hide & kolom non-numerik total
+    const firstRow = filtered[0] || {};
+    const monthNames = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+    const allKeys = Object.keys(firstRow);
+    // Prioritaskan nama bulan kalau ada, else semua kolom numerik di luar rowKey
+    let valueKeys = allKeys.filter((k) => monthNames.some((m) => k.toUpperCase().includes(m)));
+    if (valueKeys.length === 0) {
+      valueKeys = allKeys.filter((k) => k !== rowKey && !hide.has(k) && filtered.some((r) => {
+        const v = r[k]; return v !== null && v !== '' && !Number.isNaN(Number(v));
+      }));
+    }
+    valueKeys = valueKeys.filter((k) => !hide.has(k));
+    const mrows = filtered.map((r) => {
+      const values = valueKeys.map((k) => {
+        const v = r[k];
+        if (v === null || v === '' || v === undefined) return null;
+        const n = Number(v); return Number.isNaN(n) ? null : n;
+      });
+      const total = values.reduce((a: number, b) => a + (b ?? 0), 0);
+      // Build meta tanpa kolom yang dihide
+      const meta: Row = {};
+      for (const k of allKeys) if (!hide.has(k)) meta[k] = r[k];
+      return { label: String(r[rowKey] ?? '—'), meta, values, total };
+    });
+    const columnTotals = valueKeys.map((_, i) => mrows.reduce((a, r) => a + (r.values[i] ?? 0), 0));
+    const grandTotal = mrows.reduce((a, r) => a + r.total, 0);
+    const max = Math.max(1, ...mrows.flatMap((r) => r.values.map((v) => v ?? 0)));
+    return { kind: 'matrix', rowLabelKey: rowKey, valueKeys, rows: mrows, columnTotals, grandTotal, max, target: widget.target };
   }
 
   // Group by dimension
@@ -148,6 +201,7 @@ export const chartPalette = [
 export function chartTypeLabel(t: ChartType): string {
   return {
     kpi: 'KPI', bar: 'Bar (horizontal)', vbar: 'Bar (vertikal)',
-    line: 'Line', area: 'Area', pie: 'Pie', donut: 'Donut', table: 'Tabel'
+    line: 'Line', area: 'Area', pie: 'Pie', donut: 'Donut', table: 'Tabel',
+    matrix: 'Matrix bulanan (karyawan × 12 bulan)'
   }[t];
 }
