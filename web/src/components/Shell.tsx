@@ -4,8 +4,9 @@ import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 
 type Item = { to: string; label: string; icon: string };
+type NavGroup = { group: string; items: Item[] };
 
-const nav: { group: string; items: Item[] }[] = [
+const staticNav: NavGroup[] = [
   { group: '', items: [
     { to: '/spv', label: 'Dashboard', icon: '▦' },
     { to: '/spv/my', label: 'Dashboard Saya', icon: '◱' },
@@ -14,13 +15,8 @@ const nav: { group: string; items: Item[] }[] = [
     { to: '/spv/abnormal', label: 'Tindak Lanjut', icon: '⚑' },
     { to: '/spv/mobile', label: 'Mobile Review', icon: '◰' },
   ]},
-  { group: 'LAPORAN', items: [
-    { to: '/spv/review/muat', label: 'Kesesuaian Muat', icon: '●' },
-    { to: '/spv/review/penyok', label: 'Pipa Penyok', icon: '●' },
-    { to: '/spv/review/cuci', label: 'Cuci Pipa', icon: '●' },
-    { to: '/spv/review/meter', label: 'Meteran Air', icon: '●' },
-    { to: '/spv/review/lembur', label: 'Lemburan', icon: '●' },
-  ]},
+];
+const analyticsAdminNav: NavGroup[] = [
   { group: 'ANALYTICS', items: [
     { to: '/spv/explorer', label: 'Data Explorer', icon: '◎' },
     { to: '/spv/chat', label: 'Data Chat', icon: '◍' },
@@ -57,6 +53,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [unread, setUnread] = useState(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [open, setOpen] = useState(false);
+  const [dynGroups, setDynGroups] = useState<{ group: string; items: Item[] }[]>([]);
 
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
@@ -64,6 +61,37 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener('online', on); window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
+
+  useEffect(() => {
+    // Dynamic LAPORAN menu dari report_templates — admin/spv lihat semua active, pic filter via form_access
+    async function loadTemplates() {
+      if (!user) return;
+      const role = profile?.role;
+      let codes: string[] | null = null;
+      if (role === 'PIC') {
+        const { data: fa } = await supabase.from('form_access').select('template_id').eq('user_id', user.id).eq('can_view', true);
+        if (!fa || fa.length === 0) { setDynGroups([]); return; }
+        const ids = (fa as { template_id: string }[]).map((x) => x.template_id);
+        const { data: tpl } = await supabase.from('report_templates').select('code').in('id', ids);
+        codes = (tpl as { code: string }[] | null)?.map((t) => t.code) ?? [];
+        if (codes.length === 0) { setDynGroups([]); return; }
+      }
+      let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
+      if (codes) q = q.in('code', codes);
+      const { data } = await q.order('group_name', { nullsFirst: false }).order('name');
+      const rows = (data as { code: string; name: string; group_name: string | null; icon: string | null }[] | null) ?? [];
+      const groups = new Map<string, Item[]>();
+      for (const r of rows) {
+        const g = (r.group_name || 'LAPORAN').toUpperCase();
+        const to = role === 'PIC' ? '/pic/form/' + r.code : '/spv/review/' + r.code;
+        const list = groups.get(g) ?? [];
+        list.push({ to, label: r.name, icon: r.icon || '●' });
+        groups.set(g, list);
+      }
+      setDynGroups(Array.from(groups.entries()).map(([group, items]) => ({ group, items })));
+    }
+    loadTemplates();
+  }, [user, profile?.role]);
 
   useEffect(() => {
     if (!user) return;
@@ -95,7 +123,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <div style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>{profile?.full_name}</div>
           <div style={{ color: '#6b7a95', fontSize: 11, marginTop: 2 }}>{profile?.role}</div>
         </div>
-        {nav.map((g, gi) => (
+        {[...staticNav, ...dynGroups, ...analyticsAdminNav].map((g, gi) => (
           <div key={gi} style={{ padding: '6px 12px' }}>
             {g.group && <div style={{ color: '#6b7a95', fontSize: 10, fontWeight: 800, padding: '10px 12px 4px', letterSpacing: 1 }}>{g.group}</div>}
             {g.items.map((i) => (
