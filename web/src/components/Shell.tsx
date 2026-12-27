@@ -13,6 +13,7 @@ type NavGroup = { group: string; items: Item[] };
 
 const staticNav: NavGroup[] = [
   { group: '', items: [
+    { to: '/spv/executive', label: 'Executive Center' },
     { to: '/spv', label: 'Dashboard' },
     { to: '/spv/my', label: 'Dashboard Saya' },
     { to: '/spv/lembur-summary', label: 'Lembur' },
@@ -28,6 +29,9 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/spv/automation', label: 'Rekap Otomatis' },
     { to: '/spv/quality', label: 'Data Quality' },
     { to: '/spv/performance', label: 'Performance PIC' },
+    { to: '/spv/briefing', label: 'Management Briefing' },
+    { to: '/spv/cross', label: 'Cross-Report Intel' },
+    { to: '/spv/predictive', label: 'Predictive' },
     { to: '/spv/chat', label: 'Data Chat' },
     { to: '/spv/compare', label: 'Compare Gudang' },
     { to: '/spv/notifications', label: 'Notifikasi' },
@@ -51,7 +55,7 @@ const analyticsAdminNav: NavGroup[] = [
 const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
-  chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC',
+  chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC', executive: 'Executive Center', briefing: 'Briefing', cross: 'Cross-Report', predictive: 'Predictive',
   admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
   pic: 'PIC'
 };
