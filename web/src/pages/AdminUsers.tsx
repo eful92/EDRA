@@ -42,8 +42,11 @@ export default function AdminUsers() {
     if (!sel) return;
     const existing = access.find((a) => a.template_code === code);
     const next = { user_id: sel, template_code: code, can_input: false, can_view: false, can_review: false, ...existing, ...patch };
-    await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
+    const { error } = await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
+    if (error) { setMsg('❌ Gagal simpan: ' + error.message); return; }
     setAccess(access.some((a) => a.template_code === code) ? access.map((a) => a.template_code === code ? { ...a, ...patch } : a) : [...access, next]);
+    setMsg('✓ Tersimpan otomatis — ' + new Date().toLocaleTimeString('id-ID'));
+    setTimeout(() => setMsg(''), 2500);
   }
   async function bulkAcc(scope: 'input'|'view'|'review', on: boolean) {
     if (!sel) return;
@@ -51,9 +54,11 @@ export default function AdminUsers() {
       const ex = access.find((a) => a.template_code === t.code) || { user_id: sel, template_code: t.code, can_input: false, can_view: false, can_review: false };
       return { ...ex, [scope === 'input' ? 'can_input' : scope === 'view' ? 'can_view' : 'can_review']: on } as Access;
     });
-    await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
+    const { error } = await supabase.from('form_access').upsert(next, { onConflict: 'user_id,template_code' });
+    if (error) { setMsg('❌ Gagal bulk: ' + error.message); return; }
     setAccess(next);
     setMsg('✓ Bulk ' + (on ? 'aktifkan' : 'nonaktifkan') + ' ' + scope + ' untuk semua form');
+    setTimeout(() => setMsg(''), 3000);
   }
 
   async function toggleActive(u: Profile) {
@@ -176,11 +181,12 @@ export default function AdminUsers() {
                   </tbody>
                 </table>
               </div>
-              {msg && <div style={{ color: msg.startsWith('❌') ? '#a8292f' : '#0f6b48', fontSize: 12, marginTop: 8 }}>{msg}</div>}
             </>
           )}
         </div>
       </div>
+
+      {msg && <div style={{ position: 'fixed', bottom: 20, right: 20, background: msg.startsWith('❌') ? '#fdd4d6' : '#d4f0e3', color: msg.startsWith('❌') ? '#a8292f' : '#0d8a60', padding: '12px 20px', borderRadius: 10, fontSize: 13, fontWeight: 700, boxShadow: '0 8px 24px rgba(0,0,0,.12)', zIndex: 200 }}>{msg}</div>}
 
       {showNew && (
         <div onClick={() => setShowNew(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
