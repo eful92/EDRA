@@ -11,7 +11,7 @@ export default function SignaturePad({ value, onChange }: { value?: string; onCh
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth, h = c.clientHeight;
     c.width = w * dpr; c.height = h * dpr; ctx.scale(dpr, dpr);
-    ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#172536';
+    ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = 'var(--gray-900)';
     if (value) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, w, h); img.src = value; setEmpty(false); }
   }, [value]);
 
@@ -48,14 +48,14 @@ export default function SignaturePad({ value, onChange }: { value?: string; onCh
 
   return (
     <div>
-      <div style={{ position: 'relative', border: '2px dashed #cfd9e4', borderRadius: 10, background: '#fff', height: 140, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', border: '2px dashed var(--gray-300)', borderRadius: 10, background: '#fff', height: 140, overflow: 'hidden' }}>
         <canvas ref={ref} style={{ width: '100%', height: '100%', touchAction: 'none', cursor: 'crosshair' }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
-        {empty && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5b6b80', fontSize: 13, pointerEvents: 'none' }}>Tanda tangan di sini</div>}
+        {empty && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-600)', fontSize: 13, pointerEvents: 'none' }}>Tanda tangan di sini</div>}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-        <span style={{ fontSize: 11, color: '#5b6b80' }}>Gunakan jari atau stylus</span>
-        <button type="button" onClick={clear} style={{ padding: '4px 10px', background: 'transparent', border: 0, color: '#a8292f', cursor: 'pointer', fontSize: 11 }}>Hapus</button>
+        <span style={{ fontSize: 11, color: 'var(--gray-600)' }}>Gunakan jari atau stylus</span>
+        <button type="button" onClick={clear} style={{ padding: '4px 10px', background: 'transparent', border: 0, color: 'var(--danger)', cursor: 'pointer', fontSize: 11 }}>Hapus</button>
       </div>
     </div>
   );

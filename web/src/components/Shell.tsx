@@ -127,7 +127,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: 'var(--border)', minHeight: 56 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <Logo size={24} variant="mark" />
-            <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', color: '#1a2847' }}>EDRA</div>
+            <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', color: 'var(--gray-900)' }}>EDRA</div>
           </div>
           <button type="button" onClick={() => setOpen(false)} className="edra-hamburger edra-icon-btn" style={{ display: 'none', background: 'transparent', border: 0, color: 'var(--gray-600)', cursor: 'pointer', width: 28, height: 28, borderRadius: 'var(--r-sm)' }}>
             <Icon.X size={16} />

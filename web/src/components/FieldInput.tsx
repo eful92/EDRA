@@ -40,7 +40,7 @@ export default function FieldInput({ field, value, onChange, reportId, allValues
   const [opts, setOpts] = useState<Option[]>([]);
   useEffect(() => { if (['select','radio','checkbox'].includes(field.field_type)) resolveOptions(field).then(setOpts); }, [field.field_key, field.field_type]);
 
-  const base: React.CSSProperties = { minHeight: 44, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 12px', width: '100%', boxSizing: 'border-box', fontSize: 14 };
+  const base: React.CSSProperties = { minHeight: 44, border: '1px solid var(--gray-300)', borderRadius: 8, padding: '0 12px', width: '100%', boxSizing: 'border-box', fontSize: 14 };
   const t = field.field_type;
 
   // Formula support: computed read-only field (zero-touch backend — nilai di-push ke parent via onChange)
@@ -56,10 +56,10 @@ export default function FieldInput({ field, value, onChange, reportId, allValues
   if (formula) {
     const computed = allValues ? evalFormula(formula, allValues) : null;
     return (
-      <div style={{ ...base, display: 'flex', alignItems: 'center', gap: 10, background: '#f9fafb', color: '#374151', fontWeight: 600 }}>
-        <span style={{ fontSize: 11, color: '#6b7a74', fontWeight: 700, background: '#e5e7eb', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span>
-        <span style={{ flex: 1, fontSize: 15, color: computed == null ? '#9ca3af' : '#0f1e18' }}>{computed == null ? '—' : computed.toLocaleString('id-ID')}</span>
-        <span style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'ui-monospace,monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={formula}>{formula}</span>
+      <div style={{ ...base, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--gray-50)', color: 'var(--gray-700)', fontWeight: 600 }}>
+        <span style={{ fontSize: 11, color: 'var(--gray-600)', fontWeight: 700, background: 'var(--gray-200)', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span>
+        <span style={{ flex: 1, fontSize: 15, color: computed == null ? 'var(--gray-400)' : 'var(--gray-900)' }}>{computed == null ? '—' : computed.toLocaleString('id-ID')}</span>
+        <span style={{ fontSize: 10, color: 'var(--gray-400)', fontFamily: 'ui-monospace,monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }} title={formula}>{formula}</span>
       </div>
     );
   }
@@ -78,7 +78,7 @@ export default function FieldInput({ field, value, onChange, reportId, allValues
   if (t === 'radio') return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       {opts.map((o) => (
-        <label key={o.value} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 44, padding: '0 10px', border: '1px solid #cfd9e4', borderRadius: 8, fontSize: 13, background: value === o.value ? '#eaf3fb' : '#fff' }}>
+        <label key={o.value} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 44, padding: '0 10px', border: '1px solid var(--gray-300)', borderRadius: 8, fontSize: 13, background: value === o.value ? 'var(--accent-soft)' : '#fff' }}>
           <input type="radio" checked={value === o.value} onChange={() => onChange(o.value)} />{o.label}
         </label>
       ))}
@@ -91,7 +91,7 @@ export default function FieldInput({ field, value, onChange, reportId, allValues
         {opts.map((o) => {
           const on = arr.includes(o.value);
           return (
-            <label key={o.value} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 44, padding: '0 10px', border: '1px solid #cfd9e4', borderRadius: 8, fontSize: 13, background: on ? '#eaf3fb' : '#fff' }}>
+            <label key={o.value} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 44, padding: '0 10px', border: '1px solid var(--gray-300)', borderRadius: 8, fontSize: 13, background: on ? 'var(--accent-soft)' : '#fff' }}>
               <input type="checkbox" checked={on} onChange={() => onChange(on ? arr.filter((x) => x !== o.value) : [...arr, o.value])} />{o.label}
             </label>
           );
