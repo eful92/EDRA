@@ -19,6 +19,17 @@
   --accent-soft:    #e8f5f0;
   --accent-text:    #0a6549;
 
+  /* Warm accent — secondary for PIC mobile tiles & FAB */
+  --warm:           #f5a623;
+  --warm-hover:     #e09410;
+  --warm-soft:      #fff6e5;
+  --warm-text:      #b47000;
+  --warm-ink:       #1a1410;
+
+  /* Mobile-specific radius (friendly, bigger) */
+  --r-mobile:       20px;
+  --r-mobile-sm:    14px;
+
   /* Semantic colors — flat, no gradient */
   --danger:         #d32f2f;
   --danger-soft:    #fdecec;

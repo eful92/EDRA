@@ -49,31 +49,32 @@ export default function PicLembur() {
   ];
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: 'var(--gray-50)', paddingBottom: 96 }}>
+    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 96 }}>
       {/* Header */}
-      <header style={{ padding: '12px 16px', display: 'flex', gap: 10, alignItems: 'center', borderBottom: 'var(--border)', background: '#fff' }}>
-        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', border: 'var(--border)', background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon.ChevronLeft size={16} />
+      <header style={{ padding: '14px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
+        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+          <Icon.ChevronLeft size={18} />
         </button>
         <div style={{ flex: 1 }}>
-          <h1 style={{ fontSize: 16 }}>Catat Lembur</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Catat Lembur</h1>
           <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>Target TJKN ≥ 8% (176 jam/bulan)</div>
         </div>
       </header>
 
-      {/* Durasi preview (flat, no gradient) */}
-      <div style={{ padding: 16 }}>
-        <div className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{ width: 44, height: 44, borderRadius: 'var(--r-lg)', background: durasi ? 'var(--accent-soft)' : 'var(--gray-100)', color: durasi ? 'var(--accent-text)' : 'var(--gray-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Icon.Timer size={22} color="currentColor" />
+      {/* Durasi preview — warm tile */}
+      <div style={{ padding: '4px 16px 16px' }}>
+        <div style={{ background: durasi ? 'var(--warm)' : '#fff', color: durasi ? '#fff' : 'var(--gray-900)', borderRadius: 'var(--r-mobile)', padding: 18, display: 'flex', alignItems: 'center', gap: 14, boxShadow: durasi ? '0 4px 16px rgba(245,166,35,.28)' : 'var(--shadow-xs)', position: 'relative', overflow: 'hidden' }}>
+          <div aria-hidden style={{ position: 'absolute', right: -16, bottom: -12, width: 110, height: 110, borderRadius: '50%', background: durasi ? 'rgba(255,255,255,.14)' : 'var(--warm-soft)', opacity: 0.6, pointerEvents: 'none' }} />
+          <div style={{ width: 48, height: 48, borderRadius: 'var(--r-mobile-sm)', background: durasi ? 'rgba(255,255,255,.22)' : 'var(--warm-soft)', color: durasi ? '#fff' : 'var(--warm-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, position: 'relative' }}>
+            <Icon.Timer size={24} color="currentColor" />
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.4 }}>Durasi Lembur</div>
+          <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <div style={{ fontSize: 11, color: durasi ? 'rgba(255,255,255,.85)' : 'var(--gray-500)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.4 }}>Durasi Lembur</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
-              <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color: durasi ? 'var(--gray-900)' : 'var(--gray-400)' }}>{durasi || '—'}</span>
-              {tjknPct > 0 && <span style={{ fontSize: 12, fontWeight: 500, color: tjknPct >= 8 ? 'var(--success)' : 'var(--warning)' }}>{tjknPct.toFixed(1)}% TJKN</span>}
+              <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.03em', color: 'inherit' }}>{durasi || '—'}</span>
+              {tjknPct > 0 && <span style={{ fontSize: 12, fontWeight: 500, color: durasi ? 'rgba(255,255,255,.95)' : (tjknPct >= 8 ? 'var(--success)' : 'var(--warning)') }}>{tjknPct.toFixed(1)}% TJKN</span>}
             </div>
-            {v.mulai && v.selesai && <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 2 }}>{v.mulai} – {v.selesai}</div>}
+            {v.mulai && v.selesai && <div style={{ fontSize: 11, color: durasi ? 'rgba(255,255,255,.85)' : 'var(--gray-500)', marginTop: 2 }}>{v.mulai} – {v.selesai}</div>}
           </div>
         </div>
       </div>
@@ -81,7 +82,7 @@ export default function PicLembur() {
       {/* Form */}
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* Tanggal + Jam */}
-        <div className="card" style={{ padding: 14 }}>
+        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Tanggal</span>
             <input type="date" value={v.tanggal || ''} onChange={(e) => set('tanggal', e.target.value)} className="input" />
@@ -99,7 +100,7 @@ export default function PicLembur() {
         </div>
 
         {/* Kategori */}
-        <div className="card" style={{ padding: 14 }}>
+        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)', marginBottom: 8 }}>Kategori lembur</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
             {kategoris.map((k) => {
@@ -124,7 +125,7 @@ export default function PicLembur() {
         </div>
 
         {/* Uraian */}
-        <div className="card" style={{ padding: 14 }}>
+        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Uraian pekerjaan <span style={{ color: 'var(--gray-400)' }}>(opsional)</span></span>
             <textarea rows={3} value={v.uraian || ''} onChange={(e) => set('uraian', e.target.value)} placeholder="Apa yang dikerjakan selama lembur?" style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--r-md)', padding: 10, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }} />
@@ -138,11 +139,11 @@ export default function PicLembur() {
         )}
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <button type="button" onClick={() => { clearDraft('lembur'); setV({}); setErr(''); }} className="btn" style={{ height: 44 }}>
+          <button type="button" onClick={() => { clearDraft('lembur'); setV({}); setErr(''); }} style={{ height: 50, padding: '0 18px', borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-900)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, fontSize: 13, boxShadow: 'var(--shadow-xs)' }}>
             <Icon.Refresh size={14} /> Reset
           </button>
-          <button type="button" onClick={submit} disabled={busy} className="btn btn-primary" style={{ flex: 1, height: 44 }}>
-            {busy ? 'Menyimpan...' : <><Icon.Save size={14} color="#fff" /> Catat Lembur</>}
+          <button type="button" onClick={submit} disabled={busy} style={{ flex: 1, height: 50, borderRadius: 999, border: 0, background: busy ? 'var(--gray-400)' : 'var(--warm)', color: '#fff', cursor: busy ? 'default' : 'pointer', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: busy ? 'none' : '0 6px 20px rgba(245,166,35,.4)' }}>
+            {busy ? 'Menyimpan...' : <><Icon.Save size={16} color="#fff" /> Catat Lembur</>}
           </button>
         </div>
       </div>

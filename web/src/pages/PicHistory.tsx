@@ -105,18 +105,18 @@ export default function PicHistory() {
   }
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: 'var(--gray-50)', paddingBottom: 96 }}>
+    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 96 }}>
       {/* Header */}
-      <header style={{ padding: '12px 16px', display: 'flex', gap: 10, alignItems: 'center', borderBottom: 'var(--border)', background: '#fff' }}>
-        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', border: 'var(--border)', background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon.ChevronLeft size={16} />
+      <header style={{ padding: '14px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
+        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+          <Icon.ChevronLeft size={18} />
         </button>
         <div style={{ flex: 1 }}>
-          <h1 style={{ fontSize: 16 }}>Riwayat</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Riwayat</h1>
           <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{kpi.all} laporan total</div>
         </div>
-        <button type="button" onClick={load} className="edra-icon-btn" style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', border: 'var(--border)', background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon.Refresh size={14} />
+        <button type="button" onClick={load} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+          <Icon.Refresh size={15} />
         </button>
       </header>
 
