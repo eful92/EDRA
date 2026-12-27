@@ -25,6 +25,7 @@ export default function AdminUsers() {
   const [draft, setDraft] = useState({ email: '', password: '', full_name: '', username: '', role: 'PIC', warehouse_id: '' });
   const [newErr, setNewErr] = useState('');
   const [newMsg, setNewMsg] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
 
   async function load() {
     const [a, b, w] = await Promise.all([
@@ -235,7 +236,15 @@ export default function AdminUsers() {
             <div style={{ fontSize: 11, color: 'var(--gray-500)', marginBottom: 12 }}>User dibuat di Supabase Auth + profile. Berikan email & password ke user untuk login.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Email *<input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="user@rucika.id" className="input" style={{ marginTop: 4 }} autoFocus /></label>
-              <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Password * (min 6)<input type="text" value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} placeholder="Password awal" className="input" style={{ marginTop: 4, fontFamily: 'var(--font-mono)' }} /></label>
+              <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>
+                Password * (min 6)
+                <div style={{ position: 'relative', marginTop: 4 }}>
+                  <input type={showPwd ? 'text' : 'password'} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} placeholder="Password awal" className="input" style={{ fontFamily: 'var(--font-mono)', paddingRight: 40 }} autoComplete="new-password" />
+                  <button type="button" onClick={() => setShowPwd(!showPwd)} className="edra-icon-btn" aria-label={showPwd ? 'Sembunyikan password' : 'Tampilkan password'} style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 28, height: 28, background: 'transparent', border: 0, color: 'var(--gray-500)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {showPwd ? <Icon.EyeOff size={14} /> : <Icon.Eye size={14} />}
+                  </button>
+                </div>
+              </label>
               <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Nama lengkap *<input value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} placeholder="Nama tampil" className="input" style={{ marginTop: 4 }} /></label>
               <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Username (opsional)<input value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} placeholder="auto dari email" className="input" style={{ marginTop: 4, fontFamily: 'var(--font-mono)' }} /></label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>

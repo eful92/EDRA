@@ -66,7 +66,18 @@ export async function fetchSheetGrid(spreadsheetId: string, tab: string, maxRows
     // Kalau range dimulai bukan dari A1, header kemungkinan di baris pertama range
     url += '&headers=1';
   }
-  const res = await fetch(url);
+  // Timeout 15 detik — gviz kadang hang kalau sheet besar atau network lambat
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15_000);
+  let res: Response;
+  try {
+    res = await fetch(url, { signal: controller.signal });
+  } catch (e) {
+    clearTimeout(timeoutId);
+    if ((e as Error).name === 'AbortError') throw new Error('Timeout 15s — spreadsheet terlalu besar atau network lambat. Coba pakai range (Sheet1!A1:Z100) untuk ambil area lebih kecil.');
+    throw e;
+  }
+  clearTimeout(timeoutId);
   if (!res.ok) throw new Error('Spreadsheet tidak dapat diakses (' + res.status + '). Pastikan sheet di-share "Anyone with the link".');
   const text = await res.text();
   const match = text.match(/\{.*\}/s);
