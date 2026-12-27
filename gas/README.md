@@ -19,7 +19,37 @@ clasp push
 Isi Script Properties di Apps Script:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` (hanya di sini, tidak di frontend)
+- `SUPABASE_SERVICE_KEY` (alias untuk scheduled_reports.gs — isi nilai sama dengan SERVICE_ROLE_KEY)
 - `DRIVE_FOLDER_ROOT_ID`
+
+## Scheduled Reports (Automated Reporting)
+
+`scheduled_reports.gs` berisi `runScheduledReports()` yang mengeksekusi
+jadwal email rekap yang dibuat user via UI `/spv/automation`.
+
+**Setup trigger satu kali:**
+
+1. Buka GAS editor → Triggers (icon jam di kiri)
+2. Add Trigger:
+   - Function: `runScheduledReports`
+   - Deployment: Head
+   - Event source: Time-driven
+   - Type: Minutes timer → Every 5 minutes
+3. Save → authorize sekali (butuh scope `MailApp.sendEmail` + `UrlFetchApp`)
+
+Setelah itu setiap 5 menit script poll Supabase, lihat jadwal mana yang
+match hour+minute+hari/tanggal, generate HTML + kirim via MailApp.
+
+**Test manual tanpa tunggu trigger:**
+- `runScheduledReports()` — process semua yang due sekarang
+- `runScheduledReport('<schedule-uuid>')` — force run 1 jadwal spesifik
+
+**Batas free tier yang relevan:**
+- MailApp: 100 recipients/day (consumer), 1500/day (Workspace)
+- GAS execution: 90 min/day (consumer), 6 jam (Workspace)
+
+Log eksekusi tersimpan di table `scheduled_report_runs` + ditampilkan
+inline per card di UI Automation.
 
 ## Deploy
 

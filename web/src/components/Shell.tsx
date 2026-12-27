@@ -27,6 +27,7 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/spv/sheets', label: 'Sheet Dashboard' },
     { to: '/spv/automation', label: 'Rekap Otomatis' },
     { to: '/spv/quality', label: 'Data Quality' },
+    { to: '/spv/performance', label: 'Performance PIC' },
     { to: '/spv/chat', label: 'Data Chat' },
     { to: '/spv/compare', label: 'Compare Gudang' },
     { to: '/spv/notifications', label: 'Notifikasi' },
@@ -50,7 +51,7 @@ const analyticsAdminNav: NavGroup[] = [
 const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
-  chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality',
+  chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC',
   admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
   pic: 'PIC'
 };
