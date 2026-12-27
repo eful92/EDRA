@@ -13,6 +13,7 @@ import SpvMyDashboard from './pages/SpvMyDashboard';
 import SpvLemburSummary from './pages/SpvLemburSummary';
 import DataExplorer from './pages/DataExplorer';
 import ErrorBoundary from './components/ErrorBoundary';
+import Toaster from './components/Toaster';
 import SpvMobile from './pages/SpvMobile';
 import ReportReview from './pages/ReportReview';
 import AbnormalFollowup from './pages/AbnormalFollowup';
@@ -82,6 +83,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/import" element={<Guard roles={Admin}><AdminImport /></Guard>} />
         </Routes>
       </HashRouter>
+      <Toaster />
     </AuthProvider>
     </ErrorBoundary>
   </React.StrictMode>

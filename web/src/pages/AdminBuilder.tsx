@@ -6,6 +6,7 @@ import { type Rule, runRules } from '../lib/rules';
 import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
 import { IconPicker, getIconComp } from '../components/IconPicker';
+import { toast } from '../lib/toast';
 
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; icon: string | null; rules_json?: Rule[] };
 type OJ = { source?: string; options?: string[] } | null;
@@ -782,8 +783,8 @@ export default function AdminBuilder() {
                 }
               }
               setPreviewErrs(e);
-              if (Object.keys(e).length === 0) alert('✓ Semua isian valid! Form siap digunakan PIC.\n\nIni hanya simulasi — data tidak tersimpan.');
-              else alert('❌ ' + Object.keys(e).length + ' field belum valid. Lihat tanda merah di form.');
+              if (Object.keys(e).length === 0) toast.success('Semua isian valid — form siap digunakan PIC (simulasi).');
+              else toast.error(Object.keys(e).length + ' field belum valid. Lihat tanda merah di form.');
             }
             function previewReset() { setPreviewValues({}); setPreviewErrs({}); }
             const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
