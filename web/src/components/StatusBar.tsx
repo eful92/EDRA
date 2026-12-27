@@ -29,9 +29,19 @@ export default function StatusBar() {
       if (mounted) setPending(n);
     };
     refresh();
-    const h = setInterval(refresh, 5000);
+    // Polling 30s (sebelumnya 5s) — reduce load. Event-based triggers (online, visibility,
+    // manual outbox mutation) handle sisa case realtime.
+    const h = setInterval(refresh, 30_000);
+    const onFocus = () => refresh();
     window.addEventListener('online', refresh);
-    return () => { mounted = false; clearInterval(h); window.removeEventListener('online', refresh); };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      mounted = false; clearInterval(h);
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
   }, []);
 
   // PWA install prompt capture

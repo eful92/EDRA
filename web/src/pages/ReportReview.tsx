@@ -214,7 +214,7 @@ export default function ReportReview() {
                 <div style={{ marginTop: 10 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-700)', marginBottom: 6 }}>Foto ({photos.length})</div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                    {photos.map((p) => <button key={p.id} type="button" onClick={() => setZoom(p.file_url)} style={{ aspectRatio: '1', border: 'var(--border)', borderRadius: 'var(--r-sm)', background: 'var(--gray-100)', cursor: 'pointer', padding: 0, overflow: 'hidden' }}>{p.thumb_url || p.file_url ? <img src={p.thumb_url || p.file_url!} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 10, color: 'var(--gray-500)' }}>{p.field_key}</span>}</button>)}
+                    {photos.map((p) => <button key={p.id} type="button" onClick={() => setZoom(p.file_url)} style={{ aspectRatio: '1', border: 'var(--border)', borderRadius: 'var(--r-sm)', background: 'var(--gray-100)', cursor: 'pointer', padding: 0, overflow: 'hidden' }}>{p.thumb_url || p.file_url ? <img src={p.thumb_url || p.file_url!} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 10, color: 'var(--gray-500)' }}>{p.field_key}</span>}</button>)}
                   </div>
                 </div>
               )}

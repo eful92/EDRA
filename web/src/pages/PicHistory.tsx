@@ -254,7 +254,7 @@ export default function PicHistory() {
                 if (typeof v === 'object' && v !== null && 'url' in v) {
                   return <div key={k} style={{ marginBottom: 10 }}>
                     <div style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.4 }}>{k}</div>
-                    <img src={(v as { url: string }).url} alt={k} style={{ maxWidth: '100%', maxHeight: 240, borderRadius: 'var(--r-md)', display: 'block' }} />
+                    <img src={(v as { url: string }).url} alt={k} loading="lazy" style={{ maxWidth: '100%', maxHeight: 240, borderRadius: 'var(--r-md)', display: 'block' }} />
                   </div>;
                 }
                 return <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderBottom: 'var(--border)', fontSize: 12 }}>

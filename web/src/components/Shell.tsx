@@ -78,7 +78,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         const faKey = 'sidebar:form_access:' + user.id;
         const fa = await cachedQuery<{ template_code: string }[]>(faKey, async () => {
           return await supabase.from('form_access').select('template_code').eq('user_id', user.id).eq('can_view', true);
-        }, { ttl: 60_000 });
+        }, { ttl: 5 * 60_000 });   // 5 menit — form_access jarang berubah; invalidate manual saat admin ubah akses
         if (!fa || fa.length === 0) { setDynGroups([]); return; }
         codes = fa.map((x) => x.template_code);
         if (codes.length === 0) { setDynGroups([]); return; }
@@ -88,7 +88,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         let q = supabase.from('report_templates').select('code,name,group_name,icon').eq('is_active', true);
         if (codes) q = q.in('code', codes);
         return await q.order('group_name', { nullsFirst: false }).order('name');
-      }, { ttl: 60_000 })) ?? [];
+      }, { ttl: 10 * 60_000 })) ?? [];   // 10 menit — report_templates nyaris never berubah saat user active
       const groups = new Map<string, Item[]>();
       for (const r of rows) {
         const g = (r.group_name || 'LAPORAN').toUpperCase();
