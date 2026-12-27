@@ -11,7 +11,7 @@ import type { Widget, ChartType, Aggregation, Row } from '../lib/sheetDashboard'
 import { chartPalette, chartTypeLabel } from '../lib/sheetDashboard';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null; icon: string | null };
-type TemplateField = { template_id: string; field_key: string; label: string; field_type: string };
+type TemplateField = { template_id: string; field_key: string; label: string; field_type: string; dashboard_widget: string | null };
 type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown>; created_at: string };
 type Period = 'minggu' | 'bulan' | 'tahun';
 
@@ -62,20 +62,70 @@ function dayName(d: string): string {
 }
 
 /**
- * Auto-suggest 2 widget untuk template berdasarkan field-nya.
- * - KPI pertama: total laporan (count)
- * - Chart kedua: sum numeric field pertama by period atau count by status
+ * Smart auto-suggest widget untuk template.
+ * Priority:
+ *   1. Baca `template_fields.dashboard_widget` hint yang di-set admin di AdminBuilder
+ *      → generate widget persis sesuai hint (kpi-sum/trend-avg/dist-donut/dll)
+ *   2. Kalau tidak ada hint sama sekali, fallback heuristik default:
+ *      - KPI Total Laporan (count)
+ *      - Trend first number field by period
+ *
+ * Admin cukup set hint per field sekali → semua SPV langsung dapat dashboard yang masuk akal.
+ * User tetap bisa override per-session via editor (localStorage priority).
  */
 function suggestWidgets(templateCode: string, fields: TemplateField[], period: Period): Widget[] {
-  const numField = fields.find((f) => f.field_type === 'number');
   const color = chartPalette[hash(templateCode) % chartPalette.length];
   const trendDim = period === 'minggu' ? '_hari' : period === 'bulan' ? '_week' : '_bulan';
   const trendLabel = period === 'minggu' ? 'hari' : period === 'bulan' ? 'minggu' : 'bulan';
+
+  // Cek apakah ADA hint admin
+  const withHint = fields.filter((f) => f.dashboard_widget && f.dashboard_widget !== 'hidden');
+  if (withHint.length > 0) {
+    const widgets: Widget[] = [];
+    // Selalu KPI pertama: total laporan (count) — supaya dashboard kontekstual
+    widgets.push({ id: 'total', type: 'kpi', title: 'Total Laporan', agg: 'count', filters: [], w: 6, h: 1, color });
+    for (const f of withHint) {
+      const w = widgetFromHint(f, period, trendDim, trendLabel, color, widgets.length);
+      if (w) widgets.push(w);
+    }
+    // Compact: kalau ada banyak KPI, pakai w=3 supaya muat 4-up
+    const kpiCount = widgets.filter((w) => w.type === 'kpi').length;
+    if (kpiCount >= 3) widgets.forEach((w) => { if (w.type === 'kpi') w.w = 3; });
+    return widgets;
+  }
+
+  // Fallback heuristik (tidak ada hint)
+  const numField = fields.find((f) => f.field_type === 'number');
   const w1: Widget = { id: 'kpi', type: 'kpi', title: 'Total Laporan', agg: 'count', filters: [], w: 6, h: 1, color };
   const w2: Widget = numField
     ? { id: 'trend', type: 'vbar', title: 'Sum ' + numField.label + ' per ' + trendLabel, dimension: trendDim, metric: numField.field_key, agg: 'sum', filters: [], w: 12, h: 2, color, topN: 20 }
     : { id: 'trend', type: 'vbar', title: 'Jumlah laporan per ' + trendLabel, dimension: trendDim, agg: 'count', filters: [], w: 12, h: 2, color, topN: 20 };
   return [w1, w2];
+}
+
+/** Translate hint admin ke config Widget. */
+function widgetFromHint(f: TemplateField, _period: Period, trendDim: string, trendLabel: string, color: string, idx: number): Widget | null {
+  const hint = f.dashboard_widget;
+  if (!hint || hint === 'hidden') return null;
+  const baseId = 'h' + idx + '-' + f.field_key;
+
+  if (hint.startsWith('kpi-')) {
+    const agg = hint.replace('kpi-', '') as 'count' | 'sum' | 'avg' | 'min' | 'max';
+    const title = agg === 'count' ? f.label : (agg === 'sum' ? 'Total' : agg === 'avg' ? 'Rata-rata' : agg === 'min' ? 'Minimum' : 'Maksimum') + ' ' + f.label;
+    return { id: baseId, type: 'kpi', title, agg, metric: agg === 'count' ? undefined : f.field_key, filters: [], w: 6, h: 1, color };
+  }
+  if (hint.startsWith('trend-')) {
+    const agg = hint.replace('trend-', '') as 'count' | 'sum' | 'avg';
+    const title = (agg === 'count' ? 'Jumlah ' : agg === 'sum' ? 'Total ' : 'Rata-rata ') + f.label + ' per ' + trendLabel;
+    return { id: baseId, type: 'line', title, dimension: trendDim, metric: agg === 'count' ? undefined : f.field_key, agg, filters: [], w: 12, h: 2, color, topN: 30 };
+  }
+  if (hint === 'dist-donut') {
+    return { id: baseId, type: 'donut', title: 'Distribusi ' + f.label, dimension: f.field_key, agg: 'count', filters: [], w: 6, h: 2, color, topN: 8 };
+  }
+  if (hint === 'dist-bar') {
+    return { id: baseId, type: 'bar', title: 'Distribusi ' + f.label, dimension: f.field_key, agg: 'count', filters: [], w: 6, h: 2, color, topN: 10 };
+  }
+  return null;
 }
 
 function hash(s: string): number {
@@ -129,7 +179,7 @@ export default function SpvMyDashboard() {
       const idMap = Object.fromEntries(((tplIds.data as { id: string; code: string }[]) ?? []).map((r) => [r.id, r.code]));
       const tplUuids = Object.keys(idMap);
       const { data: fieldsData } = tplUuids.length
-        ? await supabase.from('template_fields').select('template_id,field_key,label,field_type').in('template_id', tplUuids)
+        ? await supabase.from('template_fields').select('template_id,field_key,label,field_type,dashboard_widget').in('template_id', tplUuids)
         : { data: [] };
       const fields = (fieldsData as TemplateField[]) ?? [];
       const byTpl: Record<string, TemplateField[]> = {};
@@ -263,11 +313,11 @@ function WidgetsEditor({ widgets, fields, period, onChange, onReset }: {
   onChange: (ws: Widget[]) => void; onReset: () => void;
 }) {
   const metaFields: TemplateField[] = [
-    { template_id: '', field_key: 'status', label: 'Status', field_type: 'text' },
-    { template_id: '', field_key: 'tgl', label: 'Tanggal', field_type: 'date' },
-    { template_id: '', field_key: '_hari', label: 'Hari (Sen-Min)', field_type: 'text' },
-    { template_id: '', field_key: '_week', label: 'Minggu (W1-W5)', field_type: 'text' },
-    { template_id: '', field_key: '_bulan', label: 'Bulan (YYYY-MM)', field_type: 'text' },
+    { template_id: '', field_key: 'status', label: 'Status', field_type: 'text', dashboard_widget: null },
+    { template_id: '', field_key: 'tgl', label: 'Tanggal', field_type: 'date', dashboard_widget: null },
+    { template_id: '', field_key: '_hari', label: 'Hari (Sen-Min)', field_type: 'text', dashboard_widget: null },
+    { template_id: '', field_key: '_week', label: 'Minggu (W1-W5)', field_type: 'text', dashboard_widget: null },
+    { template_id: '', field_key: '_bulan', label: 'Bulan (YYYY-MM)', field_type: 'text', dashboard_widget: null },
   ];
   const allFields = [...metaFields, ...fields];
   const numFields = allFields.filter((f) => f.field_type === 'number');

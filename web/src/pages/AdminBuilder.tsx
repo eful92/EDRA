@@ -12,7 +12,7 @@ import { invalidate } from '../lib/qcache';
 type T = { id: string; code: string; name: string; group_name: string | null; current_version: number; is_active: boolean; tone: string | null; icon: string | null; rules_json?: Rule[] };
 type OJ = { source?: string; options?: string[] } | null;
 type VJ = { min?: number; max?: number; custom?: string; formula?: string } | null;
-type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ };
+type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ; dashboard_widget?: string | null };
 type G = { id: string; code: string; name: string };
 
 const types = ['text','textarea','number','date','time','month','select','radio','checkbox','photo','signature'];
@@ -110,7 +110,8 @@ export default function AdminBuilder() {
     if (fields.length) {
       const insert = fields.map((f, i) => ({
         template_id: sel.id, field_key: f.field_key, label: f.label, field_type: f.field_type, is_required: f.is_required,
-        order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json
+        order_index: i + 1, section: f.section || 'Umum', options_json: f.options_json, validation_json: f.validation_json,
+        dashboard_widget: f.dashboard_widget ?? null
       }));
       const { error } = await supabase.from('template_fields').insert(insert);
       if (error) { setMsg('❌ ' + error.message); return; }
@@ -499,6 +500,24 @@ export default function AdminBuilder() {
                     <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ width: 36, height: 36, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>⧉</button>
                     <button type="button" onClick={toggleActive} title={sel.is_active ? 'Nonaktifkan template' : 'Aktifkan template'} style={{ width: 36, height: 36, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>{sel.is_active ? '🚫' : '✓'}</button>
                     <button type="button" onClick={deleteTpl} title="Hapus template" style={{ width: 36, height: 36, border: '1px solid #f5b5b7', background: '#fff', color: '#a8292f', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>🗑</button>
+                    <button type="button" onClick={() => {
+                      // Auto-set dashboard hint per field berdasarkan type + nama
+                      const next = fields.map((f) => {
+                        if (f.dashboard_widget) return f;  // skip yang sudah di-set manual
+                        const low = f.field_key.toLowerCase();
+                        if (f.field_type === 'number') {
+                          if (/qty|jumlah|total|jam|liter|kg|m3|batang/.test(low)) return { ...f, dashboard_widget: 'kpi-sum' };
+                          if (/avg|rata|rate|persen|%/.test(low)) return { ...f, dashboard_widget: 'kpi-avg' };
+                          return { ...f, dashboard_widget: 'kpi-sum' };
+                        }
+                        if (f.field_type === 'radio' || f.field_type === 'select') return { ...f, dashboard_widget: 'dist-donut' };
+                        if (f.field_type === 'checkbox') return { ...f, dashboard_widget: 'dist-bar' };
+                        if (f.field_type === 'photo' || f.field_type === 'signature' || f.field_type === 'textarea') return { ...f, dashboard_widget: 'hidden' };
+                        return f;
+                      });
+                      setFields(next);
+                      toast.success('Dashboard hint di-set otomatis untuk ' + next.filter((f) => f.dashboard_widget && !fields.find((old) => old.field_key === f.field_key)?.dashboard_widget).length + ' field. Simpan untuk aktifkan.');
+                    }} title="Set dashboard hint otomatis berdasarkan tipe & nama field" style={{ minHeight: 36, padding: '0 12px', border: '1px solid #c3dafe', background: '#eaf3fb', color: '#1a73e8', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⚡ Auto Dashboard</button>
                     <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid #e5eaf0', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Simpan field</button>
                     <button type="button" onClick={activate} style={{ minHeight: 36, padding: '0 14px', background: '#1a73e8', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Aktifkan versi baru</button>
                   </div>
@@ -727,9 +746,26 @@ export default function AdminBuilder() {
                         <button type="button" onClick={() => move(i, 1)} title="Turun" style={{ width: 34, height: 34, border: '1px solid #e5eaf0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▼</button>
                         <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid #f5b5b7', background: '#fff', color: '#a8292f', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                       </div>
-                      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#374151' }} title="Hint untuk Dashboard Saya: cara field ini di-visualize secara otomatis">
+                          <span style={{ fontWeight: 500 }}>Dashboard</span>
+                          <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid #cfd9e4', borderRadius: 6, fontSize: 12, background: '#fff' }}>
+                            <option value="">Auto (otomatis)</option>
+                            <option value="hidden">Sembunyikan</option>
+                            <option value="kpi-count">KPI · Hitung</option>
+                            <option value="kpi-sum">KPI · Total (sum)</option>
+                            <option value="kpi-avg">KPI · Rata-rata</option>
+                            <option value="kpi-min">KPI · Minimum</option>
+                            <option value="kpi-max">KPI · Maksimum</option>
+                            <option value="trend-sum">Trend · Total per periode</option>
+                            <option value="trend-avg">Trend · Rata-rata per periode</option>
+                            <option value="trend-count">Trend · Jumlah per periode</option>
+                            <option value="dist-donut">Distribusi · Donut</option>
+                            <option value="dist-bar">Distribusi · Bar</option>
+                          </select>
+                        </label>
                         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: '#1a2847', cursor: 'pointer' }}>
-                          <span style={{ fontWeight: 600 }}>Wajib diisi</span>
+                          <span style={{ fontWeight: 600 }}>Wajib</span>
                           <button type="button" onClick={() => updF(i, { is_required: !f.is_required })} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: f.is_required ? '#1a73e8' : '#cbd5e0', position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
                             <span style={{ position: 'absolute', top: 2, left: f.is_required ? 20 : 2, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left .2s', boxShadow: '0 2px 4px rgba(0,0,0,.2)' }} />
                           </button>
