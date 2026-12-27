@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Shell from '../components/Shell';
 import { Bars } from '../components/Chart';
+import { chartPalette } from '../lib/sheetDashboard';
+import EmptyState from '../components/EmptyState';
+import { Icon } from '../components/Icon';
 
 type W = { id: string; code: string; name: string };
 type Report = { template_code: string; warehouse_id: string; tgl: string; status: string; payload_json: Record<string, unknown> };
-
-const colors = ['#1769aa', '#bd6a17', '#16845b', '#7351b5', '#d98a2b'];
 
 function iso(d: Date) { return d.toISOString().slice(0, 10); }
 function rangeOf(p: 'minggu'|'bulan'|'tahun'): [string, string] {
@@ -63,78 +64,107 @@ export default function Compare() {
 
   return (
     <Shell>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
-        <div><h1 style={{ margin: 0, fontSize: 22 }}>Perbandingan antar gudang</h1><div style={{ fontSize: 13, color: '#5b6b80' }}>Volume, tren, dan pemenang per kategori</div></div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <select value={tplCode} onChange={(e) => setTplCode(e.target.value)} style={{ minHeight: 36, border: '1px solid #cfd9e4', borderRadius: 8, padding: '0 10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <h1>Compare Gudang</h1>
+          <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Volume, tren, dan pemenang per kategori</div>
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <select value={tplCode} onChange={(e) => setTplCode(e.target.value)} className="input" style={{ height: 32, width: 160 }}>
             <option value="">Semua template</option>
             {tpls.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
-          <div style={{ display: 'inline-flex', background: '#eef3f8', borderRadius: 10, padding: 4, gap: 2 }}>
+          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {(['minggu','bulan','tahun'] as const).map((p) => (
-              <button key={p} type="button" onClick={() => setPeriod(p)} style={{ minHeight: 32, padding: '0 14px', border: 0, borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 12, background: period === p ? '#fff' : 'transparent', color: period === p ? '#102b46' : '#45566b', textTransform: 'capitalize' }}>{p}</button>
+              <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{p}</button>
             ))}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.min(ws.length, 4) + ', 1fr)', gap: 12, marginBottom: 14 }}>
-        {ws.map((w, i) => {
-          const total = Object.values(byWarehouseTpl[w.id] || {}).reduce((a, b) => a + b, 0);
-          return (
-            <div key={w.id} style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 14, borderTop: '4px solid ' + colors[i % colors.length] }}>
-              <div style={{ fontSize: 11, color: '#5b6b80', textTransform: 'uppercase', fontWeight: 700 }}>{w.code}</div>
-              <div style={{ fontSize: 15, fontWeight: 700 }}>{w.name}</div>
-              <div style={{ fontSize: 32, fontWeight: 800, color: colors[i % colors.length], marginTop: 6 }}>{total}</div>
-              <div style={{ fontSize: 11, color: '#5b6b80' }}>Total laporan {period}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, padding: 16, marginBottom: 14 }}>
-        <b style={{ fontSize: 14 }}>Tren per {period === 'minggu' ? 'hari' : period === 'bulan' ? 'minggu' : 'bulan'}</b>
-        <div style={{ fontSize: 11, color: '#5b6b80', marginBottom: 10 }}>Setiap gudang digambar terpisah</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.min(ws.length, 2) + ', 1fr)', gap: 14 }}>
-          {ws.map((w, i) => (
-            <div key={w.id}>
-              <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}><span style={{ display: 'inline-block', width: 10, height: 10, background: colors[i % colors.length], borderRadius: 2, marginRight: 6 }} />{w.name}</div>
-              <Bars items={trendByWarehouse.labels.map((l, j) => ({ label: l, value: trendByWarehouse.byBucket[w.id]?.[j] ?? 0 }))} color={colors[i % colors.length]} />
-            </div>
-          ))}
+      {ws.length === 0 ? (
+        <div className="card">
+          <EmptyState icon={Icon.MapPin} title="Belum ada gudang" description="Tambah warehouse di Admin → Menu & Gudang." />
         </div>
-      </div>
-
-      <div style={{ background: '#fff', border: '1px solid #e3e9f0', borderRadius: 12, overflow: 'hidden' }}>
-        <div style={{ padding: '10px 14px', background: '#f7f9fc', fontSize: 13, fontWeight: 700 }}>Volume per laporan</div>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead style={{ background: '#fff', fontSize: 11, color: '#5b6b80', textTransform: 'uppercase' }}>
-            <tr>
-              <th style={{ textAlign: 'left', padding: '10px 14px' }}>Laporan</th>
-              {ws.map((w) => <th key={w.id} style={{ textAlign: 'right', padding: '10px 14px' }}>{w.name}</th>)}
-              <th style={{ textAlign: 'right', padding: '10px 14px' }}>Selisih</th>
-              <th style={{ textAlign: 'left', padding: '10px 14px' }}>Pemenang</th>
-            </tr>
-          </thead>
-          <tbody>
-            {activeTpls.map((t) => {
-              const vals = ws.map((w) => ({ w, n: byWarehouseTpl[w.id]?.[t.code] ?? 0 }));
-              const max = Math.max(...vals.map((v) => v.n));
-              const min = Math.min(...vals.map((v) => v.n));
-              const winner = vals.find((v) => v.n === max)?.w.name;
+      ) : (
+        <>
+          {/* KPI per warehouse */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.min(ws.length, 4) + ', 1fr)', gap: 10, marginBottom: 12 }}>
+            {ws.map((w, i) => {
+              const total = Object.values(byWarehouseTpl[w.id] || {}).reduce((a, b) => a + b, 0);
+              const color = chartPalette[i % chartPalette.length];
               return (
-                <tr key={t.code} style={{ borderTop: '1px solid #e3e9f0' }}>
-                  <td style={{ padding: '10px 14px', fontSize: 13 }}><b>{t.name}</b></td>
-                  {vals.map((v) => <td key={v.w.id} style={{ padding: '10px 14px', textAlign: 'right', fontSize: 13, color: v.n === max ? '#0f6b48' : '#172536', fontWeight: v.n === max ? 700 : 400 }}>{v.n}</td>)}
-                  <td style={{ padding: '10px 14px', textAlign: 'right', fontSize: 13, color: '#5b6b80' }}>{max - min}</td>
-                  <td style={{ padding: '10px 14px' }}><span style={{ background: '#e9f7f1', color: '#0f6b48', fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20 }}>{winner}</span></td>
-                </tr>
+                <div key={w.id} className="card" style={{ padding: 14 }}>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6 }}>
+                    <span style={{ width: 4, height: 24, background: color, borderRadius: 2 }} />
+                    <div>
+                      <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.4 }}>{w.code}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{w.name}</div>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', color }}>{total}</div>
+                  <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>Total laporan {period}</div>
+                </div>
               );
             })}
-            {activeTpls.length === 0 && <tr><td colSpan={ws.length + 3} style={{ padding: 20, textAlign: 'center', color: '#5b6b80' }}>Pilih template untuk melihat perbandingan.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+          </div>
+
+          {/* Trend per warehouse */}
+          <div className="card" style={{ padding: 16, marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+              <h2>Tren per {period === 'minggu' ? 'hari' : period === 'bulan' ? 'minggu' : 'bulan'}</h2>
+              <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Setiap gudang digambar terpisah</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + Math.min(ws.length, 2) + ', 1fr)', gap: 14 }}>
+              {ws.map((w, i) => {
+                const color = chartPalette[i % chartPalette.length];
+                return (
+                  <div key={w.id}>
+                    <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 8, height: 8, background: color, borderRadius: 2 }} />{w.name}
+                    </div>
+                    <Bars items={trendByWarehouse.labels.map((l, j) => ({ label: l, value: trendByWarehouse.byBucket[w.id]?.[j] ?? 0 }))} color={color} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Volume per template table */}
+          <div className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ padding: '10px 14px', borderBottom: 'var(--border)', fontSize: 13, fontWeight: 600 }}>Volume per Laporan</div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.4 }}>
+                    <th style={{ textAlign: 'left', padding: '10px 14px' }}>Laporan</th>
+                    {ws.map((w) => <th key={w.id} style={{ textAlign: 'right', padding: '10px 14px' }}>{w.name}</th>)}
+                    <th style={{ textAlign: 'right', padding: '10px 14px' }}>Selisih</th>
+                    <th style={{ textAlign: 'left', padding: '10px 14px' }}>Pemenang</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeTpls.map((t) => {
+                    const vals = ws.map((w) => ({ w, n: byWarehouseTpl[w.id]?.[t.code] ?? 0 }));
+                    const max = Math.max(...vals.map((v) => v.n));
+                    const min = Math.min(...vals.map((v) => v.n));
+                    const winner = vals.find((v) => v.n === max)?.w.name;
+                    return (
+                      <tr key={t.code} style={{ borderTop: 'var(--border)' }}>
+                        <td style={{ padding: '10px 14px', fontSize: 13, fontWeight: 500 }}>{t.name}</td>
+                        {vals.map((v) => <td key={v.w.id} style={{ padding: '10px 14px', textAlign: 'right', fontSize: 13, color: v.n === max && max > 0 ? 'var(--success)' : 'var(--gray-700)', fontWeight: v.n === max && max > 0 ? 600 : 400 }}>{v.n}</td>)}
+                        <td style={{ padding: '10px 14px', textAlign: 'right', fontSize: 13, color: 'var(--gray-500)' }}>{max - min}</td>
+                        <td style={{ padding: '10px 14px' }}>{max > 0 && <span className="badge badge-success">{winner}</span>}</td>
+                      </tr>
+                    );
+                  })}
+                  {activeTpls.length === 0 && <tr><td colSpan={ws.length + 3} style={{ padding: 20, textAlign: 'center', color: 'var(--gray-500)', fontSize: 13 }}>Pilih template untuk melihat perbandingan.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </Shell>
   );
 }
