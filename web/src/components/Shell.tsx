@@ -9,53 +9,72 @@ import { getIconComp } from './IconPicker';
 import { Logo } from './Logo';
 
 type Item = { to: string; label: string; iconKey?: string | null };
-type NavGroup = { group: string; items: Item[] };
+type NavGroup = { group: string; items: Item[]; collapsible?: boolean; defaultOpen?: boolean };
 
+// Sidebar reorganized 6 group logical (dari 4 flat sebelumnya) + icon per item.
+// Rationale:
+// - OPERASIONAL = daily core, selalu open
+// - LAPORAN = dinamis per template, selalu open (bagian dari staticNav + dynGroups)
+// - INTELLIGENCE = analytics strategis (default open)
+// - DATA = raw/exploratory access (collapsible, default close)
+// - OTOMASI = scheduled + notif (collapsible, default close)
+// - ADMIN = admin-only (collapsible, default close)
+// - BANTUAN = help
 const staticNav: NavGroup[] = [
-  { group: '', items: [
-    { to: '/spv/executive', label: 'Executive Center' },
-    { to: '/spv', label: 'Dashboard' },
-    { to: '/spv/my', label: 'Dashboard Saya' },
-    { to: '/spv/lembur-summary', label: 'Lembur' },
-    { to: '/spv/cetak', label: 'Laporan Cetak' },
-    { to: '/spv/abnormal', label: 'Tindak Lanjut' },
-    { to: '/spv/mobile', label: 'Mobile Review' },
-  ]},
+  { group: 'OPERASIONAL', items: [
+    { to: '/spv/executive',       label: 'Executive Center', iconKey: 'home' },
+    { to: '/spv',                 label: 'Dashboard',        iconKey: 'chart-bar' },
+    { to: '/spv/my',              label: 'Dashboard Saya',   iconKey: 'gauge' },
+    { to: '/spv/mobile',          label: 'Mobile Review',    iconKey: 'eye' },
+    { to: '/spv/abnormal',        label: 'Tindak Lanjut',    iconKey: 'alert' },
+    { to: '/spv/lembur-summary',  label: 'Lembur',           iconKey: 'timer' },
+    { to: '/spv/cetak',           label: 'Laporan Cetak',    iconKey: 'file-text' },
+  ], defaultOpen: true },
 ];
+
 const analyticsAdminNav: NavGroup[] = [
-  { group: 'ANALYTICS', items: [
-    { to: '/spv/explorer', label: 'Data Explorer' },
-    { to: '/spv/sheets', label: 'Sheet Dashboard' },
-    { to: '/spv/automation', label: 'Rekap Otomatis' },
-    { to: '/spv/quality', label: 'Data Quality' },
-    { to: '/spv/performance', label: 'Performance PIC' },
-    { to: '/spv/briefing', label: 'Management Briefing' },
-    { to: '/spv/cross', label: 'Cross-Report Intel' },
-    { to: '/spv/predictive', label: 'Predictive' },
-    { to: '/spv/chat', label: 'Data Chat' },
-    { to: '/spv/compare', label: 'Compare Gudang' },
-    { to: '/spv/notifications', label: 'Notifikasi' },
-  ]},
+  { group: 'INTELLIGENCE', items: [
+    { to: '/spv/briefing',        label: 'Management Briefing', iconKey: 'clipboard' },
+    { to: '/spv/quality',         label: 'Data Quality',         iconKey: 'shield' },
+    { to: '/spv/performance',     label: 'Performance PIC',      iconKey: 'users' },
+    { to: '/spv/predictive',      label: 'Predictive',           iconKey: 'chart-line' },
+    { to: '/spv/cross',           label: 'Cross-Report Intel',   iconKey: 'share' },
+  ], collapsible: true, defaultOpen: true },
+
+  { group: 'DATA & EKSPLORASI', items: [
+    { to: '/spv/explorer',        label: 'Data Explorer',    iconKey: 'search' },
+    { to: '/spv/sheets',          label: 'Sheet Dashboard',  iconKey: 'external' },
+    { to: '/spv/compare',         label: 'Compare Gudang',   iconKey: 'scale' },
+    { to: '/spv/chat',            label: 'Data Chat',        iconKey: 'send' },
+  ], collapsible: true, defaultOpen: false },
+
+  { group: 'OTOMASI & NOTIF', items: [
+    { to: '/spv/automation',      label: 'Rekap Otomatis',   iconKey: 'mail' },
+    { to: '/spv/notifications',   label: 'Notifikasi',       iconKey: 'bell' },
+  ], collapsible: true, defaultOpen: false },
+
   { group: 'ADMIN', items: [
-    { to: '/admin/setup', label: 'Konfigurasi Otomatis' },
-    { to: '/admin/menu', label: 'Menu & Gudang' },
-    { to: '/admin/builder', label: 'Template & Form' },
-    { to: '/admin/users', label: 'User & Akses' },
-    { to: '/admin/master', label: 'Master Data' },
-    { to: '/admin/apps', label: 'Aplikasi' },
-    { to: '/admin/audit', label: 'Audit Trail' },
-    { to: '/admin/settings', label: 'Pengaturan' },
-    { to: '/admin/import', label: 'Impor Data' },
-  ]},
+    { to: '/admin/setup',         label: 'Konfigurasi Otomatis', iconKey: 'zap' },
+    { to: '/admin/menu',          label: 'Menu & Gudang',        iconKey: 'list' },
+    { to: '/admin/builder',       label: 'Template & Form',      iconKey: 'edit' },
+    { to: '/admin/users',         label: 'User & Akses',         iconKey: 'user-plus' },
+    { to: '/admin/master',        label: 'Master Data',          iconKey: 'box' },
+    { to: '/admin/apps',          label: 'Aplikasi',             iconKey: 'external' },
+    { to: '/admin/audit',         label: 'Audit Trail',          iconKey: 'lock' },
+    { to: '/admin/settings',      label: 'Pengaturan',           iconKey: 'settings' },
+    { to: '/admin/import',        label: 'Impor Data',           iconKey: 'upload' },
+  ], collapsible: true, defaultOpen: false },
+
   { group: 'BANTUAN', items: [
-    { to: '/spv/help', label: 'Panduan' },
-  ]}
+    { to: '/spv/help',            label: 'Panduan',          iconKey: 'alert' },
+  ], collapsible: true, defaultOpen: false },
 ];
 
 const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
   chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC', executive: 'Executive Center', briefing: 'Briefing', cross: 'Cross-Report', predictive: 'Predictive',
+history: 'Riwayat', form: 'Form', edit: 'Edit', new: 'Baru', login: 'Masuk',
   admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
   pic: 'PIC'
 };
@@ -155,27 +174,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {/* Nav */}
         <nav style={{ flex: 1, padding: '6px 0', overflowY: 'auto' }}>
           {groups.map((g, gi) => (
-            <div key={gi} style={{ padding: '6px 8px' }}>
-              {g.group && <div style={{ color: 'var(--gray-500)', fontSize: 10, fontWeight: 600, padding: '8px 8px 4px', letterSpacing: 0.6, textTransform: 'uppercase' }}>{g.group}</div>}
-              {g.items.map((i) => {
-                const IconC = i.iconKey !== undefined ? getIconComp(i.iconKey) : null;
-                const prefetchKey = routeKeyFromPath(i.to);
-                return (
-                  <NavLink key={i.to} to={i.to} end={i.to === '/spv'}
-                    onMouseEnter={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
-                    onTouchStart={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
-                    style={({ isActive }) => ({
-                      display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 'var(--r-md)',
-                      color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
-                      background: isActive ? 'var(--accent-soft)' : 'transparent',
-                      textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
-                    })}>
-                    {IconC && <IconC size={14} color="currentColor" />}
-                    <span>{i.label}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
+            <NavGroupSection key={gi} group={g} pathname={pathname} />
           ))}
         </nav>
 
@@ -211,6 +210,75 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="edra-main" style={{ flex: 1, padding: '20px 24px', minWidth: 0 }}>{children}</main>
       </div>
+    </div>
+  );
+}
+
+function NavGroupSection({ group, pathname }: { group: NavGroup; pathname: string }) {
+  const storageKey = 'edra:sidebar:open:' + group.group;
+  const hasActiveInGroup = group.items.some((i) => i.to === '/spv' ? pathname === '/spv' : pathname.startsWith(i.to));
+
+  // Collapsible: load initial dari localStorage, default dari defaultOpen prop,
+  // auto-open kalau ada child yang aktif
+  const [open, setOpen] = useState(() => {
+    if (!group.collapsible) return true;
+    if (hasActiveInGroup) return true;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) return saved === '1';
+    } catch { /* ignore quota or privacy mode */ }
+    return group.defaultOpen !== false;
+  });
+
+  // Force-open kalau user navigate ke child aktif
+  useEffect(() => { if (hasActiveInGroup && !open) setOpen(true); /* eslint-disable-next-line */ }, [pathname]);
+
+  function toggle() {
+    const next = !open;
+    setOpen(next);
+    try { localStorage.setItem(storageKey, next ? '1' : '0'); } catch { /* ignore */ }
+  }
+
+  return (
+    <div style={{ padding: '4px 8px' }}>
+      {group.group && (
+        group.collapsible ? (
+          <button
+            type="button"
+            onClick={toggle}
+            aria-expanded={open}
+            style={{
+              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              color: 'var(--gray-500)', fontSize: 10, fontWeight: 600, padding: '8px 8px 4px', letterSpacing: 0.6,
+              textTransform: 'uppercase', background: 'transparent', border: 0, cursor: 'pointer'
+            }}>
+            <span>{group.group}</span>
+            <span style={{ display: 'inline-flex', transform: open ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform .15s' }}>
+              <Icon.ChevronDown size={11} color="currentColor" />
+            </span>
+          </button>
+        ) : (
+          <div style={{ color: 'var(--gray-500)', fontSize: 10, fontWeight: 600, padding: '8px 8px 4px', letterSpacing: 0.6, textTransform: 'uppercase' }}>{group.group}</div>
+        )
+      )}
+      {open && group.items.map((i) => {
+        const IconC = i.iconKey !== undefined ? getIconComp(i.iconKey) : null;
+        const prefetchKey = routeKeyFromPath(i.to);
+        return (
+          <NavLink key={i.to} to={i.to} end={i.to === '/spv'}
+            onMouseEnter={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
+            onTouchStart={prefetchKey ? () => prefetchRoute(prefetchKey) : undefined}
+            style={({ isActive }) => ({
+              display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 'var(--r-md)',
+              color: isActive ? 'var(--accent-text)' : 'var(--gray-700)',
+              background: isActive ? 'var(--accent-soft)' : 'transparent',
+              textDecoration: 'none', fontSize: 13, fontWeight: isActive ? 500 : 400, minHeight: 30
+            })}>
+            {IconC && <IconC size={14} color="currentColor" />}
+            <span>{i.label}</span>
+          </NavLink>
+        );
+      })}
     </div>
   );
 }
