@@ -350,6 +350,7 @@ export default function AdminUsers() {
                         type={pinShow ? 'text' : 'password'}
                         value={pinValue}
                         onChange={(e) => setPinValue(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && pinValue.length >= 3) { e.preventDefault(); document.querySelector<HTMLInputElement>('input[placeholder*="Ketik ulang"]')?.focus(); } }}
                         placeholder="Ketik PIN..."
                         className="input"
                         style={{ height: 40, paddingRight: 72, fontFamily: 'var(--font-mono)', fontSize: 15, letterSpacing: pinShow ? 'normal' : 4 }}
@@ -373,6 +374,7 @@ export default function AdminUsers() {
                       type={pinShow ? 'text' : 'password'}
                       value={pinConfirm}
                       onChange={(e) => setPinConfirm(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && pinValue.length >= 3 && pinValue === pinConfirm) { e.preventDefault(); savePin(); } }}
                       placeholder="Ketik ulang PIN yang sama"
                       className="input"
                       style={{ height: 40, fontFamily: 'var(--font-mono)', fontSize: 15, letterSpacing: pinShow ? 'normal' : 4, borderColor: pinConfirm && pinConfirm !== pinValue ? 'var(--danger)' : undefined }}

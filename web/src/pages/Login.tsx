@@ -68,11 +68,18 @@ export default function Login() {
     try {
       let effectiveEmail: string;
       if (mode === 'nama') {
-        if (!selectedName) throw new Error('Pilih nama kamu dulu');
+        // Fallback: kalau belum klik item tapi ketik nama yang unik-match di list, auto-pakai
+        let name = selectedName;
+        if (!name && qDeb) {
+          const exact = names.find((n) => n.full_name.toLowerCase() === qDeb.toLowerCase().trim());
+          if (exact) name = exact.full_name;
+          else if (filteredNames.length === 1) name = filteredNames[0].full_name;
+        }
+        if (!name) throw new Error('Pilih nama kamu dari daftar dulu');
         // Resolve nama → email via RPC
-        const { data: resolvedEmail, error } = await supabase.rpc('resolve_login_email', { p_name: selectedName });
+        const { data: resolvedEmail, error } = await supabase.rpc('resolve_login_email', { p_name: name });
         if (error) throw new Error('Gagal resolve nama: ' + error.message);
-        if (!resolvedEmail) throw new Error('Nama "' + selectedName + '" tidak terdaftar. Hubungi admin untuk didaftarkan.');
+        if (!resolvedEmail) throw new Error('Nama "' + name + '" tidak terdaftar. Hubungi admin untuk didaftarkan.');
         effectiveEmail = resolvedEmail;
       } else {
         if (!email) throw new Error('Isi email dulu');
