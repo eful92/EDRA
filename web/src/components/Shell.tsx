@@ -3,39 +3,41 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 
-const nav = [
-  { group: 'Menu utama', items: [
-    { to: '/spv', label: 'Dashboard Utama' },
-    { to: '/spv/my', label: 'Dashboard Saya' },
-    { to: '/spv/lembur-summary', label: 'Summary Lembur' },
-    { to: '/spv/cetak', label: 'Laporan Cetak' },
-    { to: '/spv/abnormal', label: 'Tindak Lanjut' },
-    { to: '/spv/mobile', label: 'SPV Mobile ↗' },
+type Item = { to: string; label: string; icon: string };
+
+const nav: { group: string; items: Item[] }[] = [
+  { group: '', items: [
+    { to: '/spv', label: 'Dashboard', icon: '▦' },
+    { to: '/spv/my', label: 'Dashboard Saya', icon: '◱' },
+    { to: '/spv/lembur-summary', label: 'Lembur', icon: '⏱' },
+    { to: '/spv/cetak', label: 'Laporan Cetak', icon: '⎙' },
+    { to: '/spv/abnormal', label: 'Tindak Lanjut', icon: '⚑' },
+    { to: '/spv/mobile', label: 'Mobile Review', icon: '◰' },
   ]},
   { group: 'LAPORAN', items: [
-    { to: '/spv/review/muat', label: 'Kesesuaian Muat' },
-    { to: '/spv/review/penyok', label: 'Pipa Penyok' },
-    { to: '/spv/review/cuci', label: 'Cuci Pipa' },
-    { to: '/spv/review/meter', label: 'Meteran Air' },
-    { to: '/spv/review/lembur', label: 'Lemburan' },
+    { to: '/spv/review/muat', label: 'Kesesuaian Muat', icon: '●' },
+    { to: '/spv/review/penyok', label: 'Pipa Penyok', icon: '●' },
+    { to: '/spv/review/cuci', label: 'Cuci Pipa', icon: '●' },
+    { to: '/spv/review/meter', label: 'Meteran Air', icon: '●' },
+    { to: '/spv/review/lembur', label: 'Lemburan', icon: '●' },
   ]},
-  { group: 'Analytics', items: [
-    { to: '/spv/chat', label: 'Data Chat' },
-    { to: '/spv/compare', label: 'Perbandingan Gudang' },
-    { to: '/spv/notifications', label: 'Notifikasi' },
+  { group: 'ANALYTICS', items: [
+    { to: '/spv/chat', label: 'Data Chat', icon: '◍' },
+    { to: '/spv/compare', label: 'Compare Gudang', icon: '⇄' },
+    { to: '/spv/notifications', label: 'Notifikasi', icon: '◉' },
   ]},
-  { group: 'Admin', items: [
-    { to: '/admin/menu', label: 'Menu, Grup & Gudang' },
-    { to: '/admin/builder', label: 'Template & Form' },
-    { to: '/admin/users', label: 'User & Akses' },
-    { to: '/admin/master', label: 'Master Data' },
-    { to: '/admin/apps', label: 'Aplikasi Eksternal' },
-    { to: '/admin/audit', label: 'Audit Trail' },
-    { to: '/admin/settings', label: 'Pengaturan' },
-    { to: '/admin/import', label: 'Impor Data' },
+  { group: 'ADMIN', items: [
+    { to: '/admin/menu', label: 'Menu & Gudang', icon: '≡' },
+    { to: '/admin/builder', label: 'Template & Form', icon: '◫' },
+    { to: '/admin/users', label: 'User & Akses', icon: '⚇' },
+    { to: '/admin/master', label: 'Master Data', icon: '◈' },
+    { to: '/admin/apps', label: 'Aplikasi', icon: '◰' },
+    { to: '/admin/audit', label: 'Audit Trail', icon: '⌕' },
+    { to: '/admin/settings', label: 'Pengaturan', icon: '⚙' },
+    { to: '/admin/import', label: 'Impor Data', icon: '⇪' },
   ]},
-  { group: 'Bantuan', items: [
-    { to: '/spv/help', label: 'Panduan pengguna' },
+  { group: 'BANTUAN', items: [
+    { to: '/spv/help', label: 'Panduan', icon: '?' },
   ]}
 ];
 
@@ -57,10 +59,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
+    const on = () => setOnline(true); const off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
 
@@ -80,46 +80,75 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const crumbs = parts.map((p, i) => ({ label: crumbMap[p] || p, href: '/' + parts.slice(0, i + 1).join('/') }));
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f7f9fc', fontFamily: 'Inter, system-ui, sans-serif', color: '#172536' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#f5f7fa', fontFamily: 'Inter, system-ui, sans-serif', color: '#1a2847' }}>
       <div onClick={() => setOpen(false)} className={'edra-overlay ' + (open ? '' : 'hidden')} />
-      <aside className={'edra-sidebar ' + (open ? 'open' : '')} style={{ width: 246, background: '#0d223a', color: '#fff', padding: '20px 14px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 4, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 12px 4px' }}>
-          <div style={{ fontWeight: 800, fontSize: 15 }}>EDRA</div>
+      <aside className={'edra-sidebar ' + (open ? 'open' : '')} style={{ width: 240, background: '#1a2847', color: '#d1dae8', padding: '20px 0', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 0, position: 'sticky', top: 0, height: '100vh', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 20px 20px' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ width: 32, height: 32, borderRadius: 8, background: '#0d9488', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 900, fontSize: 15 }}>E</div>
+            <div style={{ color: '#fff', fontWeight: 700, fontSize: 15 }}>EDRA</div>
+          </div>
           <button type="button" onClick={() => setOpen(false)} className="edra-hamburger" style={{ display: 'none', background: 'transparent', border: 0, color: '#fff', fontSize: 20, cursor: 'pointer' }}>×</button>
         </div>
-        <div style={{ color: '#9fb8d0', fontSize: 12, padding: '0 12px 8px' }}>{profile?.full_name} · {profile?.role}</div>
-        {nav.map((g) => (
-          <div key={g.group}>
-            <div style={{ color: '#9fb8d0', fontSize: 11, fontWeight: 700, padding: '12px 12px 4px' }}>{g.group}</div>
+        <div style={{ padding: '0 20px 14px', borderBottom: '1px solid #2a3b5e' }}>
+          <div style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>{profile?.full_name}</div>
+          <div style={{ color: '#6b7a95', fontSize: 11, marginTop: 2 }}>{profile?.role}</div>
+        </div>
+        {nav.map((g, gi) => (
+          <div key={gi} style={{ padding: '6px 12px' }}>
+            {g.group && <div style={{ color: '#6b7a95', fontSize: 10, fontWeight: 800, padding: '10px 12px 4px', letterSpacing: 1 }}>{g.group}</div>}
             {g.items.map((i) => (
-              <NavLink key={i.to} to={i.to} style={({ isActive }) => ({ display: 'block', padding: '10px 12px', borderRadius: 6, color: isActive ? '#fff' : '#d5e3f0', background: isActive ? 'rgba(255,255,255,.1)' : 'transparent', textDecoration: 'none', fontSize: 13, fontWeight: 500, minHeight: 40 })}>
-                {i.label}
+              <NavLink key={i.to} to={i.to} end={i.to === '/spv'} style={({ isActive }) => ({
+                display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', borderRadius: 8, color: isActive ? '#fff' : '#d1dae8',
+                background: isActive ? 'rgba(13,148,136,.2)' : 'transparent', textDecoration: 'none', fontSize: 13, fontWeight: 500, minHeight: 40, position: 'relative'
+              })}>
+                {({ isActive }) => <>
+                  {isActive && <span style={{ position: 'absolute', left: -12, top: 8, bottom: 8, width: 3, background: '#0d9488', borderRadius: 2 }} />}
+                  <span style={{ width: 20, fontSize: 14, textAlign: 'center', color: isActive ? '#14b8a6' : '#6b7a95' }}>{i.icon}</span>
+                  <span>{i.label}</span>
+                </>}
               </NavLink>
             ))}
           </div>
         ))}
-        <button type="button" onClick={async () => { await signOut(); nv('/login'); }} style={{ marginTop: 'auto', minHeight: 44, border: '1px solid #183d5d', background: 'transparent', color: '#d5e3f0', borderRadius: 6, fontWeight: 600, cursor: 'pointer' }}>Keluar</button>
+        <div style={{ marginTop: 'auto', padding: 16 }}>
+          <div style={{ background: 'linear-gradient(135deg, #0d9488, #14b8a6)', borderRadius: 12, padding: 14, color: '#fff' }}>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>💡 Butuh bantuan?</div>
+            <div style={{ fontSize: 11, opacity: 0.9, marginTop: 4 }}>Cek panduan lengkap EDRA</div>
+            <Link to="/spv/help" style={{ display: 'block', marginTop: 8, padding: '6px 10px', background: 'rgba(255,255,255,.2)', borderRadius: 6, color: '#fff', textDecoration: 'none', fontSize: 11, fontWeight: 700, textAlign: 'center' }}>Buka Panduan</Link>
+          </div>
+          <button type="button" onClick={async () => { await signOut(); nv('/login'); }} style={{ marginTop: 10, width: '100%', minHeight: 40, border: '1px solid #2a3b5e', background: 'transparent', color: '#d1dae8', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Keluar</button>
+        </div>
       </aside>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header className="edra-header" style={{ background: '#fff', borderBottom: '1px solid #e3e9f0', padding: '10px 28px', display: 'flex', gap: 10, alignItems: 'center', position: 'sticky', top: 0, zIndex: 50 }}>
-          <button type="button" onClick={() => setOpen(true)} className="edra-hamburger" style={{ display: 'none', minHeight: 36, minWidth: 36, background: '#eef3f8', border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 16 }}>☰</button>
-          <div className="edra-breadcrumb" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#5b6b80', minWidth: 0, overflow: 'hidden' }}>
+        <header className="edra-header" style={{ background: '#fff', borderBottom: '1px solid #e5eaf0', padding: '12px 24px', display: 'flex', gap: 14, alignItems: 'center', position: 'sticky', top: 0, zIndex: 50 }}>
+          <button type="button" onClick={() => setOpen(true)} className="edra-hamburger" style={{ display: 'none', minHeight: 36, minWidth: 36, background: '#f5f7fa', border: 0, borderRadius: 8, cursor: 'pointer', fontSize: 16 }}>☰</button>
+          <div className="edra-hide-mobile" style={{ flex: 1, position: 'relative', maxWidth: 420 }}>
+            <input placeholder="🔍 Cari laporan, user, template..." style={{ width: '100%', minHeight: 40, border: 0, borderRadius: 10, padding: '0 14px', background: '#f5f7fa', fontSize: 13, boxSizing: 'border-box' }} />
+          </div>
+          <div className="edra-breadcrumb" style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#64748b', minWidth: 0, overflow: 'hidden' }}>
             {crumbs.length === 0 ? <span>Home</span> : crumbs.map((c, i) => (
               <span key={c.href} style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
-                {i > 0 && <span style={{ color: '#9fb8d0' }}>›</span>}
-                {i === crumbs.length - 1 ? <span style={{ fontWeight: 600, color: '#172536' }}>{c.label}</span> : <Link to={c.href} style={{ color: '#5b6b80', textDecoration: 'none' }}>{c.label}</Link>}
+                {i > 0 && <span style={{ color: '#cbd5e0' }}>›</span>}
+                {i === crumbs.length - 1 ? <span style={{ fontWeight: 600, color: '#1a2847' }}>{c.label}</span> : <Link to={c.href} style={{ color: '#64748b', textDecoration: 'none' }}>{c.label}</Link>}
               </span>
             ))}
           </div>
-          <span className="edra-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', height: 32, background: online ? '#e9f7f1' : '#fdecec', borderRadius: 16, fontSize: 11, color: online ? '#0f6b48' : '#a8292f', fontWeight: 700 }}>● {online ? 'Online' : 'Offline'}</span>
-          <Link to="/spv/notifications" title="Notifikasi" style={{ fontSize: 18, color: '#172536', textDecoration: 'none', position: 'relative', padding: 4 }}>
+          <span className="edra-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px', height: 28, background: online ? '#d4f0e3' : '#fdd4d6', borderRadius: 14, fontSize: 11, color: online ? '#0d8a60' : '#a8292f', fontWeight: 700 }}>● {online ? 'Online' : 'Offline'}</span>
+          <Link to="/spv/notifications" title="Notifikasi" style={{ width: 38, height: 38, borderRadius: 10, background: '#f5f7fa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: '#1a2847', textDecoration: 'none', position: 'relative' }}>
             🔔
-            {unread > 0 && <span style={{ position: 'absolute', top: 0, right: 0, background: '#c43d42', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 14, height: 14, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{unread > 99 ? '99+' : unread}</span>}
+            {unread > 0 && <span style={{ position: 'absolute', top: 4, right: 4, background: '#ef4444', color: '#fff', fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{unread > 99 ? '99+' : unread}</span>}
           </Link>
-          <Link to="/spv/help" title="Bantuan" className="edra-hide-mobile" style={{ fontSize: 18, color: '#172536', textDecoration: 'none', padding: 4 }}>❓</Link>
-          <Link to="/pic" style={{ fontSize: 12, color: '#1769aa', textDecoration: 'none', whiteSpace: 'nowrap' }}>Mode PIC</Link>
+          <Link to="/spv/help" title="Bantuan" className="edra-hide-mobile" style={{ width: 38, height: 38, borderRadius: 10, background: '#f5f7fa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: '#1a2847', textDecoration: 'none' }}>❓</Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 10, borderLeft: '1px solid #e5eaf0' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 18, background: '#0d9488', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 800 }}>{(profile?.full_name || 'P')[0]}</div>
+            <div className="edra-hide-mobile" style={{ lineHeight: 1.2 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#1a2847' }}>{profile?.full_name?.split(' ').slice(0, 2).join(' ')}</div>
+              <div style={{ fontSize: 10, color: '#64748b' }}>{profile?.role}</div>
+            </div>
+          </div>
         </header>
-        <main className="edra-main" style={{ flex: 1, padding: '20px 28px', boxSizing: 'border-box', minWidth: 0 }}>{children}</main>
+        <main className="edra-main" style={{ flex: 1, padding: '24px', boxSizing: 'border-box', minWidth: 0 }}>{children}</main>
       </div>
     </div>
   );
