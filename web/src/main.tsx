@@ -47,6 +47,7 @@ const ExecutiveCenter = lazy(() => import('./pages/ExecutiveCenter'));
 const Briefing = lazy(() => import('./pages/Briefing'));
 const CrossReport = lazy(() => import('./pages/CrossReport'));
 const Predictive = lazy(() => import('./pages/Predictive'));
+const Integrations = lazy(() => import('./pages/Integrations'));
 
 function RouteFallback() {
   return (
@@ -123,6 +124,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/spv/briefing" element={<Guard roles={Spv}><Briefing /></Guard>} />
           <Route path="/spv/cross" element={<Guard roles={Spv}><CrossReport /></Guard>} />
           <Route path="/spv/predictive" element={<Guard roles={Spv}><Predictive /></Guard>} />
+          <Route path="/admin/integrations" element={<Guard roles={Admin}><Integrations /></Guard>} />
         </Routes>
       </HashRouter>
       <Toaster />

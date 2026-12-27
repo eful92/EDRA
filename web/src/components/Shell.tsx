@@ -63,6 +63,7 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/admin/audit',         label: 'Audit Trail',          iconKey: 'lock' },
     { to: '/admin/settings',      label: 'Pengaturan',           iconKey: 'settings' },
     { to: '/admin/import',        label: 'Impor Data',           iconKey: 'upload' },
+    { to: '/admin/integrations',  label: 'Integrasi API',        iconKey: 'zap' },
   ], collapsible: true, defaultOpen: false },
 
   { group: 'BANTUAN', items: [
@@ -74,7 +75,7 @@ const crumbMap: Record<string, string> = {
   spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
   chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC', executive: 'Executive Center', briefing: 'Briefing', cross: 'Cross-Report', predictive: 'Predictive',
-history: 'Riwayat', form: 'Form', edit: 'Edit', new: 'Baru', login: 'Masuk',
+history: 'Riwayat', form: 'Form', edit: 'Edit', new: 'Baru', login: 'Masuk', integrations: 'Integrasi API',
   admin: 'Admin', setup: 'Konfigurasi', menu: 'Menu', builder: 'Template', users: 'User', master: 'Master', apps: 'Aplikasi', audit: 'Audit', settings: 'Pengaturan', import: 'Impor',
   pic: 'PIC'
 };
