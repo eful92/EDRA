@@ -5,6 +5,7 @@ import { callGas, clientSubmissionId } from '../lib/gas';
 import { useAuth } from '../lib/auth';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft';
 import FieldInput, { type Field } from '../components/FieldInput';
+import { Icon } from '../components/Icon';
 
 export default function PicForm() {
   const { code = '' } = useParams();
@@ -90,12 +91,14 @@ export default function PicForm() {
   const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f0f4f2', paddingBottom: 100 }}>
-      <header style={{ padding: '18px 18px 10px', display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button type="button" onClick={() => nav('/pic')} style={{ width: 40, height: 40, borderRadius: 20, border: 0, background: '#fff', color: '#0f1e18', fontSize: 18, cursor: 'pointer' }}>←</button>
+    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f8faf9', paddingBottom: 100 }}>
+      <header style={{ padding: '22px 20px 14px', display: 'flex', gap: 12, alignItems: 'center' }}>
+        <button type="button" onClick={() => nav('/pic')} style={{ width: 44, height: 44, borderRadius: 14, border: 0, background: '#fff', color: '#0f1e18', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+          <Icon.ChevronLeft size={20} />
+        </button>
         <div style={{ flex: 1 }}>
-          <h1 style={{ margin: 0, fontSize: 20, color: '#0f1e18' }}>{template?.name || code}</h1>
-          {template?.form_code && <div style={{ fontSize: 12, color: '#6b7a74' }}>{template.form_code}</div>}
+          <h1 style={{ margin: 0, fontSize: 20, color: '#0f1e18', fontWeight: 700, letterSpacing: -0.2 }}>{template?.name || code}</h1>
+          {template?.form_code && <div style={{ fontSize: 12, color: '#6b7a74', marginTop: 2 }}>{template.form_code}</div>}
         </div>
       </header>
       <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -111,23 +114,30 @@ export default function PicForm() {
             ))}
           </div>
         ))}
-        <div style={{ background: '#fff', borderRadius: 18, padding: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#0f1e18' }}>📍 Lokasi GPS <span style={{ color: '#6b7a74', fontWeight: 400 }}>(opsional)</span></div>
-              <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 4 }}>{geo ? geo.lat.toFixed(5) + ', ' + geo.lng.toFixed(5) + ' · ' + new Date(geo.ts).toLocaleTimeString('id-ID') : 'Belum di-capture'}</div>
-              {geoErr && <div style={{ color: '#a8292f', fontSize: 11, marginTop: 2 }}>{geoErr}</div>}
+        <div style={{ background: '#fff', borderRadius: 20, padding: 16, boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 14, background: geo ? '#d1fae5' : '#f3f4f6', color: geo ? '#047857' : '#6b7a74', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon.MapPin size={22} color={geo ? '#047857' : '#6b7a74'} />
+              </div>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#0f1e18' }}>Lokasi GPS <span style={{ color: '#9ca3af', fontWeight: 400, fontSize: 11 }}>(opsional)</span></div>
+                <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2 }}>{geo ? geo.lat.toFixed(5) + ', ' + geo.lng.toFixed(5) : 'Belum di-capture'}</div>
+                {geoErr && <div style={{ color: '#b91c1c', fontSize: 11, marginTop: 2 }}>{geoErr}</div>}
+              </div>
             </div>
-            <button type="button" onClick={captureGeo} style={{ padding: '10px 16px', border: 0, background: geo ? '#d4f0e3' : '#0d8a60', color: geo ? '#0d8a60' : '#fff', borderRadius: 12, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>{geo ? '🔄 Update' : '📍 Capture'}</button>
+            <button type="button" onClick={captureGeo} style={{ padding: '10px 16px', border: 0, background: geo ? '#d1fae5' : '#0d8a60', color: geo ? '#047857' : '#fff', borderRadius: 12, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+              {geo ? <><Icon.Refresh size={14} color="#047857" /> Update</> : <><Icon.MapPin size={14} color="#fff" /> Capture</>}
+            </button>
           </div>
         </div>
-        {msg && <div style={{ background: '#0d3a2f', color: '#fff', borderRadius: 14, padding: 14, fontSize: 14, textAlign: 'center' }}>{msg}</div>}
-        <div style={{ fontSize: 11, color: '#6b7a74', textAlign: 'center' }}>Isian tersimpan otomatis di HP ini.</div>
+        {msg && <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'linear-gradient(135deg,#0d3a2f,#0d8a60)', color: '#fff', borderRadius: 16, padding: 16, fontSize: 14, fontWeight: 600 }}><Icon.Check size={22} color="#fff" />{msg}</div>}
+        <div style={{ fontSize: 11, color: '#9ca3af', textAlign: 'center' }}>💾 Isian tersimpan otomatis di HP ini</div>
       </div>
-      <div style={{ position: 'sticky', bottom: 0, background: '#f0f4f2', padding: '12px 18px 16px', display: 'flex', gap: 8, boxShadow: '0 -4px 12px rgba(0,0,0,.04)' }}>
-        <button type="button" onClick={() => { clearDraft(code); setValues({}); setErrs({}); setMsg(''); }} style={{ minHeight: 48, padding: '0 14px', border: '1px solid #e5ebe8', borderRadius: 14, background: '#fff', fontWeight: 600, color: '#6b7a74', cursor: 'pointer' }}>Reset</button>
-        <button type="button" onClick={() => submit(true)} disabled={busy} style={{ minHeight: 48, padding: '0 14px', border: '1px solid #e5ebe8', borderRadius: 14, background: '#fff', fontWeight: 600, color: '#0d8a60', cursor: 'pointer' }}>Draft</button>
-        <button type="button" onClick={() => submit(false)} disabled={busy} style={{ flex: 1, minHeight: 48, border: 0, borderRadius: 14, background: busy ? '#9db5c7' : '#0d8a60', color: '#fff', fontWeight: 700, fontSize: 15, cursor: busy ? 'default' : 'pointer' }}>{busy ? 'Memproses...' : '✓ Kirim Laporan'}</button>
+      <div style={{ position: 'sticky', bottom: 0, background: 'rgba(248,250,249,.95)', backdropFilter: 'blur(12px)', padding: '14px 20px 18px', display: 'flex', gap: 8, borderTop: '1px solid rgba(0,0,0,.05)' }}>
+        <button type="button" onClick={() => { clearDraft(code); setValues({}); setErrs({}); setMsg(''); }} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 52, padding: '0 16px', border: 0, borderRadius: 14, background: '#f3f4f6', fontWeight: 600, color: '#6b7a74', cursor: 'pointer' }}><Icon.Refresh size={16} color="#6b7a74" /></button>
+        <button type="button" onClick={() => submit(true)} disabled={busy} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 52, padding: '0 16px', borderRadius: 14, background: '#fff', fontWeight: 600, color: '#0d8a60', cursor: 'pointer', border: '1.5px solid #d1fae5' }}><Icon.Save size={16} color="#0d8a60" /> Draft</button>
+        <button type="button" onClick={() => submit(false)} disabled={busy} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, border: 0, borderRadius: 14, background: busy ? '#9db5c7' : 'linear-gradient(135deg,#0d8a60,#12b981)', color: '#fff', fontWeight: 700, fontSize: 15, cursor: busy ? 'default' : 'pointer', boxShadow: busy ? 'none' : '0 6px 18px rgba(13,138,96,.3)' }}>{busy ? 'Memproses...' : <><Icon.Send size={18} color="#fff" /> Kirim Laporan</>}</button>
       </div>
     </div>
   );

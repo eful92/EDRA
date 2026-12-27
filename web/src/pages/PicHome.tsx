@@ -3,20 +3,24 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import MobileTabBar from '../components/MobileTabBar';
+import { Icon } from '../components/Icon';
 
 type Template = { code: string; name: string; group_name: string | null; tone: string | null };
 type ExternalApp = { id: string; name: string; url: string; category: string; color: string | null; description: string | null };
 type RecentReport = { no: string; tgl: string; status: string; template_code: string };
 
-const toneChip: Record<string, { bg: string; fg: string; icon: string }> = {
-  blue: { bg: '#e0edf7', fg: '#1769aa', icon: '🚚' },
-  orange: { bg: '#fdeed6', fg: '#bd6a17', icon: '⚠' },
-  green: { bg: '#d4f0e3', fg: '#0f6b48', icon: '💧' },
-  purple: { bg: '#e7dff5', fg: '#7351b5', icon: '📊' },
-  amber: { bg: '#fdeecb', fg: '#a85c10', icon: '⏱' },
-  red: { bg: '#fdd4d6', fg: '#a8292f', icon: '🔥' }
+const tonePalette: Record<string, { bg: string; fg: string }> = {
+  blue:   { bg: '#dbeafe', fg: '#1d4ed8' },
+  orange: { bg: '#fed7aa', fg: '#c2410c' },
+  green:  { bg: '#d1fae5', fg: '#047857' },
+  purple: { bg: '#e9d5ff', fg: '#7e22ce' },
+  amber:  { bg: '#fef3c7', fg: '#b45309' },
+  red:    { bg: '#fee2e2', fg: '#b91c1c' }
 };
-const iconByCode: Record<string, string> = { muat: '🚚', penyok: '⚠', cuci: '💧', meter: '📊', lembur: '⏱' };
+
+const iconByCode: Record<string, (p: { size?: number; color?: string }) => React.ReactNode> = {
+  muat: Icon.Truck, penyok: Icon.Alert, cuci: Icon.Droplet, meter: Icon.Gauge, lembur: Icon.Timer
+};
 
 export default function PicHome() {
   const { user, profile, signOut } = useAuth();
@@ -47,86 +51,107 @@ export default function PicHome() {
   }, [user]);
 
   const statusLabel = (s: string) => s === 'APPROVED' ? 'Disetujui' : s === 'REJECTED' ? 'Ditolak' : s === 'SUBMITTED' ? 'Menunggu' : s;
-  const statusColor = (s: string) => s === 'APPROVED' ? '#0d8a60' : s === 'REJECTED' ? '#c43d42' : '#a85c10';
+  const statusColor = (s: string) => s === 'APPROVED' ? '#047857' : s === 'REJECTED' ? '#b91c1c' : '#b45309';
   const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; };
+  const groups = Array.from(new Set(templates.map((t) => t.group_name ?? 'Lainnya')));
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f0f4f2', paddingBottom: 80 }}>
-      <header style={{ padding: '18px 18px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f8faf9', paddingBottom: 100 }}>
+      {/* Status bar space + Header */}
+      <header style={{ padding: '22px 20px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 13, color: '#6b7a74' }}>{greeting()},</div>
-          <h1 style={{ margin: '2px 0 0', fontSize: 20, color: '#0f1e18' }}>{profile?.full_name?.split(' ')[0] || 'PIC'} 👋</h1>
+          <div style={{ fontSize: 13, color: '#6b7a74', letterSpacing: 0.2 }}>{greeting()}</div>
+          <h1 style={{ margin: '2px 0 0', fontSize: 22, color: '#0f1e18', fontWeight: 700, letterSpacing: -0.3 }}>{profile?.full_name?.split(' ')[0] || 'PIC'}</h1>
         </div>
-        <div style={{ width: 44, height: 44, borderRadius: 22, background: '#0d8a60', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 800 }}>{(profile?.full_name || 'P')[0]}</div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Link to="/spv/notifications" style={{ width: 44, height: 44, borderRadius: 14, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0f1e18', textDecoration: 'none', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+            <Icon.Bell size={20} />
+          </Link>
+          <div style={{ width: 44, height: 44, borderRadius: 22, background: 'linear-gradient(135deg,#0d8a60,#12b981)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700, boxShadow: '0 4px 12px rgba(13,138,96,.3)' }}>{(profile?.full_name || 'P')[0]}</div>
+        </div>
       </header>
 
-      <div style={{ padding: '0 18px' }}>
-        <div style={{ background: 'linear-gradient(135deg, #0d3a2f, #0d8a60)', borderRadius: 22, padding: 20, color: '#fff', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ fontSize: 12, opacity: 0.8 }}>Laporan saya hari ini</div>
-          <div style={{ fontSize: 38, fontWeight: 800, marginTop: 4 }}>{kpi.today}</div>
-          <div style={{ display: 'flex', gap: 16, marginTop: 14, fontSize: 12 }}>
-            <div><span style={{ opacity: 0.8 }}>Menunggu: </span><b>{kpi.waiting}</b></div>
-            <div><span style={{ opacity: 0.8 }}>Disetujui: </span><b>{kpi.approved}</b></div>
+      {/* Hero balance-style card */}
+      <div style={{ padding: '0 20px' }}>
+        <div style={{ background: 'linear-gradient(135deg,#0d3a2f 0%,#0d8a60 100%)', borderRadius: 28, padding: 24, color: '#fff', position: 'relative', overflow: 'hidden', boxShadow: '0 12px 32px rgba(13,138,96,.25)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 12, opacity: 0.85, fontWeight: 500 }}>Laporan hari ini</div>
+              <div style={{ fontSize: 44, fontWeight: 800, marginTop: 4, letterSpacing: -1 }}>{kpi.today}</div>
+            </div>
+            <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(255,255,255,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon.List size={26} color="#fff" />
+            </div>
           </div>
-          <div style={{ position: 'absolute', right: -20, top: -20, width: 140, height: 140, borderRadius: 70, background: 'rgba(255,255,255,.08)' }} />
-          <div style={{ position: 'absolute', right: 20, bottom: -30, width: 80, height: 80, borderRadius: 40, background: 'rgba(255,255,255,.06)' }} />
+          <div style={{ display: 'flex', gap: 10, marginTop: 20, paddingTop: 16, borderTop: '1px solid rgba(255,255,255,.15)' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 11, opacity: 0.8 }}>Menunggu</div>
+              <div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{kpi.waiting}</div>
+            </div>
+            <div style={{ flex: 1, borderLeft: '1px solid rgba(255,255,255,.15)', paddingLeft: 12 }}>
+              <div style={{ fontSize: 11, opacity: 0.8 }}>Disetujui</div>
+              <div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{kpi.approved}</div>
+            </div>
+            <Link to="/pic/history" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '8px 14px', background: 'rgba(255,255,255,.2)', borderRadius: 20, textDecoration: 'none', color: '#fff', fontSize: 11, fontWeight: 700, alignSelf: 'center' }}>
+              Riwayat <Icon.Chevron size={14} color="#fff" />
+            </Link>
+          </div>
+          <div style={{ position: 'absolute', right: -40, top: -40, width: 180, height: 180, borderRadius: 90, background: 'rgba(255,255,255,.06)' }} />
+          <div style={{ position: 'absolute', right: 30, bottom: -60, width: 120, height: 120, borderRadius: 60, background: 'rgba(255,255,255,.04)' }} />
         </div>
       </div>
 
-      <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <section>
-          <h2 style={{ margin: '0 0 10px', fontSize: 14, color: '#0f1e18', fontWeight: 700 }}>Aksi cepat</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
-            {templates.slice(0, 4).map((t) => {
-              const chip = toneChip[t.tone || 'blue'];
-              return (
-                <Link key={t.code} to={t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code} style={{ background: '#fff', borderRadius: 16, padding: '12px 6px', textAlign: 'center', textDecoration: 'none', color: '#0f1e18' }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 12, background: chip.bg, color: chip.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 6px', fontSize: 20 }}>{iconByCode[t.code] || chip.icon}</div>
-                  <div style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.3 }}>{t.name.split(' ')[0]}</div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        {templates.length > 4 && (
-          <section>
-            <h2 style={{ margin: '0 0 10px', fontSize: 14, color: '#0f1e18', fontWeight: 700 }}>Semua laporan</h2>
-            <div style={{ background: '#fff', borderRadius: 18, overflow: 'hidden' }}>
-              {templates.map((t, idx) => {
-                const chip = toneChip[t.tone || 'blue'];
+      <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+        {/* Groups of forms */}
+        {groups.map((g) => (
+          <section key={g}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 13, color: '#374151', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>{g}</h2>
+              <span style={{ fontSize: 11, color: '#9ca3af' }}>{templates.filter((t) => (t.group_name ?? 'Lainnya') === g).length} form</span>
+            </div>
+            <div style={{ background: '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+              {templates.filter((t) => (t.group_name ?? 'Lainnya') === g).map((t, idx) => {
+                const chip = tonePalette[t.tone || 'blue'];
+                const IconC = iconByCode[t.code] || Icon.List;
                 return (
-                  <Link key={t.code} to={t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', textDecoration: 'none', color: '#0f1e18', borderTop: idx ? '1px solid #f0f4f2' : 0 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 12, background: chip.bg, color: chip.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{iconByCode[t.code] || chip.icon}</div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</div>
-                      <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2 }}>{t.group_name}</div>
+                  <Link key={t.code} to={t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', textDecoration: 'none', color: '#0f1e18', borderTop: idx ? '1px solid #f3f4f6' : 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 14, background: chip.bg, color: chip.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <IconC size={22} color={chip.fg} />
                     </div>
-                    <span style={{ color: '#9fb8b0', fontSize: 18 }}>›</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: '#0f1e18' }}>{t.name}</div>
+                      <div style={{ fontSize: 12, color: '#6b7a74', marginTop: 2 }}>Isi form baru</div>
+                    </div>
+                    <div style={{ color: '#d1d5db' }}><Icon.Chevron size={18} color="#d1d5db" /></div>
                   </Link>
                 );
               })}
             </div>
           </section>
-        )}
+        ))}
 
+        {/* Recent reports */}
         {recent.length > 0 && (
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 14, color: '#0f1e18', fontWeight: 700 }}>Riwayat terbaru</h2>
-              <Link to="/pic/history" style={{ fontSize: 12, color: '#0d8a60', textDecoration: 'none', fontWeight: 600 }}>Lihat semua</Link>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 13, color: '#374151', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>Riwayat Terbaru</h2>
+              <Link to="/pic/history" style={{ fontSize: 12, color: '#0d8a60', textDecoration: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 2 }}>Semua <Icon.Chevron size={14} color="#0d8a60" /></Link>
             </div>
-            <div style={{ background: '#fff', borderRadius: 18, overflow: 'hidden' }}>
-              {recent.map((r, idx) => {
-                const chip = toneChip[templates.find((t) => t.code === r.template_code)?.tone || 'blue'];
+            <div style={{ background: '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+              {recent.map((r, i) => {
+                const tone = templates.find((t) => t.code === r.template_code)?.tone || 'blue';
+                const chip = tonePalette[tone];
+                const IconC = iconByCode[r.template_code] || Icon.List;
                 return (
-                  <div key={r.no} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: idx ? '1px solid #f0f4f2' : 0 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: chip.bg, color: chip.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>{iconByCode[r.template_code] || chip.icon}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{tplNames[r.template_code] || r.template_code}</div>
-                      <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2 }}>{r.tgl} · {r.no}</div>
+                  <div key={r.no} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px', borderTop: i ? '1px solid #f3f4f6' : 0 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: chip.bg, color: chip.fg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <IconC size={20} color={chip.fg} />
                     </div>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: statusColor(r.status) }}>{statusLabel(r.status)}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: '#0f1e18' }}>{tplNames[r.template_code] || r.template_code}</div>
+                      <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2 }}>{r.no} · {r.tgl}</div>
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: statusColor(r.status), background: statusColor(r.status) + '15', padding: '4px 10px', borderRadius: 20 }}>{statusLabel(r.status)}</span>
                   </div>
                 );
               })}
@@ -134,17 +159,21 @@ export default function PicHome() {
           </section>
         )}
 
+        {/* External apps */}
         {apps.length > 0 && (
           <section>
-            <h2 style={{ margin: '0 0 10px', fontSize: 14, color: '#0f1e18', fontWeight: 700 }}>Aplikasi lain</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: 13, color: '#374151', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 }}>Aplikasi Lain</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
               {apps.map((a) => (
-                <a key={a.id} href={a.url} target="_blank" rel="noopener" style={{ background: '#fff', borderRadius: 14, padding: 14, color: '#0f1e18', textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <a key={a.id} href={a.url} target="_blank" rel="noopener" style={{ background: '#fff', borderRadius: 18, padding: 16, color: '#0f1e18', textDecoration: 'none', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 10, background: (a.color || '#0d8a60') + '20', color: a.color || '#0d8a60', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{a.name[0]}</div>
-                    <span style={{ fontSize: 14, color: '#9fb8b0' }}>↗</span>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: (a.color || '#0d8a60') + '20', color: a.color || '#0d8a60', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16 }}>{a.name[0]}</div>
+                    <Icon.External size={16} color="#9ca3af" />
                   </div>
-                  <div><b style={{ fontSize: 13 }}>{a.name}</b><div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2 }}>{a.description}</div></div>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</div>
+                    {a.description && <div style={{ fontSize: 11, color: '#6b7a74', marginTop: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{a.description}</div>}
+                  </div>
                 </a>
               ))}
             </div>
@@ -152,9 +181,13 @@ export default function PicHome() {
         )}
 
         {(profile?.role === 'SPV' || profile?.role === 'ADMIN' || profile?.role === 'MANAGER') && (
-          <Link to="/spv" style={{ padding: 16, background: '#0d3a2f', color: '#fff', borderRadius: 16, textAlign: 'center', fontWeight: 700, textDecoration: 'none' }}>Buka Mode SPV →</Link>
+          <Link to="/spv" style={{ padding: 16, background: '#0f1e18', color: '#fff', borderRadius: 16, textAlign: 'center', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            Mode SPV <Icon.Chevron size={18} color="#fff" />
+          </Link>
         )}
-        <button type="button" onClick={signOut} style={{ minHeight: 44, border: '1px solid #e5ebe8', borderRadius: 12, background: '#fff', fontWeight: 600, color: '#6b7a74' }}>Keluar</button>
+        <button type="button" onClick={signOut} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, border: 0, borderRadius: 14, background: '#fff', fontWeight: 600, color: '#6b7a74', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,.04)' }}>
+          <Icon.LogOut size={18} color="#6b7a74" /> Keluar
+        </button>
       </div>
 
       <MobileTabBar />
