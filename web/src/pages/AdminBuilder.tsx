@@ -407,15 +407,30 @@ export default function AdminBuilder() {
 
   return (
     <Shell>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
+      {/* ENTERPRISE HEADER — hero with context */}
+      <div style={{ padding: '24px 0 20px', borderBottom: '1px solid var(--gray-200)', marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 22, color: 'var(--gray-900)' }}>Template & Form</h1>
-          <div style={{ fontSize: 13, color: 'var(--gray-500)' }}>Buat form baru tanpa coding · gaya Google Forms, dukung opsi manual, Master, atau Google Sheets live-sync</div>
+          <div style={{ fontSize: 11, color: 'var(--gray-500)', fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6 }}>ADMIN · KONFIGURASI</div>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: '-0.5px', color: 'var(--gray-900)' }}>Template &amp; Form</h1>
+          <div style={{ fontSize: 13.5, color: 'var(--gray-500)', marginTop: 6, maxWidth: 680, lineHeight: 1.55 }}>
+            Konfigurasi form dinamis gaya Google Forms. Setiap template otomatis sinkron ke spreadsheet dan dashboard. Dukung Master Data dual mode dan Google Sheets live-sync.
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: showSchemaIO ? 'var(--accent-soft)' : '#fff', color: 'var(--accent)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>📊 Spreadsheet I/O</button>
-          {sel && <button type="button" onClick={() => setPreview(!preview)} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: preview ? 'var(--gray-900)' : '#fff', color: preview ? '#fff' : 'var(--gray-900)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>{preview ? '← Kembali edit' : '👁 Pratinjau'}</button>}
-          <button type="button" onClick={() => setShowNew(true)} style={{ minHeight: 36, padding: '0 16px', background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>+ Buat Form Baru</button>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} title="Export/Import semua template via CSV" style={{ height: 38, padding: '0 14px', border: '1px solid var(--gray-200)', background: showSchemaIO ? 'var(--accent-soft)' : 'var(--surface)', color: showSchemaIO ? 'var(--accent)' : 'var(--gray-700)', borderRadius: 9, fontWeight: 600, cursor: 'pointer', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Import / Export
+          </button>
+          {sel && (
+            <button type="button" onClick={() => setPreview(!preview)} title="Lihat tampilan form dari sisi PIC" style={{ height: 38, padding: '0 14px', border: '1px solid var(--gray-200)', background: preview ? 'var(--gray-900)' : 'var(--surface)', color: preview ? '#fff' : 'var(--gray-700)', borderRadius: 9, fontWeight: 600, cursor: 'pointer', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              {preview ? 'Kembali edit' : 'Pratinjau'}
+            </button>
+          )}
+          <button type="button" onClick={() => setShowNew(true)} style={{ height: 38, padding: '0 16px', background: 'linear-gradient(180deg, var(--accent), var(--accent))', color: '#fff', border: 0, borderRadius: 9, fontWeight: 700, cursor: 'pointer', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6, boxShadow: '0 1px 2px rgba(0,0,0,.08), 0 4px 12px rgba(37,99,235,.2)' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Buat Form Baru
+          </button>
         </div>
       </div>
       {showSchemaIO && (
@@ -441,33 +456,115 @@ export default function AdminBuilder() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 18 }}>
-        {/* LEFT RAIL — Template list */}
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.5, padding: '0 4px 6px' }}>Template Aktif</div>
-          {tpls.map((t) => {
-            const active = sel?.id === t.id;
-            const color = toneColors[t.tone || 'blue'] || 'var(--accent)';
-            return (
-              <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); setMsg(''); setActiveIdx(-1); }} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', border: 0, borderRadius: 10, background: active ? 'var(--accent-soft)' : '#fff', cursor: 'pointer', textAlign: 'left', borderLeft: '3px solid ' + (active ? color : 'transparent') }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: color + '20', color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>{t.name[0]}</div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--gray-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
-                  <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{t.code} · v{t.current_version}{!t.is_active && ' · 🚫'}</div>
-                </div>
-              </button>
-            );
-          })}
-          {tpls.length === 0 && <div style={{ padding: 20, textAlign: 'center', color: 'var(--gray-500)', fontSize: 13, border: '1px dashed var(--gray-200)', borderRadius: 10 }}>Belum ada template.<br />Klik <b>+ Buat Form Baru</b>.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 24 }}>
+        {/* LEFT RAIL — Premium template list */}
+        <aside style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px 10px' }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 1.5 }}>TEMPLATE AKTIF</div>
+            <div style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--gray-500)', background: 'var(--gray-100)', padding: '2px 8px', borderRadius: 10 }}>{tpls.filter((t) => t.is_active).length}</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            {tpls.map((t) => {
+              const active = sel?.id === t.id;
+              const color = toneColors[t.tone || 'blue'] || 'var(--accent)';
+              const IconC = getIconComp(t.icon || 'list');
+              return (
+                <button key={t.id} type="button" onClick={() => { setSel(t); setPreview(false); setMsg(''); setActiveIdx(-1); }} style={{
+                  display: 'flex', gap: 11, alignItems: 'center', padding: '12px 14px',
+                  border: active ? '1px solid rgba(37,99,235,.18)' : '1px solid transparent',
+                  borderRadius: 11,
+                  background: active ? 'var(--accent-soft)' : 'transparent',
+                  cursor: 'pointer', textAlign: 'left',
+                  position: 'relative', transition: 'all 0.12s'
+                }}
+                  onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--gray-50)'; }}
+                  onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
+                >
+                  {active && <span style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, background: color, borderRadius: '0 3px 3px 0' }} />}
+                  <div style={{ width: 36, height: 36, borderRadius: 9, background: color + '18', color: color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <IconC size={18} color="currentColor" />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--gray-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{t.name}</div>
+                      {!t.is_active && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gray-400)' }} title="Nonaktif" />}
+                    </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--gray-500)', display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'ui-monospace,monospace' }}>
+                      <span>{t.code}</span>
+                      <span style={{ color: 'var(--gray-300)' }}>·</span>
+                      <span>v{t.current_version}</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setShowNew(true)} style={{
+              display: 'flex', gap: 11, alignItems: 'center', padding: '12px 14px',
+              border: '1px dashed var(--gray-300)', borderRadius: 11, background: 'transparent',
+              cursor: 'pointer', textAlign: 'left', color: 'var(--gray-500)', marginTop: 4, transition: 'all 0.12s'
+            }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--accent)'; e.currentTarget.style.background = 'var(--accent-soft)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--gray-300)'; e.currentTarget.style.color = 'var(--gray-500)'; e.currentTarget.style.background = 'transparent'; }}
+            >
+              <div style={{ width: 36, height: 36, borderRadius: 9, background: 'var(--gray-100)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <div style={{ fontWeight: 600, fontSize: 12.5 }}>Buat Form Baru</div>
+            </button>
+          </div>
+          {tpls.length === 0 && (
+            <div style={{ padding: '30px 20px', textAlign: 'center', color: 'var(--gray-500)', fontSize: 12.5, border: '1px dashed var(--gray-200)', borderRadius: 11, marginTop: 10 }}>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>📋</div>
+              Belum ada template.<br />Klik <b>+ Buat Form Baru</b> untuk mulai.
+            </div>
+          )}
         </aside>
 
         {/* CENTER — Form editor (Google Forms style) */}
         <section>
           {!sel && (
-            <div style={{ padding: 60, textAlign: 'center', background: 'var(--surface)', border: '1px dashed var(--gray-200)', borderRadius: 14 }}>
-              <div style={{ fontSize: 40, marginBottom: 10 }}>📋</div>
-              <div style={{ fontSize: 15, color: 'var(--gray-900)', fontWeight: 700 }}>Pilih template untuk mulai edit</div>
-              <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Atau klik <b>+ Buat Form Baru</b> di kanan atas</div>
+            <div style={{ padding: '80px 40px', textAlign: 'center', background: 'linear-gradient(180deg, var(--surface), var(--gray-50))', border: '1px solid var(--gray-200)', borderRadius: 16 }}>
+              <div style={{ width: 80, height: 80, margin: '0 auto 20px', background: 'linear-gradient(135deg, var(--accent-soft), #fff)', borderRadius: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 20px rgba(37,99,235,.08)' }}>
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="9" y1="13" x2="15" y2="13"/>
+                  <line x1="9" y1="17" x2="13" y2="17"/>
+                </svg>
+              </div>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--gray-900)', margin: '0 0 8px', letterSpacing: '-0.3px' }}>Pilih template untuk mulai edit</h2>
+              <p style={{ fontSize: 14, color: 'var(--gray-500)', margin: '0 0 24px', lineHeight: 1.55, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>
+                Pilih salah satu template di panel kiri untuk mengatur pertanyaan, master data, rules, dan dashboard. Atau buat form baru dari nol.
+              </p>
+              <div style={{ display: 'inline-flex', gap: 10 }}>
+                <button type="button" onClick={() => setShowNew(true)} style={{ height: 42, padding: '0 20px', background: 'linear-gradient(180deg, var(--accent), var(--accent))', color: '#fff', border: 0, borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 7, boxShadow: '0 2px 10px rgba(37,99,235,.25)' }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Buat Form Baru
+                </button>
+                <button type="button" onClick={() => setShowSchemaIO(true)} style={{ height: 42, padding: '0 20px', background: 'var(--surface)', color: 'var(--gray-700)', border: '1px solid var(--gray-200)', borderRadius: 10, fontWeight: 600, cursor: 'pointer', fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Import dari CSV
+                </button>
+              </div>
+              {tpls.length > 0 && (
+                <div style={{ marginTop: 40, padding: '20px 0 0', borderTop: '1px solid var(--gray-200)' }}>
+                  <div style={{ fontSize: 10.5, color: 'var(--gray-500)', letterSpacing: 1.5, fontWeight: 700, marginBottom: 14, textTransform: 'uppercase' }}>Template Terakhir Diakses</div>
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    {tpls.slice(0, 4).map((t) => {
+                      const color = toneColors[t.tone || 'blue'] || 'var(--accent)';
+                      const IconC = getIconComp(t.icon || 'list');
+                      return (
+                        <button key={t.id} type="button" onClick={() => setSel(t)} style={{ padding: '10px 14px', background: 'var(--surface)', border: '1px solid var(--gray-200)', borderRadius: 10, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--gray-700)', transition: 'all 0.12s' }} onMouseEnter={(e) => { e.currentTarget.style.borderColor = color; e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.06)'; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--gray-200)'; e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = ''; }}>
+                          <div style={{ width: 24, height: 24, borderRadius: 6, background: color + '20', color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <IconC size={12} color="currentColor" />
+                          </div>
+                          {t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
