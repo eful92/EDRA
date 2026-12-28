@@ -7,6 +7,7 @@ import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
 import { IconPicker, getIconComp } from '../components/IconPicker';
 import MasterSourcePicker from '../components/MasterSourcePicker';
+import FieldTypePicker from '../components/FieldTypePicker';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -16,7 +17,7 @@ type VJ = { min?: number; max?: number; custom?: string; formula?: string } | nu
 type F = { id?: string; template_id?: string; field_key: string; label: string; field_type: string; is_required: boolean; order_index: number; section: string | null; options_json: OJ; validation_json: VJ; dashboard_widget?: string | null };
 type G = { id: string; code: string; name: string };
 
-const types = ['text','textarea','number','date','time','month','select','radio','checkbox','photo','signature'];
+// Field types: dipilih via FieldTypePicker modal. List dulu ada di const 'types', sekarang di FieldTypePicker.
 const tones = ['blue','green','orange','purple','amber','red'];
 const masterCats = ['ekspedisi','plant','kendaraan','keterangan','severity','lokasi_penyok','kategori_cuci','kotor','hasil_cuci','ot_kategori','checker'];
 
@@ -70,6 +71,7 @@ export default function AdminBuilder() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [showRules, setShowRules] = useState(false);
   const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
+  const [typePickerIdx, setTypePickerIdx] = useState<number | null>(null);
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -86,6 +88,33 @@ export default function AdminBuilder() {
     supabase.from('template_fields').select('*').eq('template_id', sel.id).order('order_index').then(({ data }) => setFields((data as F[]) ?? []));
     setRules((sel.rules_json as Rule[]) || []);
   }, [sel]);
+
+  // Keyboard shortcuts — Ctrl+Shift+N (add field), Ctrl+D (duplicate), Delete (remove active), Ctrl+S (save)
+  useEffect(() => {
+    if (!sel) return;
+    const h = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); addField(); toast.success('Pertanyaan ditambah (Ctrl+Shift+N)'); }
+      else if (mod && e.key.toLowerCase() === 'd' && activeIdx >= 0 && !inField) {
+        e.preventDefault();
+        const f = fields[activeIdx]; if (!f) return;
+        const dup: F = { ...f, id: undefined, field_key: f.field_key + '_copy', label: f.label + ' (salinan)', order_index: fields.length + 1 };
+        setFields([...fields.slice(0, activeIdx + 1), dup, ...fields.slice(activeIdx + 1)]);
+        setActiveIdx(activeIdx + 1); toast.success('Pertanyaan diduplikasi');
+      }
+      else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); toast.success('Disimpan'); }
+      else if (e.key === 'Escape' && activeIdx >= 0 && !inField) { setActiveIdx(-1); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && mod && activeIdx >= 0 && !inField) {
+        e.preventDefault();
+        if (confirm('Hapus pertanyaan ini?')) { setFields(fields.filter((_, j) => j !== activeIdx)); setActiveIdx(-1); }
+      }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel, fields, activeIdx]);
 
   function updF(i: number, patch: Partial<F>) { setFields(fields.map((f, j) => j === i ? { ...f, ...patch } : f)); }
   function move(i: number, dir: -1 | 1) {
@@ -766,9 +795,10 @@ export default function AdminBuilder() {
                       </div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <span style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-900)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{meta.icon}</span>
-                        <select value={f.field_type} onChange={(e) => updF(i, { field_type: e.target.value, options_json: ['select','radio','checkbox'].includes(e.target.value) ? (f.options_json || { options: [] }) : null })} style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, background: 'var(--surface)', cursor: 'pointer' }}>
-                          {types.map((t) => <option key={t} value={t}>{typeMeta[t]?.label || t}</option>)}
-                        </select>
+                        <button type="button" onClick={() => setTypePickerIdx(i)} style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--gray-900)', fontWeight: 500 }}>
+                          <span>{meta.label}</span>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-500)" strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
                       </div>
                     </div>
 
@@ -1266,6 +1296,27 @@ export default function AdminBuilder() {
           onChange={(src) => updF(masterPickerIdx, { options_json: { source: src } })}
           onClose={() => setMasterPickerIdx(null)}
         />
+      )}
+
+      {typePickerIdx !== null && (
+        <FieldTypePicker
+          current={fields[typePickerIdx]?.field_type}
+          onPick={(type) => updF(typePickerIdx, { field_type: type, options_json: ['select','radio','checkbox'].includes(type) ? (fields[typePickerIdx]?.options_json || { options: [] }) : null })}
+          onClose={() => setTypePickerIdx(null)}
+        />
+      )}
+
+      {/* Keyboard shortcuts hint bar — floating bottom-left */}
+      {sel && !preview && fields.length > 0 && (
+        <div style={{ position: 'fixed', bottom: 20, left: 260, zIndex: 40, background: 'rgba(17,24,39,0.92)', color: '#fff', padding: '8px 14px', borderRadius: 24, fontSize: 11, display: 'flex', alignItems: 'center', gap: 14, backdropFilter: 'blur(6px)', boxShadow: '0 10px 30px rgba(0,0,0,0.2)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.15)', borderRadius: 4, fontFamily: 'ui-monospace,monospace', fontSize: 10 }}>Ctrl+Shift+N</kbd> Tambah</span>
+          <span style={{ opacity: 0.4 }}>·</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.15)', borderRadius: 4, fontFamily: 'ui-monospace,monospace', fontSize: 10 }}>Ctrl+D</kbd> Duplikat</span>
+          <span style={{ opacity: 0.4 }}>·</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.15)', borderRadius: 4, fontFamily: 'ui-monospace,monospace', fontSize: 10 }}>Ctrl+S</kbd> Simpan</span>
+          <span style={{ opacity: 0.4 }}>·</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><kbd style={{ padding: '2px 6px', background: 'rgba(255,255,255,0.15)', borderRadius: 4, fontFamily: 'ui-monospace,monospace', fontSize: 10 }}>Esc</kbd> Tutup edit</span>
+        </div>
       )}
     </Shell>
   );
