@@ -111,6 +111,12 @@ export default function AdminBuilder() {
     const next = [...fields];
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
+    // Inherit section dari neighbor saat cross-section drag
+    const neighbor = next[to - 1] || next[to + 1];
+    if (neighbor && (neighbor.section || 'Umum') !== (item.section || 'Umum')) {
+      item.section = neighbor.section || 'Umum';
+      next[to] = item;
+    }
     setFields(next.map((f, i) => ({ ...f, order_index: i + 1 })));
     if (activeIdx === from) setActiveIdx(to);
   }
@@ -129,6 +135,12 @@ export default function AdminBuilder() {
     if (!sel) { setFields([]); setRules([]); return; }
     supabase.from('template_fields').select('*').eq('template_id', sel.id).order('order_index').then(({ data }) => setFields((data as F[]) ?? []));
     setRules((sel.rules_json as Rule[]) || []);
+    // Reset state yang spesifik per template biar tidak leak antar template
+    setCollapsedSections(new Set());
+    setDragIdx(null);
+    setDragOverIdx(null);
+    setMasterPickerIdx(null);
+    setTypePickerIdx(null);
   }, [sel]);
 
   // Keyboard shortcuts — Ctrl+Shift+N (add field), Ctrl+D (duplicate), Delete (remove active), Ctrl+S (save)
@@ -898,13 +910,16 @@ export default function AdminBuilder() {
                         <input value={f.label} onChange={(e) => {
                           const newLabel = e.target.value;
                           const patch: Partial<F> = { label: newLabel };
-                          // AI-assisted: suggest type kalau label baru & type masih default 'text'
-                          if (f.field_type === 'text' && newLabel.length > 3 && !f.label.trim()) {
+                          // AI-assisted: suggest type saat label pertama kali reached threshold 5 chars
+                          // dan user belum ganti type manual (masih 'text')
+                          // trigger di crossing boundary dari 4 ke 5 chars (hanya sekali)
+                          if (f.field_type === 'text' && newLabel.length >= 5 && f.label.length < 5) {
                             const suggest = suggestFieldType(newLabel);
-                            if (suggest) {
+                            if (suggest && suggest !== 'text') {
                               patch.field_type = suggest;
                               if (['select','radio','checkbox'].includes(suggest)) patch.options_json = { options: [] };
-                              setTimeout(() => toast.success('✨ EDRA sarankan tipe: ' + suggest + ' (klik dropdown untuk ganti)'), 100);
+                              const label = typeMeta[suggest]?.label || suggest;
+                              setTimeout(() => toast.success('✨ EDRA sarankan tipe: ' + label), 150);
                             }
                           }
                           updF(i, patch);
