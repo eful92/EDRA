@@ -24,7 +24,7 @@ const CONFIG_TABLES = [
   'integrations',
   'scheduled_reports',
   'sheet_dashboards',
-  'app_settings',
+  // app_settings tabel belum dibuat — skip untuk sekarang, akan ditambah saat perlu feature flag/config dinamis
 ] as const;
 
 export default function AdminBackup() {
