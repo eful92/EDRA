@@ -49,8 +49,9 @@ BEGIN
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false
   );
 
+  -- Cast role text ke custom enum role_t
   INSERT INTO profiles (id, username, full_name, role, warehouse_id, is_active)
-  VALUES (v_uid, nullif(trim(p_username), ''), trim(p_full_name), p_role, p_warehouse_id, true);
+  VALUES (v_uid, nullif(trim(p_username), ''), trim(p_full_name), p_role::role_t, p_warehouse_id, true);
 
   RETURN v_uid;
 END;
