@@ -96,7 +96,7 @@ export default function AdminAudit() {
           <EmptyState icon={Icon.Clock} title="Tidak ada catatan audit" description={q || act || ent ? 'Ubah filter atau hapus kata kunci.' : 'Audit akan muncul setelah ada aktivitas.'} />
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <table className="edra-mobile-stack" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
                 <tr style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: 0.4 }}>
                   <th style={{ textAlign: 'left', padding: '10px 12px' }}>Waktu</th>
@@ -109,12 +109,12 @@ export default function AdminAudit() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} style={{ borderTop: 'var(--border)', cursor: 'pointer' }} onClick={() => setSel(r)}>
-                    <td style={{ padding: '8px 12px', color: 'var(--gray-700)', whiteSpace: 'nowrap' }}>{new Date(r.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
-                    <td style={{ padding: '8px 12px' }}>{userName(r.user_id)}</td>
-                    <td style={{ padding: '8px 12px' }}><span className={actionBadgeClass(r.action)}>{r.action}</span></td>
-                    <td style={{ padding: '8px 12px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-800)' }}>{r.entity}</td>
-                    <td style={{ padding: '8px 12px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)' }}>{r.entity_id?.slice(0, 16) || '-'}</td>
+                  <tr key={r.id} data-clickable style={{ borderTop: 'var(--border)', cursor: 'pointer' }} onClick={() => setSel(r)}>
+                    <td data-label="Waktu" style={{ padding: '8px 12px', color: 'var(--gray-700)', whiteSpace: 'nowrap' }}>{new Date(r.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                    <td data-label="User" style={{ padding: '8px 12px' }}>{userName(r.user_id)}</td>
+                    <td data-label="Aksi" style={{ padding: '8px 12px' }}><span className={actionBadgeClass(r.action)}>{r.action}</span></td>
+                    <td data-label="Entity" style={{ padding: '8px 12px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-800)' }}>{r.entity}</td>
+                    <td data-label="ID" style={{ padding: '8px 12px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--gray-500)' }}>{r.entity_id?.slice(0, 16) || '-'}</td>
                     <td style={{ padding: '8px 12px' }}><Icon.Chevron size={12} color="var(--gray-400)" /></td>
                   </tr>
                 ))}

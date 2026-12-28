@@ -15,12 +15,16 @@ function notify() {
   listeners.forEach((l) => l([...current]));
 }
 
-function add(type: ToastType, msg: string, duration = 4000) {
+function add(type: ToastType, msg: string, duration?: number) {
+  // Auto-duration berdasarkan panjang pesan: ~50ms per karakter, min 3s max 10s
+  // Error toasts dapat tambahan 1.5s karena biasanya butuh dibaca cermat
+  const auto = Math.max(3000, Math.min(10000, msg.length * 50 + (type === 'error' ? 1500 : 0)));
+  const dur = typeof duration === 'number' ? duration : auto;
   const id = nextId++;
-  current.push({ id, type, msg, duration });
+  current.push({ id, type, msg, duration: dur });
   notify();
-  if (duration > 0) {
-    setTimeout(() => remove(id), duration);
+  if (dur > 0) {
+    setTimeout(() => remove(id), dur);
   }
   return id;
 }

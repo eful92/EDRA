@@ -130,7 +130,7 @@ export default function PicForm() {
   const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 100 }}>
+    <div className="pic-form" style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 100 }}>
       <header style={{ padding: '14px 18px 14px', display: 'flex', gap: 10, alignItems: 'center' }}>
         <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
           <Icon.ChevronLeft size={18} />

@@ -193,6 +193,82 @@ a:hover { color: var(--accent-hover); }
   0%, 100% { opacity: 1; transform: scale(1); }
   50%      { opacity: .65; transform: scale(1.15); }
 }
+
+/* Row hover — konsistensi list/table interactive feedback */
+.row-hover, tbody tr[data-clickable], .edra-list-row {
+  transition: background-color .12s ease;
+}
+.row-hover:hover, tbody tr[data-clickable]:hover, .edra-list-row:hover {
+  background: var(--gray-50);
+}
+
+/* Focus ring premium — gradient outline accent */
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible, .btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Date/time input: ganti native picker icon biar match dark theme */
+input[type="date"], input[type="time"], input[type="datetime-local"] {
+  color-scheme: light dark;
+  font-family: var(--font-sans);
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+  filter: invert(var(--date-icon-invert, 0));
+  transition: opacity .15s;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+html[data-theme="dark"] { --date-icon-invert: 1; }
+
+/* Skeleton pulse — animated shimmer */
+@keyframes skeleton-shimmer {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--gray-100) 0%, var(--gray-200) 50%, var(--gray-100) 100%);
+  background-size: 200% 100%;
+  border-radius: var(--r-sm);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* PIC mobile tap-target enforcement — min 48px untuk warehouse tablet handheld */
+@media (max-width: 1023px) {
+  /* Field input, radio, checkbox di PIC forms perlu larger tap area */
+  .pic-form input:not([type="checkbox"]):not([type="radio"]),
+  .pic-form select,
+  .pic-form textarea,
+  .pic-form button:not(.edra-icon-btn) { min-height: 48px; font-size: 15px; }
+  .pic-form .radio-chip, .pic-form label[data-tap] {
+    min-height: 48px; padding: 10px 14px; display: inline-flex; align-items: center;
+  }
+  .pic-form input[type="checkbox"],
+  .pic-form input[type="radio"] { width: 22px; height: 22px; }
+}
+
+/* Mobile table → card fallback helper class */
+@media (max-width: 640px) {
+  .edra-mobile-stack thead { display: none; }
+  .edra-mobile-stack tr { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: var(--border); border-radius: var(--r-md); margin-bottom: 8px; background: var(--surface); }
+  .edra-mobile-stack td {
+    display: flex; justify-content: space-between; gap: 10px;
+    padding: 4px 0 !important; border: 0 !important;
+  }
+  .edra-mobile-stack td::before {
+    content: attr(data-label);
+    font-size: 10px; color: var(--gray-500); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    flex-shrink: 0;
+  }
+}
 .card-pad { padding: 16px; }
 
 /* ================= BADGES ================= */
