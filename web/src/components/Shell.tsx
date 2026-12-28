@@ -46,7 +46,7 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/spv/explorer',        label: 'Data Explorer',    iconKey: 'search' },
     { to: '/spv/sheets',          label: 'Sheet Dashboard',  iconKey: 'external' },
     { to: '/spv/compare',         label: 'Compare Gudang',   iconKey: 'scale' },
-    { to: '/spv/chat',            label: 'Data Chat',        iconKey: 'send' },
+    { to: '/spv/chat',            label: 'Tanya EDRA ✨',    iconKey: 'send' },
   ], collapsible: true, defaultOpen: false },
 
   { group: 'OTOMASI & NOTIF', items: [

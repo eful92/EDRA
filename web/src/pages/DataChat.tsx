@@ -1,207 +1,223 @@
-import { useRef, useState } from 'react';
-import { supabase } from '../lib/supabase';
+// Tanya EDRA — Conversational Analytics
+// Chat UI dengan rule-based NLP (no LLM), master spreadsheet integration, auto-insight
+
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../lib/auth';
 import Shell from '../components/Shell';
-import { Bars } from '../components/Chart';
-import { Icon } from '../components/Icon';
+import InlineChart from '../components/InlineChart';
+import { askEdra, type ChartResponse } from '../lib/edraChat';
 
-type Report = { template_code: string; tgl: string; status: string; payload_json: Record<string, unknown>; warehouse_id?: string | null };
-type Intent = { report?: string; period?: string; plant?: string; metric?: string; action?: string; rankBy?: string };
-type Msg = { role: 'user' | 'bot'; text?: string; bars?: { label: string; value: number }[]; chartTitle?: string; table?: { head: string[]; rows: (string|number)[][] }; sources?: { label: string; href?: string }[]; sql?: string; insight?: string };
+type ChatMsg =
+  | { role: 'user'; text: string; time: string }
+  | { role: 'edra'; response: ChartResponse; time: string }
+  | { role: 'edra'; error: string; time: string };
 
-function parse(q: string): Intent {
-  const t = q.toLowerCase();
-  const i: Intent = {};
-  if (/\bmuat(an)?\b|kesesuaian/.test(t)) i.report = 'muat';
-  else if (/penyok|rusak/.test(t)) i.report = 'penyok';
-  else if (/cuci/.test(t)) i.report = 'cuci';
-  else if (/meter|pemakaian air/.test(t)) i.report = 'meter';
-  else if (/lembur|\bot\b/.test(t)) i.report = 'lembur';
+const QUICK_PROMPTS = [
+  'Pareto penyok per lokasi bulan ini',
+  'Trend reject 3 bulan terakhir',
+  'Bandingkan muat LA vs Cibitung',
+  'Top 5 PIC penyumbang penyok',
+  'Total lembur bulan ini',
+  'Breakdown checklist harian per area',
+];
 
-  if (/hari ini|today/.test(t)) i.period = 'today';
-  else if (/kemarin/.test(t)) i.period = 'yesterday';
-  else if (/minggu ini|7 hari|seminggu/.test(t)) i.period = 'week';
-  else if (/bulan lalu/.test(t)) i.period = 'prevmonth';
-  else if (/tahun ini|setahun/.test(t)) i.period = 'year';
-  else i.period = 'month';
-
-  if (/cibitung/.test(t)) i.plant = 'CBT';
-  else if (/lemah abang|\bla\b/.test(t)) i.plant = 'LA';
-
-  if (/abnormal|kurang|lebih|selisih/.test(t)) i.metric = 'abnormal';
-  else if (/afkir/.test(t)) i.metric = 'afkir';
-  else if (/batang|rusak/.test(t)) i.metric = 'batang';
-  else if (/jam/.test(t)) i.metric = 'jam';
-  else if (/%|persen/.test(t)) i.metric = 'percent';
-
-  if (/bandingkan|\bvs\b|versus|dibanding/.test(t)) i.action = 'compare';
-  else if (/tren|trend|perkembangan/.test(t)) i.action = 'trend';
-  else if (/siapa|paling|terbanyak|top/.test(t)) i.action = 'rank';
-  else if (/mengapa|kenapa|analisa/.test(t)) i.action = 'analyze';
-  else if (/rekomendasi|saran/.test(t)) i.action = 'recommend';
-  else if (/rata-rata|average/.test(t)) i.action = 'avg';
-  else i.action = 'count';
-
-  if (/checker/.test(t)) i.rankBy = 'checker';
-  else if (/pic|orang|petugas/.test(t)) i.rankBy = 'pic';
-  else if (/tujuan|kota/.test(t)) i.rankBy = 'tujuan';
-  else if (/produk|sku|item/.test(t)) i.rankBy = 'produk';
-  return i;
-}
-
-function rangeFor(p: string): [string, string] {
-  const now = new Date();
-  const to = now.toISOString().slice(0, 10);
-  const from = new Date(now);
-  if (p === 'today') { /* same day */ }
-  else if (p === 'yesterday') { from.setDate(from.getDate() - 1); return [from.toISOString().slice(0, 10), from.toISOString().slice(0, 10)]; }
-  else if (p === 'week') from.setDate(from.getDate() - 7);
-  else if (p === 'month') from.setDate(1);
-  else if (p === 'prevmonth') { from.setMonth(from.getMonth() - 1, 1); const end = new Date(from); end.setMonth(end.getMonth() + 1); end.setDate(0); return [from.toISOString().slice(0, 10), end.toISOString().slice(0, 10)]; }
-  else from.setMonth(0, 1);
-  return [from.toISOString().slice(0, 10), to];
-}
-
-async function execute(i: Intent): Promise<Msg> {
-  if (!i.report) return { role: 'bot', text: 'Sebutkan jenis laporan: muat, penyok, cuci, meter, atau lembur.' };
-  const [from, to] = rangeFor(i.period || 'month');
-  let q = supabase.from('reports').select('*').eq('template_code', i.report).gte('tgl', from).lte('tgl', to).limit(500);
-  if (i.plant) {
-    const { data: w } = await supabase.from('warehouses').select('id').eq('code', i.plant).single();
-    if (w) q = q.eq('warehouse_id', (w as { id: string }).id);
-  }
-  const { data } = await q;
-  const rows = (data as Report[]) ?? [];
-  const sql = "SELECT * FROM reports WHERE template_code='" + i.report + "' AND tgl BETWEEN '" + from + "' AND '" + to + "'" + (i.plant ? " AND warehouse = '" + i.plant + "'" : '') + ' LIMIT 500;';
-  const sources = [{ label: i.report.toUpperCase() + ' · ' + rows.length + ' baris (' + from + '..' + to + ')' }];
-
-  if (i.action === 'compare') {
-    const { data: ws } = await supabase.from('warehouses').select('id,code,name');
-    const list = (ws as { id: string; code: string; name: string }[]) ?? [];
-    const counts = await Promise.all(list.map(async (w) => {
-      const { count } = await supabase.from('reports').select('*', { count: 'exact', head: true }).eq('template_code', i.report).eq('warehouse_id', w.id).gte('tgl', from).lte('tgl', to);
-      return { label: w.name, value: count ?? 0 };
-    }));
-    return { role: 'bot', text: 'Perbandingan ' + i.report + ' ' + from + '..' + to + ':', bars: counts, chartTitle: 'Per gudang', sources, sql };
-  }
-
-  if (i.action === 'rank') {
-    const key = i.rankBy === 'tujuan' ? 'tujuan' : i.rankBy === 'produk' ? 'produk' : i.rankBy === 'pic' ? 'created_by' : 'checker';
-    const agg: Record<string, number> = {};
-    rows.forEach((r) => {
-      const k = String((r.payload_json as Record<string, unknown>)[key] ?? '-');
-      const add = i.report === 'penyok' ? Number((r.payload_json as Record<string, unknown>).jumlah || 0) : i.report === 'cuci' && i.metric === 'afkir' ? Number((r.payload_json as Record<string, unknown>).afkir || 0) : 1;
-      agg[k] = (agg[k] || 0) + add;
-    });
-    const sorted = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 7);
-    return { role: 'bot', text: 'Top ' + key + ': ' + (sorted[0]?.[0] || '-') + ' = ' + (sorted[0]?.[1] || 0), bars: sorted.map(([label, value]) => ({ label, value })), chartTitle: 'Peringkat', sources, sql };
-  }
-
-  if (i.action === 'trend') {
-    const b: Record<string, number> = { 'W1': 0, 'W2': 0, 'W3': 0, 'W4': 0, 'W5': 0 };
-    rows.forEach((r) => { const d = Number(r.tgl.slice(-2)); b['W' + Math.min(5, Math.floor((d - 1) / 7) + 1)]++; });
-    const items = Object.entries(b).map(([label, value]) => ({ label, value }));
-    const first = items[0].value, last = items[items.length - 1].value;
-    return { role: 'bot', text: 'Tren ' + i.report + ': ' + (last > first ? 'naik' : 'turun') + ' dari ' + first + ' ke ' + last + '.', bars: items, chartTitle: 'Per minggu', sources, sql };
-  }
-
-  if (i.action === 'avg' && i.report === 'cuci') {
-    const qty = rows.reduce((a, r) => a + Number((r.payload_json as Record<string, unknown>).qty || 0), 0);
-    const afkir = rows.reduce((a, r) => a + Number((r.payload_json as Record<string, unknown>).afkir || 0), 0);
-    const pct = qty ? (afkir / qty * 100).toFixed(2) : '0';
-    return { role: 'bot', text: '% afkir cuci: ' + pct + '% (afkir ' + afkir + ' / qty ' + qty + '). Target < 5%.', insight: Number(pct) > 5 ? 'Di atas target, pertimbangkan cek jadwal cuci berkala.' : 'Masih di target.', sources, sql };
-  }
-
-  if (i.action === 'recommend') {
-    const abn = rows.filter((r) => String((r.payload_json as Record<string, unknown>).keterangan) !== 'CUKUP').length;
-    const recs = i.report === 'muat'
-      ? ['Abnormal ' + (rows.length ? (abn/rows.length*100).toFixed(1) : 0) + '%: ' + (abn > rows.length * 0.1 ? 'lakukan briefing checker + cek silang dua orang.' : 'pertahankan dengan audit mingguan.'), 'Pasang timbangan tambahan di area loading.']
-      : i.report === 'penyok' ? ['Gunakan bantalan khusus untuk produk yang sering rusak.', 'Audit 5R area penyusunan setiap minggu.']
-      : i.report === 'cuci' ? ['Tambah penutup rak outdoor untuk kurangi kotoran burung & getah daun.']
-      : i.report === 'lembur' ? ['Redistribusi lembur ke orang dengan OT di bawah target 8%.']
-      : [];
-    return { role: 'bot', text: 'Rekomendasi (' + rows.length + ' laporan dianalisis):', insight: recs.map((r) => '• ' + r).join('\n'), sources, sql };
-  }
-
-  if (i.action === 'analyze' && i.report === 'muat') {
-    const abn = rows.filter((r) => String((r.payload_json as Record<string, unknown>).keterangan) !== 'CUKUP');
-    const byChk: Record<string, number> = {};
-    abn.forEach((r) => { const k = String((r.payload_json as Record<string, unknown>).checker || '-'); byChk[k] = (byChk[k] || 0) + 1; });
-    const top = Object.entries(byChk).sort((a, b) => b[1] - a[1])[0];
-    return { role: 'bot', text: 'Analisa muat abnormal:', insight: abn.length + ' dari ' + rows.length + ' muat abnormal' + (top ? '. Checker ' + top[0] + ' menyumbang ' + top[1] + ' kasus.' : '.'), sources, sql };
-  }
-
-  if (i.metric === 'abnormal' && i.report === 'muat') {
-    const abn = rows.filter((r) => String((r.payload_json as Record<string, unknown>).keterangan) !== 'CUKUP').length;
-    return { role: 'bot', text: 'Muatan abnormal: ' + abn + ' dari ' + rows.length + ' (' + (rows.length ? (abn/rows.length*100).toFixed(1) : 0) + '%).', sources, sql };
-  }
-  if (i.metric === 'batang' && i.report === 'penyok') {
-    const total = rows.reduce((a, r) => a + Number((r.payload_json as Record<string, unknown>).jumlah || 0), 0);
-    return { role: 'bot', text: 'Total batang penyok: ' + total + ' batang dari ' + rows.length + ' laporan.', sources, sql };
-  }
-  if (i.metric === 'afkir' && i.report === 'cuci') {
-    const af = rows.reduce((a, r) => a + Number((r.payload_json as Record<string, unknown>).afkir || 0), 0);
-    return { role: 'bot', text: 'Total afkir cuci: ' + af + ' batang dari ' + rows.length + ' laporan.', sources, sql };
-  }
-  return { role: 'bot', text: 'Total ' + i.report + ': ' + rows.length + ' laporan (' + from + '..' + to + ').', sources, sql };
+function now(): string {
+  const d = new Date();
+  return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
 }
 
 export default function DataChat() {
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'bot', text: 'Halo! Saya terhubung ke database laporan. Tanyakan dalam bahasa Indonesia. Tanpa AI, tanpa karang.' }]);
-  const [draft, setDraft] = useState('');
+  const { profile } = useAuth();
+  const [input, setInput] = useState('');
+  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [busy, setBusy] = useState(false);
-  const logRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  async function ask(q: string) {
-    setMsgs((m) => [...m, { role: 'user', text: q }]);
-    setBusy(true);
-    try { const ans = await execute(parse(q)); setMsgs((m) => [...m, ans]); }
-    catch (e) { setMsgs((m) => [...m, { role: 'bot', text: 'Error: ' + (e as Error).message }]); }
-    finally { setBusy(false); setTimeout(() => logRef.current?.scrollTo(0, logRef.current.scrollHeight), 50); }
+  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, busy]);
+
+  async function send(q?: string) {
+    const query = (q ?? input).trim();
+    if (!query || busy) return;
+    const t = now();
+    setMsgs((m) => [...m, { role: 'user', text: query, time: t }]);
+    setInput(''); setBusy(true);
+    try {
+      const r = await askEdra(query);
+      setMsgs((m) => [...m, { role: 'edra', response: r, time: now() }]);
+    } catch (e) {
+      setMsgs((m) => [...m, { role: 'edra', error: (e as Error).message || 'Gagal memproses.', time: now() }]);
+    } finally {
+      setBusy(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
   }
 
-  const examples = ['Berapa laporan muat bulan ini?', 'Berapa muatan abnormal bulan ini?', 'Siapa checker paling banyak laporan muat?', 'Bandingkan Cibitung vs Lemah Abang', 'Tren pipa penyok bulan ini', 'Berapa % afkir cuci pipa bulan ini?', 'Siapa PIC paling banyak lembur?', 'Analisa muat abnormal', 'Rekomendasi untuk pipa penyok'];
+  const userInitial = (profile?.full_name || 'U').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
   return (
     <Shell>
-      <div style={{ marginBottom: 14 }}>
-        <h1>Data Intelligence Chat</h1>
-        <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Berbasis aturan, bukan AI. Query SQL ke database aktual.</div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 12, alignItems: 'start' }}>
-        <div className="card" style={{ padding: 0, display: 'flex', flexDirection: 'column', height: 600, overflow: 'hidden' }}>
-          <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--gray-50)' }}>
-            {msgs.map((m, i) => m.role === 'user' ? (
-              <div key={i} style={{ background: 'var(--gray-900)', color: '#fff', padding: '8px 12px', borderRadius: 'var(--r-md)', maxWidth: '70%', alignSelf: 'flex-end', fontSize: 13 }}>{m.text}</div>
-            ) : (
-              <div key={i} className="card" style={{ padding: '10px 12px', maxWidth: '85%', alignSelf: 'flex-start', fontSize: 13 }}>
-                {m.text && <div style={{ whiteSpace: 'pre-wrap', color: 'var(--gray-900)' }}>{m.text}</div>}
-                {m.bars && <div style={{ marginTop: 8 }}><div style={{ fontSize: 10, color: 'var(--gray-500)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>{m.chartTitle}</div><Bars items={m.bars} /></div>}
-                {m.table && (
-                  <div style={{ overflowX: 'auto', marginTop: 8 }}>
-                    <table style={{ borderCollapse: 'collapse', fontSize: 11 }}><thead style={{ background: 'var(--gray-50)' }}><tr>{m.table.head.map((h) => <th key={h} style={{ padding: '4px 8px', textAlign: 'left', color: 'var(--gray-600)', fontWeight: 600 }}>{h}</th>)}</tr></thead>
-                    <tbody>{m.table.rows.map((r, j) => <tr key={j} style={{ borderTop: 'var(--border)' }}>{r.map((c, k) => <td key={k} style={{ padding: '4px 8px' }}>{c}</td>)}</tr>)}</tbody></table>
-                  </div>
-                )}
-                {m.insight && <div style={{ marginTop: 8, background: 'var(--accent-soft)', borderLeft: '3px solid var(--accent)', padding: '8px 10px', borderRadius: 'var(--r-sm)', fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--gray-800)' }}>{m.insight}</div>}
-                {m.sources && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8, borderTop: 'var(--border)', paddingTop: 6 }}><span style={{ fontSize: 10, color: 'var(--gray-500)' }}>Sumber:</span>{m.sources.map((s, j) => <span key={j} className="badge">{s.label}</span>)}</div>}
-                {m.sql && <details style={{ marginTop: 4 }}><summary style={{ fontSize: 10, color: 'var(--gray-500)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}>Lihat SQL</summary><pre style={{ background: 'var(--gray-50)', padding: 8, borderRadius: 'var(--r-sm)', fontSize: 10, marginTop: 4, overflowX: 'auto', fontFamily: 'var(--font-mono)' }}>{m.sql}</pre></details>}
-              </div>
-            ))}
+      <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)', minHeight: 500 }}>
+        {/* Header */}
+        <div style={{ padding: '18px 0', borderBottom: '1px solid var(--gray-200)', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <span style={{ fontSize: 22 }}>💬</span>
+            <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.3px', margin: 0 }}>Tanya EDRA</h1>
+            <span style={{ fontSize: 10, background: 'linear-gradient(135deg,#c084fc,#8b5cf6)', color: '#fff', padding: '3px 8px', borderRadius: 6, letterSpacing: 1, fontWeight: 700 }}>✨ SMART</span>
           </div>
-          <div style={{ padding: 10, borderTop: 'var(--border)', display: 'flex', gap: 6 }}>
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && draft.trim()) { const q = draft; setDraft(''); ask(q); } }} placeholder="Tanya tentang data laporan..." className="input" style={{ flex: 1, height: 36 }} />
-            <button type="button" onClick={() => { if (draft.trim()) { const q = draft; setDraft(''); ask(q); } }} disabled={busy || !draft.trim()} className="btn btn-primary" style={{ height: 36, padding: '0 14px' }}><Icon.Send size={13} color="#fff" /> Kirim</button>
-          </div>
+          <p style={{ fontSize: 12.5, color: 'var(--gray-500)', margin: 0 }}>Tanya pakai bahasa Indonesia. EDRA cari data dari master spreadsheet, bikin chart, dan kasih insight — tanpa LLM, data lokal, private.</p>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="card" style={{ padding: 12 }}>
-            <div style={{ fontSize: 10, color: 'var(--gray-600)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Contoh pertanyaan</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {examples.map((q) => <button key={q} type="button" onClick={() => ask(q)} className="btn" style={{ textAlign: 'left', justifyContent: 'flex-start', padding: '8px 10px', fontSize: 11, lineHeight: 1.4, whiteSpace: 'normal', height: 'auto' }}>{q}</button>)}
-            </div>
+
+        {/* Conversation */}
+        <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', paddingRight: 8, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {msgs.length === 0 && <EmptyState onPick={(q) => send(q)} />}
+          {msgs.map((m, i) => m.role === 'user'
+            ? <UserBubble key={i} text={m.text} initial={userInitial} time={m.time} />
+            : 'response' in m
+              ? <EdraBubble key={i} r={m.response} time={m.time} onSuggest={(q) => send(q)} />
+              : <EdraError key={i} error={m.error} time={m.time} />)}
+          {busy && <ThinkingBubble />}
+        </div>
+
+        {/* Input */}
+        <div style={{ paddingTop: 16 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', background: 'var(--surface)', border: '1.5px solid var(--gray-200)', borderRadius: 14, padding: '6px 6px 6px 16px', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+              placeholder="Tanya apapun tentang data operasional kamu..."
+              style={{ flex: 1, border: 0, outline: 0, background: 'transparent', fontSize: 14, color: 'var(--gray-900)', padding: '10px 0' }}
+              autoFocus
+              disabled={busy}
+            />
+            <button type="button" onClick={() => send()} disabled={busy || !input.trim()} style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: '#fff', border: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy ? 'wait' : 'pointer', opacity: busy || !input.trim() ? 0.5 : 1, boxShadow: '0 2px 8px rgba(139,92,246,.3)' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
           </div>
+          <div style={{ fontSize: 10.5, color: 'var(--gray-400)', textAlign: 'center', marginTop: 8 }}>EDRA memproses data lokal — tidak kirim ke LLM eksternal. Private &amp; secure.</div>
         </div>
       </div>
     </Shell>
+  );
+}
+
+function UserBubble({ text, initial, time }: { text: string; initial: string; time: string }) {
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, #fef3c7, #fde68a)', color: '#92400e', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12, flexShrink: 0 }}>{initial}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Kamu <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 400, marginLeft: 6 }}>{time}</span></div>
+        <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--gray-900)', fontWeight: 500 }}>{text}</div>
+      </div>
+    </div>
+  );
+}
+
+function EdraBubble({ r, time, onSuggest }: { r: ChartResponse; time: string; onSuggest: (q: string) => void }) {
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>E</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>EDRA <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 400, marginLeft: 6 }}>{time}</span></div>
+
+        {/* Thinking chips */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0', fontSize: 11, color: 'var(--gray-600)' }}>
+          {r.thinking.map((t, i) => (
+            <span key={i} style={{ padding: '3px 8px', background: 'var(--gray-100)', borderRadius: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+              {t}
+            </span>
+          ))}
+        </div>
+
+        {/* Chart card */}
+        <div style={{ background: 'var(--gray-50)', border: '1px solid var(--gray-200)', borderRadius: 12, padding: 18, marginTop: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 }}>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gray-900)' }}>{r.title}</div>
+              <div style={{ fontSize: 10.5, color: 'var(--gray-500)', marginTop: 2 }}>{r.subtitle}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 12, fontSize: 10, color: 'var(--gray-500)', textAlign: 'center' }}>
+              <div><div style={{ color: 'var(--gray-500)' }}>Total</div><strong style={{ color: 'var(--gray-900)', fontSize: 13, fontWeight: 700 }}>{r.totalCurrent.toLocaleString('id-ID')}</strong></div>
+              {r.totalPrev !== undefined && <div><div>vs Prev</div><strong style={{ color: 'var(--gray-700)', fontSize: 13, fontWeight: 700 }}>{r.totalPrev.toLocaleString('id-ID')}</strong></div>}
+              {r.totalPrev !== undefined && r.totalPrev > 0 && (() => {
+                const c = Math.round(((r.totalCurrent - r.totalPrev) / r.totalPrev) * 100);
+                return <div style={{ color: c > 0 ? '#dc2626' : '#15803d' }}><div>Trend</div><strong style={{ fontSize: 13, fontWeight: 700 }}>{c > 0 ? '↑ +' : '↓ '}{Math.abs(c)}%</strong></div>;
+              })()}
+            </div>
+          </div>
+          <InlineChart type={r.chartType} data={r.data} height={260} />
+        </div>
+
+        {/* Insight lines */}
+        {r.insights.length > 0 && (
+          <div style={{ background: 'linear-gradient(90deg, rgba(139,92,246,.07), rgba(139,92,246,.02))', borderLeft: '3px solid #8b5cf6', padding: '10px 14px', borderRadius: '0 8px 8px 0', marginTop: 12, fontSize: 12.5, color: 'var(--gray-700)', lineHeight: 1.6 }}>
+            <div style={{ fontWeight: 700, color: 'var(--gray-900)', marginBottom: 4 }}>🎯 Insight:</div>
+            {r.insights.map((ins, i) => (
+              <div key={i} style={{ marginTop: i === 0 ? 0 : 4 }} dangerouslySetInnerHTML={{ __html: (i + 1) + '. ' + ins.replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--gray-900);font-weight:600;">$1</strong>') }} />
+            ))}
+          </div>
+        )}
+
+        {/* Suggestions */}
+        {r.suggestions.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+            {r.suggestions.map((s, i) => (
+              <button key={i} type="button" onClick={() => onSuggest(s)} style={{ padding: '7px 12px', background: 'var(--surface)', border: '1px solid var(--gray-200)', borderRadius: 20, fontSize: 11.5, color: 'var(--gray-700)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EdraError({ error, time }: { error: string; time: string }) {
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, #fecaca, #fca5a5)', color: '#991b1b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>!</div>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>EDRA <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 400, marginLeft: 6 }}>{time}</span></div>
+        <div style={{ padding: 12, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, fontSize: 13, color: '#991b1b', lineHeight: 1.5 }}>{error}</div>
+      </div>
+    </div>
+  );
+}
+
+function ThinkingBubble() {
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14 }}>E</div>
+      <div style={{ padding: '10px 14px', background: 'var(--gray-100)', borderRadius: 12, display: 'flex', gap: 4, alignItems: 'center' }}>
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#8b5cf6', animation: 'pulse 1.4s ease-in-out infinite' }} />
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#8b5cf6', animation: 'pulse 1.4s ease-in-out 0.2s infinite' }} />
+        <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#8b5cf6', animation: 'pulse 1.4s ease-in-out 0.4s infinite' }} />
+        <style>{`@keyframes pulse { 0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }`}</style>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ onPick }: { onPick: (q: string) => void }) {
+  return (
+    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--gray-500)' }}>
+      <div style={{ fontSize: 48, marginBottom: 16 }}>💬</div>
+      <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--gray-900)', marginBottom: 8 }}>Halo! Tanya apa saja tentang data operasional kamu.</div>
+      <div style={{ fontSize: 13, marginBottom: 24, maxWidth: 480, margin: '0 auto 24px' }}>
+        Saya ngerti bahasa Indonesia natural. Coba pertanyaan di bawah atau ketik sendiri.
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', maxWidth: 720, margin: '0 auto' }}>
+        {QUICK_PROMPTS.map((p) => (
+          <button key={p} type="button" onClick={() => onPick(p)} style={{ padding: '8px 14px', background: 'var(--surface)', border: '1px solid var(--gray-200)', borderRadius: 20, fontSize: 12.5, color: 'var(--gray-700)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ color: '#8b5cf6' }}>✨</span> {p}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
