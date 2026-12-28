@@ -6,6 +6,7 @@ import { type Rule, runRules } from '../lib/rules';
 import Shell from '../components/Shell';
 import FieldInput, { type Field as PicField } from '../components/FieldInput';
 import { IconPicker, getIconComp } from '../components/IconPicker';
+import MasterSourcePicker from '../components/MasterSourcePicker';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -68,6 +69,7 @@ export default function AdminBuilder() {
   const [previewDevice, setPreviewDevice] = useState<'mobile'|'desktop'>('mobile');
   const [rules, setRules] = useState<Rule[]>([]);
   const [showRules, setShowRules] = useState(false);
+  const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -643,17 +645,20 @@ export default function AdminBuilder() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
                           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Opsi {f.options_json?.options?.length ? '· ' + f.options_json.options.length : ''}</div>
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            <select value={src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : src.startsWith('gsheets:') ? 'gsheets' : 'manual'} onChange={(e) => {
+                            <button type="button" onClick={() => setMasterPickerIdx(i)} style={{ padding: '6px 12px', border: 'none', background: 'linear-gradient(135deg, #2563eb, #1e40af)', color: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>🔗 Hubungkan Master</button>
+                            <select value={src.startsWith('master:') ? 'master-v2' : src.startsWith('master_options:') ? src : src === 'master_items' ? 'master_items' : src.startsWith('gsheets:') ? 'gsheets' : 'manual'} onChange={(e) => {
                               const val = e.target.value;
                               if (val === 'manual') updF(i, { options_json: { options: f.options_json?.options || [] } });
+                              else if (val === 'master-v2') setMasterPickerIdx(i);
                               else if (val === 'master_items') updF(i, { options_json: { source: 'master_items' } });
                               else if (val === 'gsheets') openSheetsPicker(i);
                               else updF(i, { options_json: { source: val } });
                             }} style={{ minHeight: 32, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12, background: 'var(--surface)', cursor: 'pointer' }}>
                               <option value="manual">📝 Manual</option>
-                              <option value="master_items">📦 Master Item</option>
-                              {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Master: {c}</option>)}
-                              <option value="gsheets">📊 Google Sheets</option>
+                              <option value="master-v2">🔗 Master v2 (dual mode)</option>
+                              <option value="master_items">📦 Master Item (legacy)</option>
+                              {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Legacy: {c}</option>)}
+                              <option value="gsheets">📊 Google Sheets (custom)</option>
                             </select>
                             <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '6px 12px', border: '1px solid var(--success)', background: 'var(--surface)', color: 'var(--success)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import</button>
                             {(!src || src === '') && f.options_json?.options?.length ? (
@@ -688,6 +693,23 @@ export default function AdminBuilder() {
                                 const next = [...(f.options_json?.options || []), ''];
                                 updF(i, { options_json: { options: next } });
                               }} style={{ background: 'transparent', border: 0, color: 'var(--accent)', fontSize: 13, cursor: 'pointer', padding: '6px 2px', fontWeight: 600, textAlign: 'left' }}>+ Tambah opsi</button>
+                            </div>
+                          </div>
+                        ) : src.startsWith('master:') ? (
+                          <div style={{ padding: 14, background: 'linear-gradient(135deg, #eff6ff, #dbeafe)', borderRadius: 10, fontSize: 12, border: '1px solid #bfdbfe' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                              <span style={{ width: 28, height: 28, borderRadius: 7, background: 'linear-gradient(135deg, #2563eb, #1e40af)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>🔗</span>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ color: 'var(--gray-900)', fontWeight: 700, fontSize: 13 }}>Terhubung ke Master Data v2</div>
+                                <div style={{ color: 'var(--gray-600)', fontSize: 11, fontFamily: 'ui-monospace,monospace' }}>{src}</div>
+                              </div>
+                            </div>
+                            <div style={{ color: 'var(--gray-600)', fontSize: 11, marginBottom: 8 }}>
+                              Opsi sinkron otomatis dari Supabase atau Google Sheets. Kelola di <b>Admin → Master Data</b>.
+                            </div>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button type="button" onClick={() => setMasterPickerIdx(i)} style={{ padding: '5px 11px', border: '1px solid #bfdbfe', background: 'var(--surface)', borderRadius: 5, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: '#1e40af' }}>✏ Ganti Master</button>
+                              <button type="button" onClick={() => updF(i, { options_json: { options: [] } })} style={{ padding: '5px 11px', border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 5, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--gray-700)' }}>✕ Putus</button>
                             </div>
                           </div>
                         ) : src.startsWith('gsheets:') ? (
@@ -1059,6 +1081,14 @@ export default function AdminBuilder() {
             </div>
           </div>
         </div>
+      )}
+
+      {masterPickerIdx !== null && (
+        <MasterSourcePicker
+          value={fields[masterPickerIdx]?.options_json?.source || null}
+          onChange={(src) => updF(masterPickerIdx, { options_json: { source: src } })}
+          onClose={() => setMasterPickerIdx(null)}
+        />
       )}
     </Shell>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { fetchSheetsOptions } from '../lib/gsheets';
+import { resolveMasterOptions } from '../lib/masterData';
 import { evalFormula } from '../lib/formula';
 import PhotoInput from './PhotoInput';
 import SignaturePad from './SignaturePad';
@@ -20,6 +21,11 @@ type Option = { value: string; label: string };
 async function resolveOptions(f: Field): Promise<Option[]> {
   const src = f.options_json?.source;
   if (!src) return (f.options_json?.options ?? []).map((v: string) => ({ value: v, label: v }));
+  // ✨ Master v2 (dual mode Supabase/Spreadsheet) — e.g. "master:sku_fitting"
+  if (src.startsWith('master:')) {
+    const name = src.slice(7);
+    return await resolveMasterOptions(name);
+  }
   if (src.startsWith('master_options:')) {
     const cat = src.split(':')[1];
     const { data } = await supabase.from('master_options').select('value,label').eq('category', cat).eq('is_active', true).order('order_index');

@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState';
 import { toast } from '../lib/toast';
 import { useDebounced } from '../lib/useDebounced';
 import { fetchSheetGrid, extractSheetsIdFromUrl } from '../lib/gsheets';
+import { previewMaster, testSheetConnection, invalidateMasterCache, type MasterOption } from '../lib/masterData';
 
 type Row = { id: string; nama?: string; kode?: string; value?: string; label?: string; is_active?: boolean; category?: string; order_index?: number };
 type Category = {
@@ -48,6 +49,12 @@ export default function AdminMaster() {
   const [add, setAdd] = useState('');
   const [catModal, setCatModal] = useState<Partial<Category> | null>(null);
   const [sheetLoading, setSheetLoading] = useState(false);
+  // 🆕 Preview modal + test connection
+  const [previewCat, setPreviewCat] = useState<Category | null>(null);
+  const [previewData, setPreviewData] = useState<MasterOption[]>([]);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; count?: number; sample?: string[]; error?: string } | null>(null);
+  const [testBusy, setTestBusy] = useState(false);
 
   async function loadCategories() {
     const { data, error } = await supabase.from('master_categories').select('*').order('label');
@@ -174,7 +181,8 @@ export default function AdminMaster() {
       : await supabase.from('master_categories').insert(payload);
     if (error) { toast.error(error.message); return; }
     toast.success(catModal.id ? 'Kategori diperbarui' : 'Kategori "' + label + '" dibuat');
-    setCatModal(null);
+    invalidateMasterCache();
+    setCatModal(null); setTestResult(null);
     loadCategories();
   }
 
@@ -284,8 +292,16 @@ export default function AdminMaster() {
                       </td>
                       <td style={{ padding: '8px 12px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: 4 }}>
-                          <button type="button" onClick={() => { setTab('options'); setCat(c.name); }} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }} title="Buka opsi">
-                            <Icon.Eye size={10} /> Lihat
+                          <button type="button" onClick={async () => {
+                            setPreviewCat(c); setPreviewData([]); setPreviewBusy(true);
+                            invalidateMasterCache(c.name);
+                            const data = await previewMaster(c.name, 50);
+                            setPreviewData(data); setPreviewBusy(false);
+                          }} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10, background: '#dbeafe', color: '#1e40af', borderColor: '#bfdbfe' }} title="Preview data">
+                            👁 Preview
+                          </button>
+                          <button type="button" onClick={() => { setTab('options'); setCat(c.name); }} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }} title="Buka opsi (Supabase)">
+                            <Icon.Eye size={10} /> Edit Opsi
                           </button>
                           <button type="button" onClick={() => setCatModal({ ...c })} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }}>
                             <Icon.Edit size={10} /> Edit
@@ -468,6 +484,49 @@ export default function AdminMaster() {
                     <input type="number" min={1} max={1440} value={catModal.sheet_cache_minutes ?? 15} onChange={(e) => setCatModal({ ...catModal, sheet_cache_minutes: Number(e.target.value) })} className="input" style={{ marginTop: 4, fontFamily: 'var(--font-mono)' }} />
                     <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 2 }}>Setelah expired, fetch ulang ke Sheet. Default 15 menit untuk hemat quota gviz.</div>
                   </label>
+
+                  {/* 🧪 Test Connection */}
+                  <div style={{ marginTop: 8, padding: 10, background: '#fff', border: '1px dashed var(--gray-300)', borderRadius: 'var(--r-md)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: testResult ? 8 : 0 }}>
+                      <button type="button" onClick={async () => {
+                        if (!catModal.sheet_url) { toast.error('Isi URL dulu'); return; }
+                        if (!catModal.sheet_label_col) { toast.error('Isi kolom label dulu'); return; }
+                        setTestBusy(true); setTestResult(null);
+                        const r = await testSheetConnection(catModal.sheet_url, catModal.sheet_tab || null, catModal.sheet_label_col);
+                        setTestResult(r); setTestBusy(false);
+                      }} disabled={testBusy} className="btn" style={{ padding: '6px 14px', background: testBusy ? 'var(--gray-100)' : '#1e40af', color: '#fff', border: 'none', fontSize: 11, fontWeight: 700, cursor: testBusy ? 'wait' : 'pointer' }}>
+                        {testBusy ? '⏳ Testing...' : '🧪 Test Koneksi'}
+                      </button>
+                      <span style={{ fontSize: 10, color: 'var(--gray-500)' }}>Cek apakah EDRA bisa baca sheet ini</span>
+                    </div>
+                    {testResult && (
+                      <div style={{
+                        padding: 8, borderRadius: 6, fontSize: 11,
+                        background: testResult.ok ? '#dcfce7' : '#fee2e2',
+                        color: testResult.ok ? '#166534' : '#991b1b',
+                        border: '1px solid ' + (testResult.ok ? '#86efac' : '#fca5a5')
+                      }}>
+                        {testResult.ok ? (
+                          <>
+                            <div style={{ fontWeight: 700 }}>✅ Sukses — {testResult.count} baris terdeteksi</div>
+                            {testResult.sample && testResult.sample.length > 0 && (
+                              <div style={{ marginTop: 4, fontSize: 10, fontFamily: 'var(--font-mono)' }}>
+                                Contoh: {testResult.sample.slice(0, 3).join(' · ')}{testResult.sample.length > 3 ? ' · ...' : ''}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div style={{ fontWeight: 700 }}>❌ Gagal</div>
+                            <div style={{ marginTop: 4, fontSize: 10 }}>{testResult.error}</div>
+                            <div style={{ marginTop: 4, fontSize: 10, color: '#7f1d1d' }}>
+                              Cek: (1) URL benar, (2) Sheet di-share "Anyone with link → Viewer", (3) Nama tab benar, (4) Kolom label benar
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -482,6 +541,60 @@ export default function AdminMaster() {
               <button type="button" onClick={saveCategory} className="btn btn-primary" style={{ flex: 1 }}>
                 <Icon.Save size={13} color="#fff" /> {catModal.id ? 'Simpan Perubahan' : 'Buat Kategori'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🆕 PREVIEW MODAL */}
+      {previewCat && (
+        <div onClick={() => setPreviewCat(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 14, width: '100%', maxWidth: 560, maxHeight: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--gray-200)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 9, background: 'linear-gradient(135deg, #3b82f6, #1e40af)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{previewCat.icon || '📋'}</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gray-900)' }}>{previewCat.label}</div>
+                <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>
+                  <span className={previewCat.storage_mode === 'spreadsheet' ? 'badge badge-warning' : 'badge badge-success'} style={{ fontSize: 9, marginRight: 6 }}>{previewCat.storage_mode === 'spreadsheet' ? 'SHEET' : 'DB'}</span>
+                  <code>{previewCat.name}</code>
+                </div>
+              </div>
+              <button type="button" onClick={() => setPreviewCat(null)} style={{ width: 30, height: 30, border: 'none', background: 'var(--gray-100)', borderRadius: 7, cursor: 'pointer', fontSize: 16 }}>×</button>
+            </div>
+            <div style={{ overflowY: 'auto', flex: 1, padding: 12 }}>
+              {previewBusy ? (
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--gray-400)', fontSize: 13 }}>⏳ Loading preview...</div>
+              ) : previewData.length === 0 ? (
+                <div style={{ padding: 30, textAlign: 'center', color: 'var(--danger)', fontSize: 13 }}>
+                  ⚠️ Tidak ada opsi yang bisa ditampilkan.
+                  <div style={{ marginTop: 8, fontSize: 11, color: 'var(--gray-500)' }}>
+                    Cek sumber data — kalau spreadsheet: pastikan di-share "Anyone with link → Viewer" dan kolom label benar.
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase', padding: '4px 8px', marginBottom: 6 }}>
+                    {previewData.length} opsi {previewData.length >= 50 ? '(preview 50 pertama)' : ''}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {previewData.map((o, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', background: 'var(--gray-50)', borderRadius: 6, fontSize: 12 }}>
+                        <span style={{ color: 'var(--gray-400)', fontFamily: 'var(--font-mono)', width: 28, textAlign: 'right' }}>{i + 1}.</span>
+                        <span style={{ flex: 1, color: 'var(--gray-900)' }}>{o.label}</span>
+                        {o.value !== o.label && <span style={{ fontSize: 10, color: 'var(--gray-500)', fontFamily: 'var(--font-mono)' }}>{o.value}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <div style={{ padding: 12, borderTop: '1px solid var(--gray-200)', display: 'flex', gap: 8 }}>
+              <button type="button" onClick={async () => {
+                setPreviewBusy(true); invalidateMasterCache(previewCat.name);
+                const data = await previewMaster(previewCat.name, 50);
+                setPreviewData(data); setPreviewBusy(false);
+              }} className="btn">🔄 Refresh (clear cache)</button>
+              <button type="button" onClick={() => setPreviewCat(null)} className="btn btn-primary" style={{ flex: 1 }}>Tutup</button>
             </div>
           </div>
         </div>
