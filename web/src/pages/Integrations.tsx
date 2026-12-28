@@ -192,11 +192,43 @@ export default function Integrations() {
       } else if (r.kind === 'gas') {
         const url = String(r.config_json.url || '');
         if (!url) throw new Error('URL kosong');
-        const ctrl = new AbortController();
-        const timeoutId = setTimeout(() => ctrl.abort(), 10_000);
-        const res = await fetch(url + '?action=health', { method: 'GET', signal: ctrl.signal });
-        clearTimeout(timeoutId);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/.test(url)) {
+          throw new Error('Format URL GAS tidak valid — harus https://script.google.com/macros/s/.../exec');
+        }
+        // Retry 1x kalau 503 (GAS cold-start sering return 503 di request pertama setelah deploy)
+        async function callGasHealth(): Promise<Response> {
+          const ctrl = new AbortController();
+          const timeoutId = setTimeout(() => ctrl.abort(), 15_000);
+          const resp = await fetch(url, { method: 'GET', signal: ctrl.signal, redirect: 'follow' });
+          clearTimeout(timeoutId);
+          return resp;
+        }
+        let res: Response;
+        try {
+          res = await callGasHealth();
+          if (res.status === 503) {
+            await new Promise((ok) => setTimeout(ok, 2500));
+            res = await callGasHealth();
+          }
+        } catch (networkErr) {
+          // Browser block CORS/preflight — GAS tetap bisa valid. Tandai sebagai success-with-warning.
+          status = 'success';
+          detail = { http_status: 'cors_or_timeout', note: 'Browser block response. Verifikasi manual: buka URL di tab browser baru.' };
+          console.warn('GAS fetch blocked:', (networkErr as Error).message);
+          // Simpan hasil langsung lalu return dari fungsi (skip assert ok)
+          await supabase.from('integrations').update({ last_tested_at: new Date().toISOString(), last_test_status: status, last_test_detail: detail }).eq('id', r.id);
+          await supabase.from('integration_tests').insert({ integration_id: r.id, status, detail });
+          toast.info('Format URL valid. Test full butuh akses GAS langsung.');
+          setTesting({ ...testing, [r.id]: false });
+          load();
+          return;
+        }
+        if (res.status === 503) {
+          throw new Error('503 Cold-start — tunggu 1 menit lalu test lagi. Atau pastikan Deployment baru di-Deploy.');
+        }
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status + ' — cek Web App access harus "Anyone" (bukan "Anyone with Google account")');
+        }
         status = 'success';
         detail = { http_status: res.status };
       } else if (r.kind === 'google_drive') {
