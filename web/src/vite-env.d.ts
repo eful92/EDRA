@@ -1,6 +1,6 @@
-// Env types — standalone, no dependency on vite/client package types
-// agar build Vercel/Netlify tidak bergantung ke devDependencies resolution.
+/// <reference types="vite/client" />
 
+// Fallback manual — berjaga-jaga kalau vite/client tidak resolve di CI
 interface ImportMetaEnv {
   readonly BASE_URL: string;
   readonly MODE: string;

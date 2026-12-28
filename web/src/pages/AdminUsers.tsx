@@ -93,17 +93,29 @@ export default function AdminUsers() {
 
   async function createUser() {
     setNewErr(''); setNewMsg('');
-    if (!draft.email.trim() || !/^\S+@\S+\.\S+$/.test(draft.email)) { setNewErr('Email tidak valid'); return; }
-    if (draft.password.length < 6) { setNewErr('Password minimal 6 karakter'); return; }
-    if (!draft.full_name.trim()) { setNewErr('Nama lengkap wajib'); return; }
-    const { data, error } = await supabase.auth.signUp({ email: draft.email, password: draft.password, options: { emailRedirectTo: window.location.origin } });
+    const email = draft.email.trim();
+    const pwd = draft.password;
+    const nama = draft.full_name.trim();
+    const uname = draft.username.trim();
+
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) { setNewErr('Email tidak valid'); return; }
+    if (pwd.length < 3) { setNewErr('PIN/password minimal 3 karakter'); return; }
+    if (nama.length < 2) { setNewErr('Nama lengkap minimal 2 karakter'); return; }
+
+    // Pakai RPC admin_create_user — tidak ganti session admin, tidak butuh email verify
+    const { data: uid, error } = await supabase.rpc('admin_create_user', {
+      p_email: email,
+      p_password: pwd,
+      p_full_name: nama,
+      p_username: uname,
+      p_role: draft.role,
+      p_warehouse_id: draft.warehouse_id || null,
+    });
     if (error) { setNewErr(error.message); return; }
-    const uid = data.user?.id;
-    if (!uid) { setNewErr('User dibuat di Auth tapi tidak dapat id. Cek Supabase Dashboard.'); return; }
-    const username = draft.username.trim() || draft.email.split('@')[0];
-    await supabase.from('profiles').upsert({ id: uid, username, full_name: draft.full_name, role: draft.role, warehouse_id: draft.warehouse_id || null, is_active: true });
-    setNewMsg('User dibuat. Beri tahu email dan password ke user untuk login.');
-    toast.success('User ' + draft.full_name + ' dibuat');
+    if (!uid) { setNewErr('User gagal dibuat — tidak ada ID yang dikembalikan'); return; }
+
+    setNewMsg('User "' + nama + '" dibuat. Login: Pilih Nama "' + nama + '" + PIN "' + pwd + '"');
+    toast.success('User ' + nama + ' dibuat — kasih PIN ke user');
     setDraft({ email: '', password: '', full_name: '', username: '', role: 'PIC', warehouse_id: '' });
     load();
   }
@@ -291,9 +303,9 @@ export default function AdminUsers() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Email *<input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="user@rucika.id" className="input" style={{ marginTop: 4 }} autoFocus /></label>
               <label style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>
-                Password * (min 6)
+                PIN / Password * (min 3 — kasih ke user untuk login)
                 <div style={{ position: 'relative', marginTop: 4 }}>
-                  <input type={showPwd ? 'text' : 'password'} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} placeholder="Password awal" className="input" style={{ fontFamily: 'var(--font-mono)', paddingRight: 40 }} autoComplete="new-password" />
+                  <input type={showPwd ? 'text' : 'password'} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} placeholder="PIN (misal 123)" className="input" style={{ fontFamily: 'var(--font-mono)', paddingRight: 40 }} autoComplete="new-password" inputMode="numeric" />
                   <button type="button" onClick={() => setShowPwd(!showPwd)} className="edra-icon-btn" aria-label={showPwd ? 'Sembunyikan password' : 'Tampilkan password'} style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', width: 28, height: 28, background: 'transparent', border: 0, color: 'var(--gray-500)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {showPwd ? <Icon.EyeOff size={14} /> : <Icon.Eye size={14} />}
                   </button>
