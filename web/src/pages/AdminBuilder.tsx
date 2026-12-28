@@ -67,7 +67,7 @@ export default function AdminBuilder() {
   const [activeIdx, setActiveIdx] = useState<number>(-1);
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
   const [previewErrs, setPreviewErrs] = useState<Record<string, string>>({});
-  const [previewDevice, setPreviewDevice] = useState<'mobile'|'desktop'>('mobile');
+  const [previewDevice, setPreviewDevice] = useState<'mobile'|'tablet'|'desktop'>('mobile');
   const [rules, setRules] = useState<Rule[]>([]);
   const [showRules, setShowRules] = useState(false);
   const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
@@ -753,11 +753,30 @@ export default function AdminBuilder() {
                 const src = f.options_json?.source || '';
                 const isActive = activeIdx === i;
                 const meta = typeMeta[f.field_type] || typeMeta.text;
+                const prevSection = i > 0 ? (fields[i - 1].section || 'Umum') : null;
+                const curSection = f.section || 'Umum';
+                const showSectionDivider = i === 0 || prevSection !== curSection;
+
+                const sectionDivider = showSectionDivider ? (
+                  <div key={'sec-' + i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: i === 0 ? '0 4px 8px' : '18px 4px 10px', marginTop: i === 0 ? 0 : 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 11px', background: 'linear-gradient(90deg, rgba(37,99,235,.08), rgba(37,99,235,.02))', border: '1px solid rgba(37,99,235,.15)', borderRadius: 7 }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.3"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+                      <input value={curSection} onChange={(e) => {
+                        const newSection = e.target.value || 'Umum';
+                        setFields(fields.map((fx) => (fx.section || 'Umum') === curSection ? { ...fx, section: newSection } : fx));
+                      }} style={{ background: 'transparent', border: 0, outline: 0, fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.3px', width: Math.max(80, curSection.length * 8), padding: 0 }} />
+                    </div>
+                    <div style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, var(--gray-200), transparent)' }} />
+                    <span style={{ fontSize: 10.5, color: 'var(--gray-500)', fontWeight: 600 }}>{fields.filter((fx) => (fx.section || 'Umum') === curSection).length} field</span>
+                  </div>
+                ) : null;
 
                 if (!isActive) {
                   // COLLAPSED CARD (compact row, Google Forms style)
                   return (
-                    <div key={i} onClick={() => setActiveIdx(i)} style={{ background: 'var(--surface)', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div key={i}>
+                    {sectionDivider}
+                    <div onClick={() => setActiveIdx(i)} style={{ background: 'var(--surface)', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
                       <div style={{ width: 28, height: 28, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{meta.icon}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 14, color: 'var(--gray-900)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -776,12 +795,15 @@ export default function AdminBuilder() {
                         <button type="button" onClick={(e) => { e.stopPropagation(); removeField(i); }} title="Hapus" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--danger)', fontSize: 13 }}>🗑</button>
                       </div>
                     </div>
+                    </div>
                   );
                 }
 
                 // EXPANDED CARD (full editor)
                 return (
-                  <div key={i} style={{ background: 'var(--surface)', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
+                  <div key={i}>
+                  {sectionDivider}
+                  <div style={{ background: 'var(--surface)', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
                     {/* Top row: question + type */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 14, alignItems: 'flex-start' }}>
                       <div>
@@ -959,6 +981,7 @@ export default function AdminBuilder() {
                       </div>
                     </div>
                   </div>
+                  </div>
                 );
               })}
 
@@ -1056,7 +1079,7 @@ export default function AdminBuilder() {
             }
             function previewReset() { setPreviewValues({}); setPreviewErrs({}); }
             const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
-            const frameWidth = previewDevice === 'mobile' ? 420 : 720;
+            const frameWidth = previewDevice === 'mobile' ? 420 : previewDevice === 'tablet' ? 820 : 1200;
             const tone = toneColors[sel.tone || 'blue'] || 'var(--accent)';
 
             return (
@@ -1069,8 +1092,17 @@ export default function AdminBuilder() {
                   </div>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <div style={{ display: 'inline-flex', background: 'rgba(255,255,255,.1)', borderRadius: 8, padding: 3 }}>
-                      {(['mobile','desktop'] as const).map((d) => (
-                        <button key={d} type="button" onClick={() => setPreviewDevice(d)} style={{ padding: '6px 12px', border: 0, borderRadius: 6, background: previewDevice === d ? '#fff' : 'transparent', color: previewDevice === d ? 'var(--gray-900)' : '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>{d === 'mobile' ? '📱 Mobile' : '🖥 Desktop'}</button>
+                      {(['mobile','tablet','desktop'] as const).map((d) => (
+                        <button key={d} type="button" onClick={() => setPreviewDevice(d)} title={d === 'mobile' ? 'iPhone 420px' : d === 'tablet' ? 'iPad 820px' : 'Desktop 1200px'} style={{ padding: '6px 12px', border: 0, borderRadius: 6, background: previewDevice === d ? '#fff' : 'transparent', color: previewDevice === d ? 'var(--gray-900)' : '#fff', cursor: 'pointer', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          {d === 'mobile' ? (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                          ) : d === 'tablet' ? (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                          ) : (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                          )}
+                          {d === 'mobile' ? 'Mobile' : d === 'tablet' ? 'Tablet' : 'Desktop'}
+                        </button>
                       ))}
                     </div>
                     <button type="button" onClick={previewReset} style={{ padding: '7px 14px', background: 'rgba(255,255,255,.1)', border: 0, color: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>↺ Reset isian</button>
@@ -1080,8 +1112,20 @@ export default function AdminBuilder() {
 
                 {/* Device frame */}
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
-                  <div style={{ width: frameWidth, maxWidth: '100%', background: previewDevice === 'mobile' ? 'var(--gray-900)' : 'transparent', borderRadius: previewDevice === 'mobile' ? 32 : 0, padding: previewDevice === 'mobile' ? '48px 10px 24px' : 0, transition: 'all .2s' }}>
-                    <div style={{ background: 'var(--gray-50)', borderRadius: previewDevice === 'mobile' ? 22 : 10, overflow: 'hidden', minHeight: 400 }}>
+                  <div style={{
+                    width: frameWidth, maxWidth: '100%',
+                    background: previewDevice === 'mobile' ? 'var(--gray-900)' : previewDevice === 'tablet' ? '#2d2d2d' : 'transparent',
+                    borderRadius: previewDevice === 'mobile' ? 32 : previewDevice === 'tablet' ? 20 : 0,
+                    padding: previewDevice === 'mobile' ? '48px 10px 24px' : previewDevice === 'tablet' ? '28px 16px 20px' : 0,
+                    transition: 'all .2s',
+                    boxShadow: previewDevice !== 'desktop' ? '0 20px 60px rgba(0,0,0,.25)' : 'none'
+                  }}>
+                    <div style={{
+                      background: 'var(--gray-50)',
+                      borderRadius: previewDevice === 'mobile' ? 22 : previewDevice === 'tablet' ? 10 : 10,
+                      overflow: 'hidden',
+                      minHeight: 400
+                    }}>
                       {/* Simulated PIC form header */}
                       <div style={{ background: tone, color: '#fff', padding: '18px 18px 20px', borderRadius: previewDevice === 'mobile' ? '22px 22px 22px 22px' : '10px 10px 0 0' }}>
                         <div style={{ fontSize: 11, opacity: 0.85 }}>PT Wahana Duta Jaya Rucika</div>
