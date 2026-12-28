@@ -309,23 +309,38 @@ button:focus-visible, a:focus-visible, .btn:focus-visible { outline-offset: 2px;
   .edra-overlay { display: none; }
 }
 
-/* ================= TABLET (769–1023px) ================= */
+/* ================= TABLET (769–1023px) — premium SaaS density ================= */
 @media (min-width: 769px) and (max-width: 1023px) {
-  .edra-main { padding: 20px 22px !important; max-width: 100% !important; }
-  .edra-sidebar { width: 220px !important; }
-  /* KPI tetap 2–3 col di tablet (jangan 4+) */
+  body { font-size: 13.5px; }
+  .edra-main { padding: 24px 26px !important; max-width: 100% !important; }
+  .edra-header { padding: 11px 22px !important; min-height: 54px !important; }
+  .edra-sidebar { width: 236px !important; }
+  /* KPI: 3 col di tablet (bukan 4+) */
   [style*="grid-template-columns: repeat(4, 1fr)"],
   [style*="grid-template-columns: repeat(5, 1fr)"],
   [style*="grid-template-columns: repeat(6, 1fr)"] {
     grid-template-columns: repeat(3, 1fr) !important;
+    gap: 12px !important;
   }
-  /* Collapse 3-col sticky panel jadi stack */
+  /* 2 col side-panel: stack kalau layar portrait sempit, keep 2 col kalau landscape */
   [style*="grid-template-columns: 2fr 1fr"],
   [style*="grid-template-columns: 1fr 340px"],
   [style*="grid-template-columns: 1fr 360px"],
   [style*="grid-template-columns: 1fr 400px"] { grid-template-columns: 1fr !important; }
-  h1 { font-size: 22px !important; }
-  h2 { font-size: 16px !important; }
+  h1 { font-size: 24px !important; letter-spacing: -0.015em; }
+  h2 { font-size: 17px !important; }
+  h3 { font-size: 15px !important; }
+  /* Cards premium di tablet */
+  .card { border-radius: 10px; }
+  .btn { height: 34px; padding: 0 13px; }
+  .btn-lg { height: 40px; padding: 0 18px; font-size: 14px; }
+  .input { height: 38px; padding: 0 11px; }
+  table th, table td { padding: 10px 12px; }
+  /* Tablet portrait-specific tweaks (iPad mini, standard portrait) */
+  @media (orientation: portrait) {
+    [style*="grid-template-columns: repeat(3, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+    [style*="grid-template-columns: repeat(4, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+  }
 }
 
 /* ================= DESKTOP (≥1024px) — premium SaaS spacing ================= */
@@ -365,10 +380,29 @@ button:focus-visible, a:focus-visible, .btn:focus-visible { outline-offset: 2px;
 
 /* ================= LOGIN PAGE — split-pane premium ================= */
 .edra-login-root { grid-template-columns: 1fr; }
-@media (min-width: 1024px) {
+/* Tablet landscape + up: split-pane */
+@media (min-width: 900px) {
   .edra-login-root { grid-template-columns: 1fr 1fr; min-height: 100vh; }
   .edra-login-hero { display: flex !important; }
   .edra-login-mobile-logo { display: none !important; }
+}
+/* Tablet portrait (iPad 768-899): hero kompak di atas, form di bawah */
+@media (min-width: 769px) and (max-width: 899px) {
+  .edra-login-root { grid-template-rows: auto 1fr; min-height: 100vh; }
+  .edra-login-hero {
+    display: flex !important;
+    padding: 28px 32px !important;
+    min-height: 260px;
+    justify-content: center !important;
+    text-align: center;
+  }
+  .edra-login-hero > div:first-of-type { display: none !important; } /* decorative circles */
+  .edra-login-mobile-logo { display: none !important; }
+}
+/* Tablet scale down: hero font sizes untuk 900-1279 */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .edra-login-hero { padding: 36px 38px !important; }
+  .edra-login-hero [data-hero-headline] { font-size: 22px !important; }
 }
 @media (min-width: 1280px) {
   .edra-login-root { grid-template-columns: 1.1fr 1fr; }

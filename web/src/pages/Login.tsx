@@ -110,7 +110,7 @@ export default function Login() {
           <Logo variant="wordmark" size={100} onDark />
         </div>
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: 14, maxWidth: 420 }}>
+          <div data-hero-headline style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: 14, maxWidth: 420 }}>
             Satu platform untuk semua laporan warehouse.
           </div>
           <div style={{ fontSize: 14, opacity: 0.88, lineHeight: 1.6, maxWidth: 420 }}>
