@@ -40,7 +40,7 @@ export default function SheetDashboardList() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h1>Kelola Sheet Dashboard</h1>
-            <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Hubungkan, atur widget, hapus. Untuk melihat hasil, buka Dashboard Saya.</div>
+            <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Hubungkan, atur widget, hapus. Untuk melihat hasil, buka Dashboard Operasional.</div>
           </div>
           <Link to="/spv/sheets/new" className="btn btn-primary">
             <Icon.Plus size={14} color="#fff" /> Dashboard Baru
@@ -50,7 +50,7 @@ export default function SheetDashboardList() {
         <div className="card" style={{ padding: '10px 14px', marginBottom: 14, background: 'var(--accent-soft)', border: '1px solid rgba(13,138,96,.2)', display: 'flex', gap: 10, alignItems: 'center' }}>
           <Icon.Eye size={14} color="var(--accent-text)" />
           <div style={{ flex: 1, fontSize: 12, color: 'var(--accent-text)' }}>
-            Halaman ini untuk <b>mengelola</b> (buat/edit/hapus). Untuk <b>melihat</b> dashboard hasilnya dalam satu tampilan, buka <Link to="/spv/my" style={{ color: 'var(--accent)', fontWeight: 600 }}>Dashboard Saya →</Link>
+            Halaman ini untuk <b>mengelola</b> (buat/edit/hapus). Untuk <b>melihat</b> dashboard hasilnya dalam satu tampilan, buka <Link to="/spv/my" style={{ color: 'var(--accent)', fontWeight: 600 }}>Dashboard Operasional →</Link>
           </div>
         </div>
 

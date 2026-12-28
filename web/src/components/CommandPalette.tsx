@@ -25,7 +25,7 @@ function buildCommands(): Cmd[] {
 
     // --- Navigasi SPV ---
     { id: 'spv-dash',    label: 'Dashboard SPV',          group: 'Navigasi', icon: Icon.ChartBar,  role: 'SPV', run: (nv) => nv('/spv'),             keywords: 'dashboard spv' },
-    { id: 'spv-my',      label: 'Dashboard Saya',         group: 'Navigasi', icon: Icon.ChartBar,  role: 'SPV', run: (nv) => nv('/spv/my'),          keywords: 'dashboard saya my' },
+    { id: 'spv-my',      label: 'Dashboard Operasional',         group: 'Navigasi', icon: Icon.ChartBar,  role: 'SPV', run: (nv) => nv('/spv/my'),          keywords: 'dashboard saya my' },
     { id: 'spv-exec',    label: 'Executive Command Center',group: 'Navigasi',icon: Icon.ChartLine, role: 'SPV', run: (nv) => nv('/spv/executive'),   keywords: 'eksekutif executive command center' },
     { id: 'spv-brief',   label: 'Briefing Harian',        group: 'Navigasi', icon: Icon.FileText,  role: 'SPV', run: (nv) => nv('/spv/briefing'),    keywords: 'briefing harian meeting pagi' },
     { id: 'spv-cross',   label: 'Cross-Report Intelligence',group: 'Navigasi',icon: Icon.ChartLine,role: 'SPV', run: (nv) => nv('/spv/cross'),       keywords: 'cross correlation korelasi' },

@@ -747,7 +747,7 @@ export default function AdminBuilder() {
                         <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                       </div>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--gray-700)' }} title="Hint untuk Dashboard Saya: cara field ini di-visualize secara otomatis">
+                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--gray-700)' }} title="Hint untuk Dashboard Operasional: cara field ini di-visualize secara otomatis">
                           <span style={{ fontWeight: 500 }}>Dashboard</span>
                           <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid var(--gray-300)', borderRadius: 6, fontSize: 12, background: '#fff' }}>
                             <option value="">Auto (otomatis)</option>

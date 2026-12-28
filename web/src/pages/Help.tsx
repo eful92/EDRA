@@ -40,8 +40,8 @@ const sections: Section[] = [
     icon: Icon.Settings,
     items: [
       { q: 'Konfigurasi Otomatis — buat form 1 menit', a: ['Admin → Konfigurasi Otomatis', 'Pilih 1 dari 9 preset warehouse (Checklist Harian, Barang Masuk, Cycle Count, dll)', 'Rename + pilih icon + warna', 'Buat & Provision → template + fields + spreadsheet backend auto-dibuat'] },
-      { q: 'Menambah field baru ke form', a: ['Admin → Template & Form', 'Pilih template di kiri', 'Klik "+ Tambah field" di bawah', 'Isi label, tipe, opsi sumber (manual/Master Data)', 'Pilih hint "Dashboard" (auto/KPI/Trend/Distribusi) supaya field tampil di Dashboard Saya', 'Simpan → Aktifkan versi baru'] },
-      { q: 'Auto Dashboard — 1 klik untuk semua field', a: 'Tombol "⚡ Auto Dashboard" di header template → scan semua field tanpa hint, auto-set berdasarkan tipe + nama (qty/jumlah → KPI Sum, radio/select → Donut, dll). Simpan → Dashboard Saya langsung smart.' },
+      { q: 'Menambah field baru ke form', a: ['Admin → Template & Form', 'Pilih template di kiri', 'Klik "+ Tambah field" di bawah', 'Isi label, tipe, opsi sumber (manual/Master Data)', 'Pilih hint "Dashboard" (auto/KPI/Trend/Distribusi) supaya field tampil di Dashboard Operasional', 'Simpan → Aktifkan versi baru'] },
+      { q: 'Auto Dashboard — 1 klik untuk semua field', a: 'Tombol "⚡ Auto Dashboard" di header template → scan semua field tanpa hint, auto-set berdasarkan tipe + nama (qty/jumlah → KPI Sum, radio/select → Donut, dll). Simpan → Dashboard Operasional langsung smart.' },
       { q: 'Field_key harus apa?', a: 'Huruf kecil, angka, dan underscore saja (misal: tanggal_muat, qty_pcs). Jangan pakai spasi/huruf besar/karakter spesial — akan di-reject saat save.' },
       { q: 'Bedanya Simpan vs Aktifkan versi baru', a: 'Simpan = ubah struktur field live. Aktifkan = snapshot versi + naik version number. Dipakai untuk audit (laporan lama tetap pakai schema versi saat itu).' }
     ]
@@ -58,7 +58,7 @@ const sections: Section[] = [
     title: 'Dashboard & Analytics',
     icon: Icon.ChartBar,
     items: [
-      { q: 'Dashboard Saya vs Dashboard Utama', a: 'Utama = overview semua laporan + KPI global. Saya = per template dengan widget customizable (metric/dimensi/chart pilih sendiri per card).' },
+      { q: 'Dashboard Operasional vs Dashboard Utama', a: 'Utama = overview semua laporan + KPI global. Saya = per template dengan widget customizable (metric/dimensi/chart pilih sendiri per card).' },
       { q: 'Spreadsheet-to-Dashboard', a: ['Analytics → Sheet Dashboard → Dashboard Baru', 'Masukkan URL Google Sheets (share "Anyone with link → Viewer")', 'Pilih tab + validate', 'Auto-generate widget awal → customize chart/metric/dimensi/filter', 'Simpan → auto-sync tiap 15 menit'] },
       { q: 'Cetak laporan PDF', a: ['Laporan Cetak', 'Pilih template + periode + status', 'Centang kolom yang mau dicetak', 'Atur header, subtitle, orientasi, TTD', 'Ctrl+P → Save as PDF'] },
       { q: 'Data Chat (tanya data pakai bahasa)', a: 'Ketik pertanyaan seperti "berapa laporan muat bulan ini", "top 5 pipa paling penyok". Pakai NLP rule-based (bukan AI) — tanpa biaya API.' }
@@ -91,7 +91,7 @@ const sections: Section[] = [
   }
 ];
 
-const keys = [['Buka Dashboard Utama', 'G lalu D'], ['Buka Dashboard Saya', 'G lalu Y'], ['Buka Laporan Muat', 'G lalu M'], ['Setujui laporan', 'A'], ['Tolak laporan', 'R'], ['Tutup panel', 'Esc'], ['Simpan form', 'Ctrl+S'], ['Cetak', 'Ctrl+P']];
+const keys = [['Buka Dashboard Utama', 'G lalu D'], ['Buka Dashboard Operasional', 'G lalu Y'], ['Buka Laporan Muat', 'G lalu M'], ['Setujui laporan', 'A'], ['Tolak laporan', 'R'], ['Tutup panel', 'Esc'], ['Simpan form', 'Ctrl+S'], ['Cetak', 'Ctrl+P']];
 
 export default function Help() {
   const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.map((s) => [s.title, true])));

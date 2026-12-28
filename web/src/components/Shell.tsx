@@ -25,7 +25,7 @@ const staticNav: NavGroup[] = [
   { group: 'OPERASIONAL', items: [
     { to: '/spv/executive',       label: 'Executive Center', iconKey: 'home' },
     { to: '/spv',                 label: 'Dashboard',        iconKey: 'chart-bar' },
-    { to: '/spv/my',              label: 'Dashboard Saya',   iconKey: 'gauge' },
+    { to: '/spv/my',              label: 'Dashboard Operasional',   iconKey: 'gauge' },
     { to: '/spv/mobile',          label: 'Mobile Review',    iconKey: 'eye' },
     { to: '/spv/abnormal',        label: 'Tindak Lanjut',    iconKey: 'alert' },
     { to: '/spv/lembur-summary',  label: 'Lembur',           iconKey: 'timer' },
@@ -84,7 +84,7 @@ const analyticsAdminNav: NavGroup[] = [
 ];
 
 const crumbMap: Record<string, string> = {
-  spv: 'Dashboard', my: 'Dashboard Saya', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
+  spv: 'Dashboard', my: 'Dashboard Operasional', cetak: 'Cetak', abnormal: 'Tindak Lanjut', mobile: 'SPV Mobile', 'lembur-summary': 'Lembur',
   review: 'Review', muat: 'Muat', penyok: 'Penyok', cuci: 'Cuci', meter: 'Meter', lembur: 'Lemburan',
   chat: 'Data Chat', compare: 'Compare', notifications: 'Notifikasi', help: 'Panduan', explorer: 'Explorer', sheets: 'Sheet Dashboard', automation: 'Rekap Otomatis', quality: 'Data Quality', performance: 'Performance PIC', executive: 'Executive Center', briefing: 'Briefing', cross: 'Cross-Report', predictive: 'Predictive',
 history: 'Riwayat', form: 'Form', edit: 'Edit', new: 'Baru', login: 'Masuk', integrations: 'Integrasi API',
