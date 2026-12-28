@@ -16,6 +16,7 @@ export default defineConfig({
             if (id.includes('react-router')) return 'router';
             if (id.includes('react') || id.includes('scheduler')) return 'react';
             if (id.includes('supabase') || id.includes('@supabase')) return 'supabase';
+            if (id.includes('/xlsx/')) return 'xlsx';  // own chunk — lazy loaded
             return 'vendor';
           }
           // Shared app internals
