@@ -257,6 +257,68 @@ export default function SpvMyDashboard() {
 
   const shown = tpls.filter((t) => isVisible(t.code));
 
+  // Global summary across semua template yang tampil
+  const globalStats = useMemo(() => {
+    let total = 0, approved = 0, pending = 0, rejected = 0;
+    const picUniverse = new Set<string>();
+    const dailyBuckets = new Map<string, number>();
+    let lastActivity = 0;
+    const alerts: Array<{ kind: 'warn'|'bad'; msg: string; tpl?: string }> = [];
+
+    for (const t of shown) {
+      const reports = reportsByCode[t.code] || [];
+      total += reports.length;
+      for (const r of reports) {
+        if (r.status === 'APPROVED' || r.status === 'APPROVED_MINOR') approved++;
+        else if (r.status === 'SUBMITTED' || r.status === 'DRAFT') pending++;
+        else if (r.status === 'REJECTED') rejected++;
+        const pic = (r.payload_json?.pic as string) || (r.payload_json?.PIC as string) || (r.payload_json?.checker as string);
+        if (pic) picUniverse.add(String(pic));
+        dailyBuckets.set(r.tgl, (dailyBuckets.get(r.tgl) || 0) + 1);
+        const ts = new Date(r.created_at).getTime();
+        if (ts > lastActivity) lastActivity = ts;
+      }
+      // Alert per template
+      const tplRejected = reports.filter((r) => r.status === 'REJECTED').length;
+      const tplPending = reports.filter((r) => r.status === 'SUBMITTED' || r.status === 'DRAFT').length;
+      if (tplRejected > 0 && reports.length > 0 && (tplRejected / reports.length) > 0.15) {
+        alerts.push({ kind: 'bad', msg: `${t.name}: reject rate ${Math.round(tplRejected / reports.length * 100)}%`, tpl: t.code });
+      }
+      if (tplPending >= 5) {
+        alerts.push({ kind: 'warn', msg: `${t.name}: ${tplPending} pending review`, tpl: t.code });
+      }
+      // Silent template
+      if (reports.length === 0 && shown.length < 10) {
+        alerts.push({ kind: 'warn', msg: `${t.name}: tidak ada data periode ini`, tpl: t.code });
+      }
+    }
+
+    // 7-day daily sparkline untuk global
+    const spark: number[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      spark.push(dailyBuckets.get(d.toISOString().slice(0, 10)) || 0);
+    }
+    const sparkMax = Math.max(1, ...spark);
+
+    // Peak day
+    let peakDay = '';
+    let peakCount = 0;
+    for (const [d, c] of dailyBuckets.entries()) {
+      if (c > peakCount) { peakCount = c; peakDay = d; }
+    }
+
+    return {
+      total, approved, pending, rejected,
+      picActive: picUniverse.size,
+      activeTemplates: shown.filter((t) => (reportsByCode[t.code] || []).length > 0).length,
+      lastActivity: lastActivity ? new Date(lastActivity) : null,
+      alerts: alerts.slice(0, 5),
+      spark, sparkMax,
+      peakDay, peakCount,
+    };
+  }, [shown, reportsByCode]);
+
   return (
     <Shell>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14, gap: 10, flexWrap: 'wrap' }}>
@@ -285,6 +347,113 @@ export default function SpvMyDashboard() {
           </button>
         </div>
       </div>
+
+      {/* === GLOBAL EXECUTIVE SUMMARY === Overview semua template */}
+      {!loading && shown.length > 0 && globalStats.total > 0 && (
+        <div className="card" style={{ padding: 0, marginBottom: 14, overflow: 'hidden', borderTop: '3px solid var(--accent)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', background: 'linear-gradient(180deg, var(--accent-soft) 0%, transparent 100%)' }}>
+            {/* Total global + sparkline */}
+            <div style={{ padding: '14px 16px', borderRight: 'var(--border)' }}>
+              <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Total Laporan · {period}</div>
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+                <span style={{ fontSize: 28, fontWeight: 700, color: 'var(--gray-900)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.025em' }}>{globalStats.total}</span>
+                <svg width="60" height="30" viewBox="0 0 60 30" style={{ flexShrink: 0 }}>
+                  <defs>
+                    <linearGradient id="global-spark" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.4" />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <polyline
+                    points={globalStats.spark.map((v: number, i: number) => `${(i / (globalStats.spark.length - 1)) * 60},${30 - (v / globalStats.sparkMax) * 24}`).join(' ')}
+                    fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"
+                  />
+                  <polygon
+                    points={`0,30 ${globalStats.spark.map((v: number, i: number) => `${(i / (globalStats.spark.length - 1)) * 60},${30 - (v / globalStats.sparkMax) * 24}`).join(' ')} 60,30`}
+                    fill="url(#global-spark)"
+                  />
+                </svg>
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 4 }}>7 hari terakhir</div>
+            </div>
+
+            {/* Status breakdown dengan donut mini */}
+            <div style={{ padding: '14px 16px', borderRight: 'var(--border)' }}>
+              <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Status Global</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {/* Mini donut SVG */}
+                {(() => {
+                  const r = 14, c = 2 * Math.PI * r;
+                  const okPct = globalStats.approved / globalStats.total;
+                  const pendPct = globalStats.pending / globalStats.total;
+                  const rejPct = globalStats.rejected / globalStats.total;
+                  return (
+                    <svg width="36" height="36" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="var(--gray-200)" strokeWidth="4" />
+                      {okPct > 0 && (
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="var(--success)" strokeWidth="4"
+                          strokeDasharray={`${okPct * c} ${c}`} strokeDashoffset="0" transform="rotate(-90 18 18)" />
+                      )}
+                      {pendPct > 0 && (
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="var(--warning)" strokeWidth="4"
+                          strokeDasharray={`${pendPct * c} ${c}`} strokeDashoffset={`${-okPct * c}`} transform="rotate(-90 18 18)" />
+                      )}
+                      {rejPct > 0 && (
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="var(--danger)" strokeWidth="4"
+                          strokeDasharray={`${rejPct * c} ${c}`} strokeDashoffset={`${-(okPct + pendPct) * c}`} transform="rotate(-90 18 18)" />
+                      )}
+                    </svg>
+                  );
+                })()}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 10 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--gray-700)' }}><span style={{ width: 6, height: 6, borderRadius: 2, background: 'var(--success)' }} /> {globalStats.approved} ok</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--gray-700)' }}><span style={{ width: 6, height: 6, borderRadius: 2, background: 'var(--warning)' }} /> {globalStats.pending} pending</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--gray-700)' }}><span style={{ width: 6, height: 6, borderRadius: 2, background: 'var(--danger)' }} /> {globalStats.rejected} tolak</span>
+                </div>
+              </div>
+            </div>
+
+            {/* PIC coverage */}
+            <div style={{ padding: '14px 16px', borderRight: 'var(--border)' }}>
+              <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Coverage Tim</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <span style={{ fontSize: 24, fontWeight: 700, color: 'var(--gray-900)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{globalStats.picActive}</span>
+                <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>PIC aktif</span>
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 4 }}>
+                di {globalStats.activeTemplates} jenis laporan
+              </div>
+            </div>
+
+            {/* Peak day & activity */}
+            <div style={{ padding: '14px 16px' }}>
+              <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Hari Tersibuk</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>
+                {globalStats.peakDay ? new Date(globalStats.peakDay).toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short' }) : '—'}
+              </div>
+              {globalStats.peakCount > 0 && (
+                <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 2 }}>{globalStats.peakCount} laporan</div>
+              )}
+            </div>
+          </div>
+
+          {/* Alert banner — tampil kalau ada issue yang perlu attention */}
+          {globalStats.alerts.length > 0 && (
+            <div style={{ borderTop: 'var(--border)', padding: '10px 16px', background: 'var(--surface)', display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 600, color: 'var(--danger)', textTransform: 'uppercase', letterSpacing: 0.5, flexShrink: 0 }}>
+                <Icon.Alert size={12} color="currentColor" /> Perlu tindak lanjut
+              </span>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', flex: 1 }}>
+                {globalStats.alerts.map((a, i) => (
+                  <span key={i} style={{ fontSize: 11, padding: '3px 8px', borderRadius: 999, background: a.kind === 'bad' ? 'var(--danger-soft)' : 'var(--warning-soft)', color: a.kind === 'bad' ? 'var(--danger)' : 'var(--warning)', fontWeight: 500 }}>
+                    {a.msg}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {showPicker && (
         <div className="card" style={{ padding: 14, marginBottom: 14 }}>
