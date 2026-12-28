@@ -135,10 +135,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/spv/predictive" element={<Guard roles={Spv}><Predictive /></Guard>} />
           <Route path="/admin/integrations" element={<Guard roles={Admin}><Integrations /></Guard>} />
         </Routes>
+        <CommandPalette />
+        <OnboardingTour />
       </HashRouter>
       <Toaster />
-      <CommandPalette />
-      <OnboardingTour />
     </AuthProvider>
     </ErrorBoundary>
   </React.StrictMode>
