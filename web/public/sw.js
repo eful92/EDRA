@@ -5,17 +5,17 @@
  * - Images / Drive: cache-first with 7-day expiration
  * - Bump VERSION setiap deploy untuk invalidate cache lama
  */
-const VERSION = 'edra-v43';
+const VERSION = 'edra-v44';
 const APP_SHELL = 'edra-shell-' + VERSION;
 const RUNTIME_API = 'edra-api-' + VERSION;
 const RUNTIME_IMG = 'edra-img-' + VERSION;
 
-// Scope path (deployed di /EDRA/)
-const SCOPE = '/EDRA/';
+// Scope path dinamis — derive dari SW location biar jalan di
+// GitHub Pages (/EDRA/) maupun Vercel/custom domain (/).
+const SCOPE = new URL('./', self.location).pathname;
 const PRECACHE = [
   SCOPE,
   SCOPE + 'index.html',
-  SCOPE + '404.html',
   SCOPE + 'favicon.svg',
   SCOPE + 'favicon-32.png',
   SCOPE + 'apple-touch-icon.png',

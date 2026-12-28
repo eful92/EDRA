@@ -2,50 +2,50 @@
   "name": "EDRA — Enterprise Dynamic Report & Analytics",
   "short_name": "EDRA",
   "description": "Sistem pelaporan warehouse dinamis PT Wahana Duta Jaya Rucika",
-  "id": "/EDRA/",
-  "scope": "/EDRA/",
-  "start_url": "/EDRA/",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#1a2847",
+  "theme_color": "#0d8a60",
   "lang": "id",
   "categories": ["business", "productivity"],
   "icons": [
-    { "src": "/EDRA/favicon-32.png", "sizes": "32x32", "type": "image/png", "purpose": "any" },
-    { "src": "/EDRA/edra-mark.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
-    { "src": "/EDRA/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/EDRA/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "favicon-32.png", "sizes": "32x32", "type": "image/png", "purpose": "any" },
+    { "src": "edra-mark.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
     {
       "name": "Beranda PIC",
       "short_name": "Beranda",
       "description": "Daftar semua form aktivitas",
-      "url": "/EDRA/#/pic",
-      "icons": [{ "src": "/EDRA/favicon-32.png", "sizes": "32x32", "type": "image/png" }]
+      "url": "./#/pic",
+      "icons": [{ "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" }]
     },
     {
       "name": "Riwayat Laporan",
       "short_name": "Riwayat",
       "description": "Laporan yang sudah diisi",
-      "url": "/EDRA/#/pic/history",
-      "icons": [{ "src": "/EDRA/favicon-32.png", "sizes": "32x32", "type": "image/png" }]
+      "url": "./#/pic/history",
+      "icons": [{ "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" }]
     },
     {
       "name": "Lembur",
       "short_name": "Lembur",
       "description": "Catat jam lembur",
-      "url": "/EDRA/#/pic/lembur",
-      "icons": [{ "src": "/EDRA/favicon-32.png", "sizes": "32x32", "type": "image/png" }]
+      "url": "./#/pic/lembur",
+      "icons": [{ "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" }]
     },
     {
       "name": "Dashboard SPV",
       "short_name": "Dashboard",
       "description": "Ringkasan operasional",
-      "url": "/EDRA/#/spv",
-      "icons": [{ "src": "/EDRA/favicon-32.png", "sizes": "32x32", "type": "image/png" }]
+      "url": "./#/spv",
+      "icons": [{ "src": "favicon-32.png", "sizes": "32x32", "type": "image/png" }]
     }
   ]
 }
