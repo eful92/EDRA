@@ -276,14 +276,20 @@ export default function AdminSetup() {
       setProgress('Mem-provision spreadsheet backend...');
       try {
         const sess = await supabase.auth.getSession();
-        await callGas<{ spreadsheet_url?: string }>('templates.activate', {
+        await callGas<{ spreadsheet_url?: string; url?: string }>('activate_template', {
+          code,
           templateCode: code,
           fieldKeys: sel.fields.map((f) => f.field_key),
           snapshot: { fields: sel.fields }
         }, sess.data.session?.access_token);
       } catch (e) {
         // Non-fatal — user bisa activate ulang nanti
-        toast.warning('Template dibuat, tapi spreadsheet belum dibuat: ' + (e as Error).message + '. Publish ulang dari builder untuk coba lagi.', 7000);
+        const msg = (e as Error).message;
+        if (msg && msg.includes('Script Properties')) {
+          toast.warning('GAS backend versi lama terdeteksi. Template dibuat di DB. Untuk auto-create spreadsheet: deploy Code.gs v7 di Apps Script (Deploy > Manage > New version).', 10000);
+        } else {
+          toast.warning('Template dibuat, tapi spreadsheet belum dibuat: ' + msg + '. Publish ulang dari builder untuk coba lagi.', 7000);
+        }
       }
 
       invalidate('sidebar:*');

@@ -138,14 +138,20 @@ export default function AdminBuilder() {
     if (!freshTpl?.spreadsheet_id) {
       try {
         const sess = await supabase.auth.getSession();
-        await callGas<{ spreadsheet_url?: string }>('templates.activate', {
+        await callGas<{ spreadsheet_url?: string; url?: string }>('activate_template', {
+          code: sel.code,
           templateCode: sel.code,
           fieldKeys: fields.map((f) => f.field_key),
           snapshot: { fields }
         }, sess.data.session?.access_token);
-        sheetMsg = ' + spreadsheet otomatis dibuat (link di baris Spreadsheet template)';
+        sheetMsg = ' + tab spreadsheet otomatis dibuat di master sheet';
       } catch (e) {
-        sheetMsg = ' ⚠ Spreadsheet otomatis gagal dibuat: ' + (e as Error).message + ' — cek GAS deployment';
+        const msg = (e as Error).message;
+        if (msg && msg.includes('Script Properties')) {
+          sheetMsg = ' ⚠ GAS versi lama — template tersimpan. Deploy Code.gs v7 di Apps Script untuk auto-create tab.';
+        } else {
+          sheetMsg = ' ⚠ Spreadsheet tab gagal dibuat: ' + msg;
+        }
       }
     } else {
       sheetMsg = ' (spreadsheet lama tetap dipakai)';
