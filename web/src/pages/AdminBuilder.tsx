@@ -10,6 +10,7 @@ import MasterSourcePicker from '../components/MasterSourcePicker';
 import FieldTypePicker from '../components/FieldTypePicker';
 import ConditionalLogicEditor from '../components/ConditionalLogicEditor';
 import TemplateLibrary from '../components/TemplateLibrary';
+import PresenceIndicator from '../components/PresenceIndicator';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -679,6 +680,7 @@ export default function AdminBuilder() {
                         <span>{fields.length} pertanyaan</span>
                         {sel.group_name && <><span>·</span><span>{sel.group_name}</span></>}
                         <span style={{ marginLeft: 'auto', padding: '2px 10px', borderRadius: 12, background: sel.is_active ? 'var(--success-soft)' : 'var(--danger-soft)', color: sel.is_active ? 'var(--success)' : 'var(--danger)', fontWeight: 700, fontSize: 11 }}>{sel.is_active ? '● Aktif' : '○ Nonaktif'}</span>
+                        <PresenceIndicator templateId={sel.id} />
                       </div>
                       <div style={{ marginTop: 10, maxWidth: 260 }}>
                         <IconPicker value={sel.icon} onChange={async (v) => {
