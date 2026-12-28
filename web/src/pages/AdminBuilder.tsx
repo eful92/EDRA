@@ -11,6 +11,7 @@ import FieldTypePicker from '../components/FieldTypePicker';
 import ConditionalLogicEditor from '../components/ConditionalLogicEditor';
 import TemplateLibrary from '../components/TemplateLibrary';
 import PresenceIndicator from '../components/PresenceIndicator';
+import VersionDiffViewer from '../components/VersionDiffViewer';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -77,6 +78,7 @@ export default function AdminBuilder() {
   const [typePickerIdx, setTypePickerIdx] = useState<number | null>(null);
   const [showLogicEditor, setShowLogicEditor] = useState(false);
   const [showLibrary, setShowLibrary] = useState(false);
+  const [showVersionDiff, setShowVersionDiff] = useState(false);
   // Phase 4: drag-drop + section collapse
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -675,7 +677,7 @@ export default function AdminBuilder() {
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8, fontSize: 12, color: 'var(--gray-500)', flexWrap: 'wrap' }}>
                         <span style={{ fontFamily: 'ui-monospace,monospace' }}>{sel.code}</span>
                         <span>·</span>
-                        <span>v{sel.current_version}</span>
+                        <button type="button" onClick={() => setShowVersionDiff(true)} title="Lihat riwayat versi & diff" style={{ padding: '2px 8px', background: 'rgba(34,197,94,.1)', color: '#15803d', border: '1px solid rgba(34,197,94,.3)', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'ui-monospace,monospace' }}>v{sel.current_version} · diff</button>
                         <span>·</span>
                         <span>{fields.length} pertanyaan</span>
                         {sel.group_name && <><span>·</span><span>{sel.group_name}</span></>}
@@ -1460,6 +1462,10 @@ export default function AdminBuilder() {
 
       {showLibrary && (
         <TemplateLibrary onImport={importFromLibrary} onClose={() => setShowLibrary(false)} />
+      )}
+
+      {showVersionDiff && sel && (
+        <VersionDiffViewer templateId={sel.id} onClose={() => setShowVersionDiff(false)} />
       )}
 
       {/* Floating Logic button — kanan bawah sebelah FAB */}
