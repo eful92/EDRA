@@ -41,4 +41,6 @@ tsconfig.tsbuildinfo
 # accidentally compiled TS output in src
 web/src/**/*.js
 web/src/**/*.js.map
+# NOTE: jangan ignore vite-env.d.ts — wajib di-commit untuk build Vercel/Netlify
 web/src/**/*.d.ts
+!web/src/vite-env.d.ts
