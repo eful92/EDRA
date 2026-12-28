@@ -74,6 +74,41 @@ export default function AdminBuilder() {
   const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
   const [typePickerIdx, setTypePickerIdx] = useState<number | null>(null);
   const [showLogicEditor, setShowLogicEditor] = useState(false);
+  // Phase 4: drag-drop + section collapse
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+
+  function toggleSection(s: string) {
+    const next = new Set(collapsedSections);
+    if (next.has(s)) next.delete(s); else next.add(s);
+    setCollapsedSections(next);
+  }
+
+  // Phase 4: AI-assisted field type suggestion (rule-based)
+  function suggestFieldType(label: string): string | null {
+    const l = label.toLowerCase();
+    if (/foto|gambar|image|dokumentasi|bukti/.test(l)) return 'photo';
+    if (/tanda tangan|signature|ttd/.test(l)) return 'signature';
+    if (/tanggal|date|tgl|hari\b/.test(l)) return 'date';
+    if (/jam|waktu|time/.test(l)) return 'time';
+    if (/bulan|month/.test(l)) return 'month';
+    if (/jumlah|qty|banyak|total|angka|berapa|nominal|harga|liter|kg|m3|batang|unit/.test(l)) return 'number';
+    if (/catatan|keterangan tambahan|deskripsi|uraian|penjelasan|alasan|komentar/.test(l)) return 'textarea';
+    if (/ya\/tidak|setuju|ok|pilih satu|kondisi/.test(l)) return 'radio';
+    if (/ceklist|checklist|cek/.test(l)) return 'checkbox';
+    if (/jenis|kategori|tipe|pilih|metode|cara|status/.test(l)) return 'select';
+    return null;
+  }
+
+  function dropReorder(from: number, to: number) {
+    if (from === to) return;
+    const next = [...fields];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setFields(next.map((f, i) => ({ ...f, order_index: i + 1 })));
+    if (activeIdx === from) setActiveIdx(to);
+  }
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -759,8 +794,12 @@ export default function AdminBuilder() {
                 const curSection = f.section || 'Umum';
                 const showSectionDivider = i === 0 || prevSection !== curSection;
 
+                const sectionCollapsed = collapsedSections.has(curSection);
                 const sectionDivider = showSectionDivider ? (
                   <div key={'sec-' + i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: i === 0 ? '0 4px 8px' : '18px 4px 10px', marginTop: i === 0 ? 0 : 6 }}>
+                    <button type="button" onClick={() => toggleSection(curSection)} title={sectionCollapsed ? 'Expand section' : 'Collapse section'} style={{ width: 22, height: 22, border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-500)', transition: 'transform 0.15s', transform: sectionCollapsed ? 'rotate(-90deg)' : 'rotate(0)' }}>
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 11px', background: 'linear-gradient(90deg, rgba(37,99,235,.08), rgba(37,99,235,.02))', border: '1px solid rgba(37,99,235,.15)', borderRadius: 7 }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.3"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
                       <input value={curSection} onChange={(e) => {
@@ -769,15 +808,31 @@ export default function AdminBuilder() {
                       }} style={{ background: 'transparent', border: 0, outline: 0, fontSize: 12, fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.3px', width: Math.max(80, curSection.length * 8), padding: 0 }} />
                     </div>
                     <div style={{ flex: 1, height: 1, background: 'linear-gradient(90deg, var(--gray-200), transparent)' }} />
-                    <span style={{ fontSize: 10.5, color: 'var(--gray-500)', fontWeight: 600 }}>{fields.filter((fx) => (fx.section || 'Umum') === curSection).length} field</span>
+                    <span style={{ fontSize: 10.5, color: 'var(--gray-500)', fontWeight: 600 }}>{fields.filter((fx) => (fx.section || 'Umum') === curSection).length} field{sectionCollapsed ? ' · ditutup' : ''}</span>
                   </div>
                 ) : null;
 
+                // Skip render field body kalau section collapsed (tapi tetap render divider)
+                if (sectionCollapsed) {
+                  return showSectionDivider ? <div key={i}>{sectionDivider}</div> : null;
+                }
+
                 if (!isActive) {
-                  // COLLAPSED CARD (compact row, Google Forms style)
+                  // COLLAPSED CARD (compact row, Google Forms style) + drag-drop
+                  const isDragOver = dragOverIdx === i;
+                  const isDragging = dragIdx === i;
                   return (
-                    <div key={i}>
+                    <div key={i}
+                      draggable
+                      onDragStart={() => setDragIdx(i)}
+                      onDragOver={(e) => { e.preventDefault(); if (dragIdx !== null && dragIdx !== i) setDragOverIdx(i); }}
+                      onDragLeave={() => setDragOverIdx(null)}
+                      onDrop={(e) => { e.preventDefault(); if (dragIdx !== null) dropReorder(dragIdx, i); setDragIdx(null); setDragOverIdx(null); }}
+                      onDragEnd={() => { setDragIdx(null); setDragOverIdx(null); }}
+                      style={{ opacity: isDragging ? 0.4 : 1, transform: isDragOver ? 'translateY(4px)' : 'none', transition: 'transform 0.1s' }}
+                    >
                     {sectionDivider}
+                    {isDragOver && <div style={{ height: 3, background: 'var(--accent)', borderRadius: 2, margin: '4px 0', boxShadow: '0 0 8px rgba(37,99,235,.5)' }} />}
                     <div onClick={() => setActiveIdx(i)} style={{ background: 'var(--surface)', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
                       <div style={{ width: 28, height: 28, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{meta.icon}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -791,10 +846,13 @@ export default function AdminBuilder() {
                           {src ? ' · ' + src : ''}
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: 2 }}>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, -1); }} title="Naik" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--gray-500)', fontSize: 11 }}>▲</button>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); move(i, 1); }} title="Turun" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--gray-500)', fontSize: 11 }}>▼</button>
-                        <button type="button" onClick={(e) => { e.stopPropagation(); removeField(i); }} title="Hapus" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--danger)', fontSize: 13 }}>🗑</button>
+                      <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                        <span title="Drag untuk ubah urutan" style={{ width: 20, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-400)', cursor: 'grab' }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+                        </span>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); removeField(i); }} title="Hapus" style={{ width: 28, height: 28, border: 0, background: 'transparent', borderRadius: 4, cursor: 'pointer', color: 'var(--danger)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 01-2 2H9a2 2 0 01-2-2L5 6"/></svg>
+                        </button>
                       </div>
                     </div>
                     </div>
@@ -809,7 +867,20 @@ export default function AdminBuilder() {
                     {/* Top row: question + type */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 14, alignItems: 'flex-start' }}>
                       <div>
-                        <input value={f.label} onChange={(e) => updF(i, { label: e.target.value })} placeholder="Pertanyaan tanpa judul" style={{ width: '100%', border: 0, borderBottom: '1px solid var(--gray-200)', padding: '8px 2px', fontSize: 16, background: 'transparent', boxSizing: 'border-box', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = 'var(--accent)'} onBlur={(e) => e.target.style.borderBottomColor = 'var(--gray-200)'} />
+                        <input value={f.label} onChange={(e) => {
+                          const newLabel = e.target.value;
+                          const patch: Partial<F> = { label: newLabel };
+                          // AI-assisted: suggest type kalau label baru & type masih default 'text'
+                          if (f.field_type === 'text' && newLabel.length > 3 && !f.label.trim()) {
+                            const suggest = suggestFieldType(newLabel);
+                            if (suggest) {
+                              patch.field_type = suggest;
+                              if (['select','radio','checkbox'].includes(suggest)) patch.options_json = { options: [] };
+                              setTimeout(() => toast.success('✨ EDRA sarankan tipe: ' + suggest + ' (klik dropdown untuk ganti)'), 100);
+                            }
+                          }
+                          updF(i, patch);
+                        }} placeholder="Pertanyaan tanpa judul" style={{ width: '100%', border: 0, borderBottom: '1px solid var(--gray-200)', padding: '8px 2px', fontSize: 16, background: 'transparent', boxSizing: 'border-box', outline: 'none' }} onFocus={(e) => e.target.style.borderBottomColor = 'var(--accent)'} onBlur={(e) => e.target.style.borderBottomColor = 'var(--gray-200)'} />
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
                           <span style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 700 }}>KEY</span>
                           <input value={f.field_key} onChange={(e) => updF(i, { field_key: e.target.value })} placeholder="field_key" style={{ width: 200, border: '1px solid var(--gray-200)', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontFamily: 'ui-monospace,monospace', background: 'var(--gray-50)' }} />
