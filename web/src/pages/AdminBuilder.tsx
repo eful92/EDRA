@@ -9,6 +9,7 @@ import { IconPicker, getIconComp } from '../components/IconPicker';
 import MasterSourcePicker from '../components/MasterSourcePicker';
 import FieldTypePicker from '../components/FieldTypePicker';
 import ConditionalLogicEditor from '../components/ConditionalLogicEditor';
+import TemplateLibrary from '../components/TemplateLibrary';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -74,6 +75,7 @@ export default function AdminBuilder() {
   const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
   const [typePickerIdx, setTypePickerIdx] = useState<number | null>(null);
   const [showLogicEditor, setShowLogicEditor] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
   // Phase 4: drag-drop + section collapse
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -246,6 +248,24 @@ export default function AdminBuilder() {
     setSel(newTpl);
     setActiveIdx(-1);
     setMsg('✓ Template "' + newTpl.name + '" dibuat & LANGSUNG MUNCUL di menu PIC kategori "' + newTpl.group_name + '". Tambahkan field agar PIC bisa mulai isi.');
+  }
+
+  async function importFromLibrary(tpl: { code: string; name: string; group_name: string; tone: string; icon: string; fields: Array<{ field_key: string; label: string; field_type: string; is_required?: boolean; options?: string[]; section?: string }> }) {
+    // Generate unique code kalau clash
+    let code = tpl.code; let n = 1;
+    while (tpls.some((t) => t.code === code)) { code = tpl.code + '_' + n; n++; }
+    const { data: newT, error } = await supabase.from('report_templates').insert({ code, name: tpl.name + (n > 1 ? ' (' + n + ')' : ''), group_name: tpl.group_name, tone: tpl.tone, icon: tpl.icon, is_active: true, current_version: 1 }).select().single();
+    if (error) { toast.error('Gagal import: ' + error.message); return; }
+    const insertFields = tpl.fields.map((f, i) => ({
+      template_id: (newT as T).id, field_key: f.field_key, label: f.label, field_type: f.field_type,
+      is_required: f.is_required || false, order_index: i + 1, section: f.section || 'Umum',
+      options_json: f.options ? { options: f.options } : null, validation_json: null
+    }));
+    if (insertFields.length) await supabase.from('template_fields').insert(insertFields);
+    toast.success('✓ Template "' + tpl.name + '" di-import dengan ' + insertFields.length + ' field. Edit sesuai kebutuhan.');
+    await load();
+    setSel(newT as T);
+    setActiveIdx(-1);
   }
 
   async function duplicateTpl() {
@@ -483,6 +503,10 @@ export default function AdminBuilder() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button type="button" onClick={() => setShowLibrary(true)} title="Pilih dari koleksi template siap pakai" style={{ height: 38, padding: '0 14px', border: '1px solid rgba(245,158,11,.3)', background: 'linear-gradient(180deg, #fffbeb, #fef3c7)', color: '#b45309', borderRadius: 9, fontWeight: 600, cursor: 'pointer', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+            Library
+          </button>
           <button type="button" onClick={() => setShowSchemaIO(!showSchemaIO)} title="Export/Import semua template via CSV" style={{ height: 38, padding: '0 14px', border: '1px solid var(--gray-200)', background: showSchemaIO ? 'var(--accent-soft)' : 'var(--surface)', color: showSchemaIO ? 'var(--accent)' : 'var(--gray-700)', borderRadius: 9, fontWeight: 600, cursor: 'pointer', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             Import / Export
@@ -1430,6 +1454,10 @@ export default function AdminBuilder() {
           onChange={(newRules) => { setRules(newRules); toast.success('Logic rules disimpan. Simpan field untuk apply.'); }}
           onClose={() => setShowLogicEditor(false)}
         />
+      )}
+
+      {showLibrary && (
+        <TemplateLibrary onImport={importFromLibrary} onClose={() => setShowLibrary(false)} />
       )}
 
       {/* Floating Logic button — kanan bawah sebelah FAB */}
