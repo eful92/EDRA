@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { toast } from '../lib/toast';
 
 type Tpl = { code: string; name: string };
-type Field = { field_key: string; label: string; field_type: string; is_required: boolean; options: string[] | null; order_index: number };
+type Field = { field_key: string; label: string; field_type: string; is_required: boolean; options_json: string[] | null; order_index: number };
 
 // Parse CSV manual untuk fallback
 function parseCsv(text: string): string[][] {
@@ -47,7 +47,8 @@ export default function AdminImport() {
     if (!target) return;
     supabase.from('report_templates').select('id').eq('code', target).maybeSingle().then(async ({ data }) => {
       if (!data) return;
-      const { data: fs } = await supabase.from('report_fields').select('field_key,label,field_type,is_required,options,order_index').eq('template_id', (data as { id: string }).id).order('order_index');
+      const { data: fs, error } = await supabase.from('template_fields').select('field_key,label,field_type,is_required,options_json,order_index').eq('template_id', (data as { id: string }).id).order('order_index');
+      if (error) { console.error('Load fields:', error); toast.error('Gagal load field: ' + error.message); return; }
       setFields((fs as Field[]) ?? []);
     });
   }, [target]);
@@ -92,7 +93,7 @@ export default function AdminImport() {
       if (f.field_type === 'date') return new Date().toISOString().slice(0, 10);
       if (f.field_type === 'number') return 10;
       if (f.field_type === 'radio' || f.field_type === 'select') {
-        return (f.options && f.options.length > 0) ? f.options[0] : 'opsi1';
+        return (f.options_json && f.options_json.length > 0) ? f.options_json[0] : 'opsi1';
       }
       if (f.field_type === 'checkbox') return 'ya';
       return `contoh ${f.label.toLowerCase()}`;
@@ -121,7 +122,7 @@ export default function AdminImport() {
         f.label,
         f.field_type,
         f.is_required ? 'YA' : '-',
-        (f.options && f.options.length > 0) ? f.options.join(' | ') : '-',
+        (f.options_json && f.options_json.length > 0) ? f.options_json.join(' | ') : '-',
       ]),
     ];
     const wsInfo = XLSX.utils.aoa_to_sheet(infoAoa);
