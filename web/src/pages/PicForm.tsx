@@ -132,7 +132,7 @@ export default function PicForm() {
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 100 }}>
       <header style={{ padding: '14px 18px 14px', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
           <Icon.ChevronLeft size={18} />
         </button>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -142,7 +142,7 @@ export default function PicForm() {
       </header>
       <div style={{ padding: '4px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {sections.map((s) => (
-          <div key={s} style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: 'var(--shadow-xs)' }}>
+          <div key={s} style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 16, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: 'var(--shadow-xs)' }}>
             <h2 style={{ margin: 0, fontSize: 11, color: 'var(--warm-text)', textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: 600 }}>{s}</h2>
             {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
               <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12, fontWeight: 500, color: 'var(--gray-800)' }}>
@@ -153,7 +153,7 @@ export default function PicForm() {
             ))}
           </div>
         ))}
-        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 14, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 14, boxShadow: 'var(--shadow-xs)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
               <div style={{ width: 44, height: 44, borderRadius: 'var(--r-mobile-sm)', background: geo ? 'var(--success-soft)' : 'var(--warm-soft)', color: geo ? 'var(--success)' : 'var(--warm-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -174,8 +174,8 @@ export default function PicForm() {
         <div style={{ fontSize: 11, color: 'var(--gray-500)', textAlign: 'center', display: 'inline-flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}><Icon.Save size={10} color="currentColor" /> Isian tersimpan otomatis di HP ini</div>
       </div>
       <div style={{ position: 'sticky', bottom: 0, background: 'rgba(243,245,234,.95)', backdropFilter: 'blur(12px)', padding: '12px 16px 16px', display: 'flex', gap: 8 }}>
-        <button type="button" onClick={() => { clearDraft(code); setValues({}); setErrs({}); setMsg(''); }} style={{ minHeight: 50, width: 50, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }} title="Reset"><Icon.Refresh size={16} /></button>
-        <button type="button" onClick={() => submit(true)} disabled={busy} style={{ minHeight: 50, padding: '0 20px', borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-900)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, fontSize: 13, boxShadow: 'var(--shadow-xs)' }}><Icon.Save size={14} color="currentColor" /> Draft</button>
+        <button type="button" onClick={() => { clearDraft(code); setValues({}); setErrs({}); setMsg(''); }} style={{ minHeight: 50, width: 50, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }} title="Reset"><Icon.Refresh size={16} /></button>
+        <button type="button" onClick={() => submit(true)} disabled={busy} style={{ minHeight: 50, padding: '0 20px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-900)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, fontSize: 13, boxShadow: 'var(--shadow-xs)' }}><Icon.Save size={14} color="currentColor" /> Draft</button>
         <button type="button" onClick={() => submit(false)} disabled={busy} style={{ flex: 1, minHeight: 50, borderRadius: 999, border: 0, background: busy ? 'var(--gray-400)' : 'var(--warm)', color: '#fff', cursor: busy ? 'default' : 'pointer', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: busy ? 'none' : '0 6px 20px rgba(245,166,35,.4)' }}>{busy ? 'Mengirim...' : <><Icon.Send size={16} color="#fff" /> Kirim Laporan</>}</button>
       </div>
     </div>

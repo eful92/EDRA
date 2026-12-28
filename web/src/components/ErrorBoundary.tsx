@@ -16,7 +16,7 @@ export default class ErrorBoundary extends Component<P, S> {
           <pre style={{ background: 'var(--danger-soft)', border: '1px solid var(--danger-soft)', padding: 12, borderRadius: 8, fontSize: 11, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{this.state.err.message}{this.state.err.stack ? '\n\n' + this.state.err.stack : ''}</pre>
           <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
             <button type="button" onClick={() => location.reload()} style={{ minHeight: 44, padding: '0 20px', background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>⟳ Reload</button>
-            <button type="button" onClick={() => { localStorage.clear(); location.href = '/'; }} style={{ minHeight: 44, padding: '0 20px', background: '#fff', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Reset & kembali ke home</button>
+            <button type="button" onClick={() => { localStorage.clear(); location.href = '/'; }} style={{ minHeight: 44, padding: '0 20px', background: 'var(--surface)', border: '1px solid var(--danger)', color: 'var(--danger)', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Reset & kembali ke home</button>
           </div>
         </div>
       );

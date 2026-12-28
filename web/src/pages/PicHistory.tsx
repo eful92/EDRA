@@ -108,14 +108,14 @@ export default function PicHistory() {
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 96 }}>
       {/* Header */}
       <header style={{ padding: '14px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
           <Icon.ChevronLeft size={18} />
         </button>
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em' }}>Riwayat</h1>
           <div style={{ fontSize: 11, color: 'var(--gray-500)' }}>{kpi.all} laporan total</div>
         </div>
-        <button type="button" onClick={load} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+        <button type="button" onClick={load} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
           <Icon.Refresh size={15} />
         </button>
       </header>
@@ -222,7 +222,7 @@ export default function PicHistory() {
       {/* Detail sheet */}
       {sel && (
         <div onClick={() => setSel(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,26,.5)', zIndex: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: '14px 14px 0 0', width: '100%', maxWidth: 560, padding: 16, maxHeight: '88vh', overflowY: 'auto', animation: 'slideUp .2s' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: '14px 14px 0 0', width: '100%', maxWidth: 560, padding: 16, maxHeight: '88vh', overflowY: 'auto', animation: 'slideUp .2s' }}>
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><div style={{ width: 36, height: 4, background: 'var(--gray-200)', borderRadius: 2 }} /></div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 14 }}>
               <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

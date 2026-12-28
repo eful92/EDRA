@@ -176,7 +176,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--gray-50)' }}>
       <div onClick={() => setOpen(false)} className={'edra-overlay ' + (open ? '' : 'hidden')} />
-      <aside className={'edra-sidebar ' + (open ? 'open' : '')} style={{ width: 232, background: '#fff', borderRight: 'var(--border)', padding: '0', display: 'flex', flexDirection: 'column', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', flexShrink: 0 }}>
+      <aside className={'edra-sidebar ' + (open ? 'open' : '')} style={{ width: 232, background: 'var(--surface)', borderRight: 'var(--border)', padding: '0', display: 'flex', flexDirection: 'column', position: 'sticky', top: 0, height: '100vh', overflowY: 'auto', flexShrink: 0 }}>
         {/* Brand */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', borderBottom: 'var(--border)', minHeight: 56 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

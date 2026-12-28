@@ -29,7 +29,7 @@ export default function Toaster() {
         return (
           <div key={t.id} role="status" style={{
             pointerEvents: 'auto',
-            background: '#fff',
+            background: 'var(--surface)',
             border: '1px solid ' + s.border,
             borderLeft: '3px solid ' + s.fg,
             borderRadius: 'var(--r-md)',

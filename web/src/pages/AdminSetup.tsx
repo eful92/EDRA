@@ -324,7 +324,7 @@ export default function AdminSetup() {
             {PRESETS.map((p) => {
               const IconC = getIconComp(p.icon);
               return (
-                <button key={p.key} type="button" onClick={() => choose(p)} className="card" style={{ border: 'var(--border)', cursor: 'pointer', padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 10, background: '#fff' }}>
+                <button key={p.key} type="button" onClick={() => choose(p)} className="card" style={{ border: 'var(--border)', cursor: 'pointer', padding: 14, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--surface)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ width: 36, height: 36, borderRadius: 'var(--r-md)', background: toneHex[p.tone] + '18', color: toneHex[p.tone], display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <IconC size={18} color="currentColor" />

@@ -245,7 +245,7 @@ export default function DataExplorer() {
 
       {/* View toggle + context controls */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+        <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {(['table','pivot','chart'] as const).map((v) => (
             <button key={v} type="button" onClick={() => setView(v)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: view === v ? 'var(--gray-100)' : 'transparent', color: view === v ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>
               {v === 'table' ? 'Tabel' : v === 'pivot' ? 'Pivot' : 'Chart'}
@@ -301,7 +301,7 @@ export default function DataExplorer() {
               </label>
             )}
             {view === 'chart' && (
-              <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginLeft: 'auto' }}>
+              <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginLeft: 'auto' }}>
                 {(['bar','vbar','line','donut','pie'] as const).map((c) => (
                   <button key={c} type="button" onClick={() => setChartType(c)} style={{ height: 26, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 11, background: chartType === c ? 'var(--gray-100)' : 'transparent', color: chartType === c ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{c}</button>
                 ))}

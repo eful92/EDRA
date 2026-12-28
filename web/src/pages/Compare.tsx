@@ -74,7 +74,7 @@ export default function Compare() {
             <option value="">Semua template</option>
             {tpls.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
           </select>
-          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+          <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {(['minggu','bulan','tahun'] as const).map((p) => (
               <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{p}</button>
             ))}

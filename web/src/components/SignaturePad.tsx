@@ -48,7 +48,7 @@ export default function SignaturePad({ value, onChange }: { value?: string; onCh
 
   return (
     <div>
-      <div style={{ position: 'relative', border: '2px dashed var(--gray-300)', borderRadius: 10, background: '#fff', height: 140, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', border: '2px dashed var(--gray-300)', borderRadius: 10, background: 'var(--surface)', height: 140, overflow: 'hidden' }}>
         <canvas ref={ref} style={{ width: '100%', height: '100%', touchAction: 'none', cursor: 'crosshair' }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} />
         {empty && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gray-600)', fontSize: 13, pointerEvents: 'none' }}>Tanda tangan di sini</div>}

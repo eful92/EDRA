@@ -52,7 +52,7 @@ export default function PicLembur() {
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 96 }}>
       {/* Header */}
       <header style={{ padding: '14px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
-        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
+        <button type="button" onClick={() => nav('/pic')} className="edra-icon-btn" style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-700)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-xs)' }}>
           <Icon.ChevronLeft size={18} />
         </button>
         <div style={{ flex: 1 }}>
@@ -82,7 +82,7 @@ export default function PicLembur() {
       {/* Form */}
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* Tanggal + Jam */}
-        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Tanggal</span>
             <input type="date" value={v.tanggal || ''} onChange={(e) => set('tanggal', e.target.value)} className="input" />
@@ -100,7 +100,7 @@ export default function PicLembur() {
         </div>
 
         {/* Kategori */}
-        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)', marginBottom: 8 }}>Kategori lembur</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
             {kategoris.map((k) => {
@@ -125,7 +125,7 @@ export default function PicLembur() {
         </div>
 
         {/* Uraian */}
-        <div style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 16, boxShadow: 'var(--shadow-xs)' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-700)' }}>Uraian pekerjaan <span style={{ color: 'var(--gray-400)' }}>(opsional)</span></span>
             <textarea rows={3} value={v.uraian || ''} onChange={(e) => set('uraian', e.target.value)} placeholder="Apa yang dikerjakan selama lembur?" style={{ border: '1px solid var(--gray-300)', borderRadius: 'var(--r-md)', padding: 10, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' }} />
@@ -139,7 +139,7 @@ export default function PicLembur() {
         )}
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <button type="button" onClick={() => { clearDraft('lembur'); setV({}); setErr(''); }} style={{ height: 50, padding: '0 18px', borderRadius: 999, border: 0, background: '#fff', color: 'var(--gray-900)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, fontSize: 13, boxShadow: 'var(--shadow-xs)' }}>
+          <button type="button" onClick={() => { clearDraft('lembur'); setV({}); setErr(''); }} style={{ height: 50, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--surface)', color: 'var(--gray-900)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 500, fontSize: 13, boxShadow: 'var(--shadow-xs)' }}>
             <Icon.Refresh size={14} /> Reset
           </button>
           <button type="button" onClick={submit} disabled={busy} style={{ flex: 1, height: 50, borderRadius: 999, border: 0, background: busy ? 'var(--gray-400)' : 'var(--warm)', color: '#fff', cursor: busy ? 'default' : 'pointer', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: busy ? 'none' : '0 6px 20px rgba(245,166,35,.4)' }}>

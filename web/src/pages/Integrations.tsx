@@ -267,7 +267,7 @@ export default function Integrations() {
             const meta = KINDS[k];
             const IconC = meta.icon;
             return (
-              <button key={k} type="button" onClick={() => openNew(k)} style={{ padding: 12, border: 'var(--border)', borderRadius: 'var(--r-md)', background: '#fff', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <button key={k} type="button" onClick={() => openNew(k)} style={{ padding: 12, border: 'var(--border)', borderRadius: 'var(--r-md)', background: 'var(--surface)', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span style={{ width: 28, height: 28, borderRadius: 'var(--r-sm)', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <IconC size={14} color="currentColor" />
                 </span>

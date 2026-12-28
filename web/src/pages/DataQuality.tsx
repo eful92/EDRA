@@ -256,7 +256,7 @@ export default function DataQuality() {
           <h1>Data Quality Monitoring</h1>
           <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Audit otomatis kualitas laporan: completeness, consistency, timeliness, accuracy, uniqueness.</div>
         </div>
-        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+        <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {(['7d','30d','90d'] as Period[]).map((p) => (
             <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)' }}>
               {p === '7d' ? '7 hari' : p === '30d' ? '30 hari' : '90 hari'}

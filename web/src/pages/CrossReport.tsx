@@ -89,7 +89,7 @@ export default function CrossReport() {
           <h1>Cross-Report Intelligence</h1>
           <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Korelasi antar laporan, PIC yang handle multi-template, pola lintas-form.</div>
         </div>
-        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+        <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {([14, 30, 60, 90] as Period[]).map((p) => (
             <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)' }}>
               {p} hari

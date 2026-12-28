@@ -141,7 +141,7 @@ function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof com
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {result.rows.map((r, i) => (
-            <div key={i} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 10, background: '#fff' }}>
+            <div key={i} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 10, background: 'var(--surface)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>{r.label}</div>
@@ -187,7 +187,7 @@ function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof com
         onClick={exportCsv}
         className="btn"
         title="Export ke CSV (bisa dibuka di Excel)"
-        style={{ position: 'absolute', top: 0, right: 0, height: 22, padding: '0 8px', fontSize: 10, zIndex: 2, background: '#fff' }}
+        style={{ position: 'absolute', top: 0, right: 0, height: 22, padding: '0 8px', fontSize: 10, zIndex: 2, background: 'var(--surface)' }}
       >
         <Icon.Download size={10} /> CSV
       </button>
@@ -207,7 +207,7 @@ function MatrixRender({ result, title }: { result: Extract<ReturnType<typeof com
         <tbody>
           {result.rows.map((r, i) => (
             <tr key={i} style={{ borderBottom: 'var(--border)' }}>
-              <td style={{ padding: '5px 10px', fontWeight: 500, color: 'var(--gray-900)', position: 'sticky', left: 0, background: '#fff', zIndex: 1 }}>{r.label}</td>
+              <td style={{ padding: '5px 10px', fontWeight: 500, color: 'var(--gray-900)', position: 'sticky', left: 0, background: 'var(--surface)', zIndex: 1 }}>{r.label}</td>
               {metaKeys.map((k) => (
                 <td key={k} style={{ padding: '5px 8px', color: 'var(--gray-700)', whiteSpace: 'nowrap' }}>{r.meta[k] === null ? '' : String(r.meta[k])}</td>
               ))}

@@ -38,7 +38,7 @@ export default function MobileTabBar() {
   return (
     <nav style={{
       position: 'fixed', bottom: 0, left: 0, right: 0,
-      background: '#fff',
+      background: 'var(--surface)',
       borderTop: 'var(--border)',
       display: 'flex', zIndex: 50,
       maxWidth: 560, margin: '0 auto',

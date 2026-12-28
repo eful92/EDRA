@@ -132,7 +132,7 @@ export default function SpvDashboard() {
           <h1 style={{ marginTop: 2 }}>Dashboard</h1>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+          <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {(['7d','30d','ytd'] as const).map((p) => (
               <button key={p} type="button" onClick={() => setRange(p)} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: range === p ? 'var(--gray-100)' : 'transparent', color: range === p ? 'var(--gray-900)' : 'var(--gray-600)' }}>
                 {p === '7d' ? '7 hari' : p === '30d' ? '30 hari' : 'YTD'}

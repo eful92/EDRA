@@ -155,7 +155,7 @@ export default function PrintReport() {
       </div>
 
       {/* PRINT AREA — harus A4 clean, jangan diubah */}
-      <div className="print-area" style={{ background: '#fff', border: '1px solid var(--gray-200)', margin: '0 auto', padding: 40, maxWidth: orientation === 'landscape' ? 1123 : 794, minHeight: orientation === 'landscape' ? 794 : 1123, boxShadow: 'var(--shadow-sm)' }}>
+      <div className="print-area" style={{ background: 'var(--surface)', border: '1px solid var(--gray-200)', margin: '0 auto', padding: 40, maxWidth: orientation === 'landscape' ? 1123 : 794, minHeight: orientation === 'landscape' ? 794 : 1123, boxShadow: 'var(--shadow-sm)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #172536', paddingBottom: 12, marginBottom: 16 }}>
           <div>
             <h1 style={{ margin: 0, fontSize: 20, color: '#172536' }}>{header}</h1>

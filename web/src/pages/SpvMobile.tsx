@@ -51,7 +51,7 @@ export default function SpvMobile() {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: 'var(--gray-50)', paddingBottom: 60 }}>
-      <header style={{ background: '#fff', color: 'var(--gray-900)', padding: '14px 16px 12px', borderBottom: 'var(--border)' }}>
+      <header style={{ background: 'var(--surface)', color: 'var(--gray-900)', padding: '14px 16px 12px', borderBottom: 'var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>SPV Mobile</h1>
@@ -108,7 +108,7 @@ export default function SpvMobile() {
 
       {sel && (
         <div onClick={() => setSel(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(15,20,26,.5)', zIndex: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', width: '100%', maxWidth: 560, padding: 16, maxHeight: '80vh', overflowY: 'auto' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 'var(--r-lg) var(--r-lg) 0 0', width: '100%', maxWidth: 560, padding: 16, maxHeight: '80vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, alignItems: 'center' }}>
               <h2>{sel.no}</h2>
               <button type="button" onClick={() => setSel(null)} className="edra-icon-btn" style={{ background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--gray-500)', width: 28, height: 28 }}><Icon.X size={16} /></button>

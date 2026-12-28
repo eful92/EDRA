@@ -146,7 +146,7 @@ export default function AdminMenu() {
         {tab === 'warehouse' && <button type="button" onClick={openNewWh} className="btn btn-primary"><Icon.Plus size={13} color="#fff" /> Gudang Baru</button>}
       </div>
 
-      <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginBottom: 14 }}>
+      <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginBottom: 14 }}>
         {(['menu','warehouse'] as const).map((v) => (
           <button key={v} type="button" onClick={() => setTab(v)} style={{ height: 28, padding: '0 14px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: tab === v ? 'var(--gray-100)' : 'transparent', color: tab === v ? 'var(--gray-900)' : 'var(--gray-600)' }}>{v === 'menu' ? 'Menu & Grup' : 'Warehouse'}</button>
         ))}
@@ -165,8 +165,8 @@ export default function AdminMenu() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  <button type="button" onClick={() => moveGroup(g, -1)} title="Naik" className="edra-icon-btn" style={{ width: 26, height: 26, border: 'var(--border)', background: '#fff', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 11, color: 'var(--gray-600)' }}>↑</button>
-                  <button type="button" onClick={() => moveGroup(g, 1)} title="Turun" className="edra-icon-btn" style={{ width: 26, height: 26, border: 'var(--border)', background: '#fff', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 11, color: 'var(--gray-600)' }}>↓</button>
+                  <button type="button" onClick={() => moveGroup(g, -1)} title="Naik" className="edra-icon-btn" style={{ width: 26, height: 26, border: 'var(--border)', background: 'var(--surface)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 11, color: 'var(--gray-600)' }}>↑</button>
+                  <button type="button" onClick={() => moveGroup(g, 1)} title="Turun" className="edra-icon-btn" style={{ width: 26, height: 26, border: 'var(--border)', background: 'var(--surface)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 11, color: 'var(--gray-600)' }}>↓</button>
                   <button type="button" onClick={() => openNewItem(g.id)} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}><Icon.Plus size={10} /> Item</button>
                   <button type="button" onClick={() => openEditGroup(g)} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>Edit</button>
                   <button type="button" onClick={() => toggleGroup(g)} className="btn" style={{ height: 26, padding: '0 8px', fontSize: 11 }}>{g.is_active ? 'Off' : 'On'}</button>
@@ -183,8 +183,8 @@ export default function AdminMenu() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 3 }}>
-                    <button type="button" onClick={() => moveItem(it, -1)} title="Naik" className="edra-icon-btn" style={{ width: 24, height: 24, border: 'var(--border)', background: '#fff', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 10, color: 'var(--gray-600)' }}>↑</button>
-                    <button type="button" onClick={() => moveItem(it, 1)} title="Turun" className="edra-icon-btn" style={{ width: 24, height: 24, border: 'var(--border)', background: '#fff', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 10, color: 'var(--gray-600)' }}>↓</button>
+                    <button type="button" onClick={() => moveItem(it, -1)} title="Naik" className="edra-icon-btn" style={{ width: 24, height: 24, border: 'var(--border)', background: 'var(--surface)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 10, color: 'var(--gray-600)' }}>↑</button>
+                    <button type="button" onClick={() => moveItem(it, 1)} title="Turun" className="edra-icon-btn" style={{ width: 24, height: 24, border: 'var(--border)', background: 'var(--surface)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: 10, color: 'var(--gray-600)' }}>↓</button>
                     <button type="button" onClick={() => openEditItem(it)} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }}>Edit</button>
                     <button type="button" onClick={() => toggleItem(it)} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 10 }}>{it.is_active ? 'Off' : 'On'}</button>
                     <button type="button" onClick={() => deleteItem(it)} className="btn" style={{ height: 24, padding: '0 6px', fontSize: 10, color: 'var(--danger)' }}><Icon.Trash size={10} color="currentColor" /></button>

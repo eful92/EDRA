@@ -270,12 +270,12 @@ export default function SpvMyDashboard() {
           <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Intelligence real-time semua aktivitas operasional — widget bisa di-custom per kartu.</div>
         </div>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+          <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {(['minggu','bulan','tahun'] as Period[]).map((p) => (
               <button key={p} type="button" onClick={() => setPeriod(p)} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: period === p ? 'var(--gray-100)' : 'transparent', color: period === p ? 'var(--gray-900)' : 'var(--gray-600)', textTransform: 'capitalize' }}>{p}</button>
             ))}
           </div>
-          <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+          <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
             {([1,2,3] as const).map((l) => (
               <button key={l} type="button" onClick={() => setLayout(l)} title={l + ' kolom'} style={{ height: 28, padding: '0 10px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: layout === l ? 'var(--gray-100)' : 'transparent', color: layout === l ? 'var(--gray-900)' : 'var(--gray-600)' }}>{l}×</button>
             ))}
@@ -633,7 +633,7 @@ function WidgetsEditor({ widgets, fields, period, onChange, onReset }: {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {widgets.map((w) => (
-          <div key={w.id} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 8, background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 6 }}>
+          <div key={w.id} style={{ border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 8, background: 'var(--surface)', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 6 }}>
             <input value={w.title} onChange={(e) => updateOne(w.id, { title: e.target.value })} className="input" style={{ height: 26, fontSize: 11, gridColumn: 'span 4' }} placeholder="Judul" />
             <select value={w.type} onChange={(e) => updateOne(w.id, { type: e.target.value as ChartType })} className="input" style={{ height: 26, fontSize: 11 }}>
               {CHART_TYPES.map((t) => <option key={t} value={t}>{chartTypeLabel(t)}</option>)}

@@ -108,7 +108,7 @@ export default function Briefing() {
       {loading && <SkeletonList count={5} />}
 
       {!loading && (
-        <div style={{ background: '#fff', border: '1px solid var(--gray-200)', borderRadius: 'var(--r-md)', padding: 24, maxWidth: 820, margin: '0 auto' }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--gray-200)', borderRadius: 'var(--r-md)', padding: 24, maxWidth: 820, margin: '0 auto' }}>
           <div style={{ borderBottom: '2px solid var(--gray-900)', paddingBottom: 12, marginBottom: 20 }}>
             <div style={{ fontSize: 11, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: 600 }}>EDRA · Management Briefing</div>
             <h1 style={{ marginTop: 4, fontSize: 24 }}>Executive Summary — Minggu Ini</h1>

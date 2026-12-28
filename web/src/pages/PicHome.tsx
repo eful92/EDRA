@@ -158,7 +158,7 @@ export default function PicHome() {
             </span>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--gray-700)', padding: '6px 10px', background: '#fff', borderRadius: 999, boxShadow: 'var(--shadow-xs)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--gray-700)', padding: '6px 10px', background: 'var(--surface)', borderRadius: 999, boxShadow: 'var(--shadow-xs)' }}>
           <span style={{ width: 20, height: 20, borderRadius: 999, background: 'var(--warm-soft)', color: 'var(--warm-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Icon.Clock size={11} color="currentColor" />
           </span>
@@ -175,7 +175,7 @@ export default function PicHome() {
           </div>
           <div style={{ fontSize: 11, color: 'var(--gray-500)', marginTop: 1 }}>Ketuk kartu untuk mulai isi laporan</div>
         </div>
-        <Link to="/spv/notifications" style={{ width: 40, height: 40, borderRadius: 999, background: '#fff', color: 'var(--gray-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxShadow: 'var(--shadow-xs)', position: 'relative' }}>
+        <Link to="/spv/notifications" style={{ width: 40, height: 40, borderRadius: 999, background: 'var(--surface)', color: 'var(--gray-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', boxShadow: 'var(--shadow-xs)', position: 'relative' }}>
           <Icon.Bell size={16} />
           {kpi.waiting > 0 && <span style={{ position: 'absolute', top: 8, right: 10, width: 8, height: 8, borderRadius: 999, background: 'var(--warm)', border: '2px solid #fff' }} />}
         </Link>
@@ -183,7 +183,7 @@ export default function PicHome() {
 
       {/* Search bar — pill style */}
       <div style={{ padding: '0 20px 18px' }}>
-        <div style={{ position: 'relative', background: '#fff', borderRadius: 999, boxShadow: 'var(--shadow-xs)', display: 'flex', alignItems: 'center', height: 50 }}>
+        <div style={{ position: 'relative', background: 'var(--surface)', borderRadius: 999, boxShadow: 'var(--shadow-xs)', display: 'flex', alignItems: 'center', height: 50 }}>
           <span style={{ paddingLeft: 18, paddingRight: 10, color: 'var(--gray-400)' }}><Icon.Search size={16} /></span>
           <input
             type="text"
@@ -210,7 +210,7 @@ export default function PicHome() {
       {!loadedTpl && (
         <div style={{ padding: '0 20px 20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} style={{ background: '#fff', borderRadius: 'var(--r-mobile)', padding: 20, height: 150 }}>
+            <div key={i} style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 20, height: 150 }}>
               <Skeleton width={44} height={44} radius={12} />
               <div style={{ marginTop: 20 }}><Skeleton width="70%" height={14} /></div>
               <div style={{ marginTop: 6 }}><Skeleton width="50%" height={11} /></div>
@@ -279,7 +279,7 @@ export default function PicHome() {
             {restGroups.map(([g, items]) => (
               <section key={g}>
                 <div style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.6, padding: '0 4px 6px' }}>{g}</div>
-                <div style={{ background: '#fff', borderRadius: 'var(--r-mobile-sm)', overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
+                <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile-sm)', overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
                   {items.map((t, i) => {
                     const IconC = getIconComp(iconFor(t));
                     const to = t.code === 'lembur' ? '/pic/lembur' : '/pic/form/' + t.code;
@@ -307,7 +307,7 @@ export default function PicHome() {
             <h2 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--gray-900)' }}>Riwayat Terbaru</h2>
             <Link to="/pic/history" style={{ fontSize: 11, color: 'var(--gray-500)', textDecoration: 'none' }}>Semua →</Link>
           </div>
-          <div style={{ background: '#fff', borderRadius: 'var(--r-mobile-sm)', overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile-sm)', overflow: 'hidden', boxShadow: 'var(--shadow-xs)' }}>
             {recent.map((r, i) => {
               const b = statusBadge(r.status);
               return (
@@ -330,7 +330,7 @@ export default function PicHome() {
           <h2 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--gray-900)', marginBottom: 10 }}>Aplikasi Lain</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
             {apps.map((a) => (
-              <a key={a.id} href={a.url} target="_blank" rel="noopener" style={{ padding: 12, textDecoration: 'none', color: 'var(--gray-900)', display: 'flex', flexDirection: 'column', gap: 6, background: '#fff', borderRadius: 'var(--r-mobile-sm)', boxShadow: 'var(--shadow-xs)' }}>
+              <a key={a.id} href={a.url} target="_blank" rel="noopener" style={{ padding: 12, textDecoration: 'none', color: 'var(--gray-900)', display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--surface)', borderRadius: 'var(--r-mobile-sm)', boxShadow: 'var(--shadow-xs)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ width: 28, height: 28, borderRadius: 'var(--r-sm)', background: 'var(--warm-soft)', color: 'var(--warm-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 12 }}>{a.name[0]}</div>
                   <Icon.External size={12} color="var(--gray-400)" />
@@ -346,7 +346,7 @@ export default function PicHome() {
       {/* SPV/Admin shortcut + Logout */}
       {(profile?.role === 'SPV' || profile?.role === 'ADMIN' || profile?.role === 'MANAGER') && (
         <div style={{ padding: '0 20px 10px' }}>
-          <Link to="/spv" style={{ width: '100%', height: 46, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', background: '#fff', borderRadius: 'var(--r-mobile-sm)', textDecoration: 'none', color: 'var(--gray-900)', fontSize: 13, fontWeight: 500, boxShadow: 'var(--shadow-xs)' }}>
+          <Link to="/spv" style={{ width: '100%', height: 46, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', background: 'var(--surface)', borderRadius: 'var(--r-mobile-sm)', textDecoration: 'none', color: 'var(--gray-900)', fontSize: 13, fontWeight: 500, boxShadow: 'var(--shadow-xs)' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ width: 28, height: 28, borderRadius: 'var(--r-sm)', background: 'var(--accent-soft)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon.ChartBar size={14} color="currentColor" /></span>
               Mode SPV / Admin

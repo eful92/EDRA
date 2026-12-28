@@ -209,7 +209,7 @@ export default function AdminMaster() {
 
       {/* Tab switcher */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+        <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {(['categories','items','options'] as Tab[]).map((t) => (
             <button key={t} type="button" onClick={() => setTab(t)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 12, background: tab === t ? 'var(--gray-100)' : 'transparent', color: tab === t ? 'var(--gray-900)' : 'var(--gray-600)' }}>
               {t === 'categories' ? 'Kategori Master' : t === 'items' ? 'Master Item (SKU)' : 'Opsi Kategori'}
@@ -385,7 +385,7 @@ export default function AdminMaster() {
           <div style={{ flex: 1, fontSize: 12, color: 'var(--gray-800)' }}>
             <b>Mode Google Sheet</b> — data read-only di EDRA. Edit langsung di spreadsheet: <a href={activeCategory.sheet_url!} target="_blank" rel="noopener" style={{ color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>buka Sheet →</a>
             <div style={{ fontSize: 11, color: 'var(--gray-600)', marginTop: 4 }}>
-              Kolom yang dibaca: <code style={{ background: '#fff', padding: '1px 4px', borderRadius: 3 }}>{activeCategory.sheet_label_col}</code> (label) + <code style={{ background: '#fff', padding: '1px 4px', borderRadius: 3 }}>{activeCategory.sheet_value_col}</code> (value). Pastikan ini nama header kolom di Sheet.
+              Kolom yang dibaca: <code style={{ background: 'var(--surface)', padding: '1px 4px', borderRadius: 3 }}>{activeCategory.sheet_label_col}</code> (label) + <code style={{ background: 'var(--surface)', padding: '1px 4px', borderRadius: 3 }}>{activeCategory.sheet_value_col}</code> (value). Pastikan ini nama header kolom di Sheet.
             </div>
           </div>
         </div>

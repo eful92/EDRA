@@ -106,7 +106,7 @@ export default function AbnormalFollowup() {
         ))}
       </div>
 
-      <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginBottom: 10 }}>
+      <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2, marginBottom: 10 }}>
         {(['all','OPEN','PROSES','SELESAI'] as const).map((f) => (
           <button key={f} type="button" onClick={() => setFilter(f)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 11, background: filter === f ? 'var(--gray-100)' : 'transparent', color: filter === f ? 'var(--gray-900)' : 'var(--gray-600)' }}>{f === 'all' ? 'Semua' : f}</button>
         ))}
@@ -190,7 +190,7 @@ export default function AbnormalFollowup() {
               {reports.length === 0 && newQ.length < 2 && <EmptyState icon={Icon.Search} title="Ketik 2+ karakter" description="Masukkan nomor laporan untuk cari." compact />}
               {reports.length === 0 && newQ.length >= 2 && <EmptyState icon={Icon.Clipboard} title="Tidak ada laporan cocok" compact />}
               {reports.map((r, i) => (
-                <button key={r.id} type="button" onClick={() => createFromReport(r)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 10, border: 0, borderTop: i ? 'var(--border)' : 0, background: '#fff', cursor: 'pointer' }}>
+                <button key={r.id} type="button" onClick={() => createFromReport(r)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: 10, border: 0, borderTop: i ? 'var(--border)' : 0, background: 'var(--surface)', cursor: 'pointer' }}>
                   <b style={{ fontSize: 12 }}>{r.no}</b>
                   <span style={{ fontSize: 10, color: 'var(--gray-500)', marginLeft: 6, fontFamily: 'var(--font-mono)' }}>{r.template_code.toUpperCase()} · {r.tgl}</span>
                 </button>

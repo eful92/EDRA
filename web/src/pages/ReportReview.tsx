@@ -133,7 +133,7 @@ export default function ReportReview() {
       </div>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'inline-flex', background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
+        <div style={{ display: 'inline-flex', background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-md)', padding: 2 }}>
           {statuses.map((t) => (
             <button key={t || 'all'} type="button" onClick={() => setTab(t)} style={{ height: 28, padding: '0 12px', border: 0, borderRadius: 'var(--r-sm)', cursor: 'pointer', fontWeight: 500, fontSize: 11, background: tab === t ? 'var(--gray-100)' : 'transparent', color: tab === t ? 'var(--gray-900)' : 'var(--gray-600)' }}>{t || 'Semua'}</button>
           ))}

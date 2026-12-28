@@ -156,7 +156,7 @@ export default function Automation() {
       <div className="card" style={{ padding: '10px 14px', marginBottom: 14, background: 'var(--accent-soft)', border: '1px solid rgba(13,138,96,.2)', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
         <Icon.Alert size={14} color="var(--accent-text)" />
         <div style={{ flex: 1, fontSize: 12, color: 'var(--accent-text)', lineHeight: 1.5 }}>
-          <b>Setup satu kali:</b> Pastikan GAS backend sudah punya trigger harian yang panggil <code style={{ background: '#fff', padding: '1px 4px', borderRadius: 3 }}>runScheduledReports()</code>. Script baca jadwal di sini, generate HTML, kirim via <code style={{ background: '#fff', padding: '1px 4px', borderRadius: 3 }}>MailApp.sendEmail()</code>. Lihat <a href={'https://github.com/eful92/edra/blob/main/WHY_EDRA.md'} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>docs →</a>
+          <b>Setup satu kali:</b> Pastikan GAS backend sudah punya trigger harian yang panggil <code style={{ background: 'var(--surface)', padding: '1px 4px', borderRadius: 3 }}>runScheduledReports()</code>. Script baca jadwal di sini, generate HTML, kirim via <code style={{ background: 'var(--surface)', padding: '1px 4px', borderRadius: 3 }}>MailApp.sendEmail()</code>. Lihat <a href={'https://github.com/eful92/edra/blob/main/WHY_EDRA.md'} target="_blank" rel="noopener" style={{ color: 'var(--accent)' }}>docs →</a>
         </div>
       </div>
 

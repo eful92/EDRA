@@ -1,6 +1,6 @@
 export function KPI({ label, value, color = '#0d8a60', note, icon, trend }: { label: string; value: number | string; color?: string; note?: string; icon?: string; trend?: number }) {
   return (
-    <div style={{ background: '#fff', border: 'var(--border)', borderRadius: 'var(--r-lg)', padding: 16 }}>
+    <div style={{ background: 'var(--surface)', border: 'var(--border)', borderRadius: 'var(--r-lg)', padding: 16 }}>
       {icon !== undefined && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
           <div style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', background: color + '18', color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{icon || '●'}</div>

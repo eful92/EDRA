@@ -422,7 +422,7 @@ export default function AdminBuilder() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={exportSchemaCsv} style={{ minHeight: 36, padding: '0 14px', background: '#fff', border: '1px solid var(--accent-soft)', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⬇ Export Semua Template</button>
+              <button type="button" onClick={exportSchemaCsv} style={{ minHeight: 36, padding: '0 14px', background: 'var(--surface)', border: '1px solid var(--accent-soft)', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>⬇ Export Semua Template</button>
               <label style={{ minHeight: 36, padding: '0 14px', background: 'var(--accent)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
                 📥 Import Template
                 <input type="file" accept=".csv" onChange={importSchemaCsv} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
@@ -456,7 +456,7 @@ export default function AdminBuilder() {
         {/* CENTER — Form editor (Google Forms style) */}
         <section>
           {!sel && (
-            <div style={{ padding: 60, textAlign: 'center', background: '#fff', border: '1px dashed var(--gray-200)', borderRadius: 14 }}>
+            <div style={{ padding: 60, textAlign: 'center', background: 'var(--surface)', border: '1px dashed var(--gray-200)', borderRadius: 14 }}>
               <div style={{ fontSize: 40, marginBottom: 10 }}>📋</div>
               <div style={{ fontSize: 15, color: 'var(--gray-900)', fontWeight: 700 }}>Pilih template untuk mulai edit</div>
               <div style={{ fontSize: 13, color: 'var(--gray-500)', marginTop: 4 }}>Atau klik <b>+ Buat Form Baru</b> di kanan atas</div>
@@ -466,7 +466,7 @@ export default function AdminBuilder() {
           {sel && !preview && (
             <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* Template header card */}
-              <div style={{ background: '#fff', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
+              <div style={{ background: 'var(--surface)', borderRadius: 10, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderTop: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                     {(() => { const IC = getIconComp(sel.icon); return (
@@ -497,9 +497,9 @@ export default function AdminBuilder() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>⧉</button>
-                    <button type="button" onClick={toggleActive} title={sel.is_active ? 'Nonaktifkan template' : 'Aktifkan template'} style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>{sel.is_active ? '🚫' : '✓'}</button>
-                    <button type="button" onClick={deleteTpl} title="Hapus template" style={{ width: 36, height: 36, border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>🗑</button>
+                    <button type="button" onClick={duplicateTpl} title="Duplikasi template" style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>⧉</button>
+                    <button type="button" onClick={toggleActive} title={sel.is_active ? 'Nonaktifkan template' : 'Aktifkan template'} style={{ width: 36, height: 36, border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>{sel.is_active ? '🚫' : '✓'}</button>
+                    <button type="button" onClick={deleteTpl} title="Hapus template" style={{ width: 36, height: 36, border: '1px solid var(--danger-soft)', background: 'var(--surface)', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                     <button type="button" onClick={() => {
                       // Auto-set dashboard hint per field berdasarkan type + nama
                       const next = fields.map((f) => {
@@ -518,14 +518,14 @@ export default function AdminBuilder() {
                       setFields(next);
                       toast.success('Dashboard hint di-set otomatis untuk ' + next.filter((f) => f.dashboard_widget && !fields.find((old) => old.field_key === f.field_key)?.dashboard_widget).length + ' field. Simpan untuk aktifkan.');
                     }} title="Set dashboard hint otomatis berdasarkan tipe & nama field" style={{ minHeight: 36, padding: '0 12px', border: '1px solid var(--accent-soft)', background: 'var(--accent-soft)', color: 'var(--accent)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>⚡ Auto Dashboard</button>
-                    <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Simpan field</button>
+                    <button type="button" onClick={save} style={{ minHeight: 36, padding: '0 14px', border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 12 }}>Simpan field</button>
                     <button type="button" onClick={activate} style={{ minHeight: 36, padding: '0 14px', background: 'var(--accent)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontSize: 12 }}>Aktifkan versi baru</button>
                   </div>
                 </div>
               </div>
 
               {/* Business Rules editor (JSON Rules Engine) */}
-              <div style={{ background: '#fff', borderRadius: 10, padding: 0, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderLeft: '4px solid #8b5cf6', overflow: 'hidden' }}>
+              <div style={{ background: 'var(--surface)', borderRadius: 10, padding: 0, boxShadow: '0 1px 3px rgba(0,0,0,.06)', borderLeft: '4px solid #8b5cf6', overflow: 'hidden' }}>
                 <button type="button" onClick={() => setShowRules(!showRules)} style={{ display: 'flex', width: '100%', padding: 16, border: 0, background: 'transparent', cursor: 'pointer', alignItems: 'center', gap: 10, textAlign: 'left' }}>
                   <div style={{ width: 36, height: 36, borderRadius: 10, background: '#e9d5ff', color: '#7e22ce', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>Σ</div>
                   <div style={{ flex: 1 }}>
@@ -563,7 +563,7 @@ export default function AdminBuilder() {
                           ) : (
                             <input value={r.then.message || ''} onChange={(e) => updRuleThen(i, { message: e.target.value })} placeholder="Pesan untuk PIC" style={{ minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12 }} />
                           )}
-                          <button type="button" onClick={() => removeRule(i)} style={{ padding: '6px 10px', border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>🗑</button>
+                          <button type="button" onClick={() => removeRule(i)} style={{ padding: '6px 10px', border: '1px solid var(--danger-soft)', background: 'var(--surface)', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>🗑</button>
                         </div>
                         {r.then.action === 'require' && (
                           <div style={{ marginTop: 6 }}>
@@ -579,7 +579,7 @@ export default function AdminBuilder() {
 
               {/* Fields as Google-Forms style question cards */}
               {fields.length === 0 && (
-                <div style={{ padding: 40, textAlign: 'center', color: 'var(--gray-500)', border: '1px dashed var(--gray-200)', borderRadius: 10, background: '#fff' }}>
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--gray-500)', border: '1px dashed var(--gray-200)', borderRadius: 10, background: 'var(--surface)' }}>
                   Belum ada pertanyaan. Klik <b>+ Tambah pertanyaan</b> di bawah untuk mulai.
                 </div>
               )}
@@ -593,7 +593,7 @@ export default function AdminBuilder() {
                 if (!isActive) {
                   // COLLAPSED CARD (compact row, Google Forms style)
                   return (
-                    <div key={i} onClick={() => setActiveIdx(i)} style={{ background: '#fff', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div key={i} onClick={() => setActiveIdx(i)} style={{ background: 'var(--surface)', borderRadius: 8, padding: '14px 18px', boxShadow: '0 1px 2px rgba(0,0,0,.05)', cursor: 'pointer', borderLeft: '6px solid transparent', display: 'flex', alignItems: 'center', gap: 14 }}>
                       <div style={{ width: 28, height: 28, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-500)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{meta.icon}</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 14, color: 'var(--gray-900)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -617,7 +617,7 @@ export default function AdminBuilder() {
 
                 // EXPANDED CARD (full editor)
                 return (
-                  <div key={i} style={{ background: '#fff', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
+                  <div key={i} style={{ background: 'var(--surface)', borderRadius: 8, padding: 20, boxShadow: '0 1px 4px rgba(0,0,0,.08)', borderLeft: '6px solid ' + (toneColors[sel.tone || 'blue'] || 'var(--accent)') }}>
                     {/* Top row: question + type */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 14, alignItems: 'flex-start' }}>
                       <div>
@@ -631,7 +631,7 @@ export default function AdminBuilder() {
                       </div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <span style={{ width: 32, height: 32, borderRadius: 6, background: 'var(--gray-100)', color: 'var(--gray-900)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700 }}>{meta.icon}</span>
-                        <select value={f.field_type} onChange={(e) => updF(i, { field_type: e.target.value, options_json: ['select','radio','checkbox'].includes(e.target.value) ? (f.options_json || { options: [] }) : null })} style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, background: '#fff', cursor: 'pointer' }}>
+                        <select value={f.field_type} onChange={(e) => updF(i, { field_type: e.target.value, options_json: ['select','radio','checkbox'].includes(e.target.value) ? (f.options_json || { options: [] }) : null })} style={{ flex: 1, minHeight: 36, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 13, background: 'var(--surface)', cursor: 'pointer' }}>
                           {types.map((t) => <option key={t} value={t}>{typeMeta[t]?.label || t}</option>)}
                         </select>
                       </div>
@@ -649,20 +649,20 @@ export default function AdminBuilder() {
                               else if (val === 'master_items') updF(i, { options_json: { source: 'master_items' } });
                               else if (val === 'gsheets') openSheetsPicker(i);
                               else updF(i, { options_json: { source: val } });
-                            }} style={{ minHeight: 32, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12, background: '#fff', cursor: 'pointer' }}>
+                            }} style={{ minHeight: 32, border: '1px solid var(--gray-200)', borderRadius: 6, padding: '0 10px', fontSize: 12, background: 'var(--surface)', cursor: 'pointer' }}>
                               <option value="manual">📝 Manual</option>
                               <option value="master_items">📦 Master Item</option>
                               {masterCats.map((c) => <option key={c} value={'master_options:' + c}>🏷 Master: {c}</option>)}
                               <option value="gsheets">📊 Google Sheets</option>
                             </select>
-                            <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '6px 12px', border: '1px solid var(--success)', background: '#fff', color: 'var(--success)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import</button>
+                            <button type="button" onClick={() => { setImportIdx(i); setImportText(optsText(f)); setImportMsg(''); setImportSaveMaster(false); }} style={{ padding: '6px 12px', border: '1px solid var(--success)', background: 'var(--surface)', color: 'var(--success)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>📥 Import</button>
                             {(!src || src === '') && f.options_json?.options?.length ? (
                               <button type="button" onClick={async () => {
                                 const cat = prompt('Simpan ke Master kategori (pilih atau ketik baru):\n' + masterCats.join(', '), masterCats[0]);
                                 if (cat && cat.trim()) await saveOptsToMaster(f.options_json!.options!, cat.trim().toLowerCase());
-                              }} style={{ padding: '6px 12px', border: '1px solid var(--accent)', background: '#fff', color: 'var(--accent)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>⬆ Simpan ke Master</button>
+                              }} style={{ padding: '6px 12px', border: '1px solid var(--accent)', background: 'var(--surface)', color: 'var(--accent)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>⬆ Simpan ke Master</button>
                             ) : null}
-                            {src && <button type="button" onClick={() => previewMaster(src)} style={{ padding: '6px 12px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>👁 Preview</button>}
+                            {src && <button type="button" onClick={() => previewMaster(src)} style={{ padding: '6px 12px', border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>👁 Preview</button>}
                           </div>
                         </div>
 
@@ -694,7 +694,7 @@ export default function AdminBuilder() {
                           <div style={{ padding: 12, background: 'var(--accent-soft)', borderRadius: 8, fontSize: 12 }}>
                             <div style={{ color: 'var(--gray-900)', fontWeight: 600, marginBottom: 4 }}>📊 Live sync dari Google Sheets</div>
                             <div style={{ color: 'var(--gray-500)', fontFamily: 'ui-monospace,monospace', fontSize: 11, marginBottom: 6 }}>{src}</div>
-                            <button type="button" onClick={() => openSheetsPicker(i)} style={{ padding: '4px 10px', border: '1px solid var(--accent-soft)', background: '#fff', borderRadius: 4, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>✏ Ubah URL/Sheet/Kolom</button>
+                            <button type="button" onClick={() => openSheetsPicker(i)} style={{ padding: '4px 10px', border: '1px solid var(--accent-soft)', background: 'var(--surface)', borderRadius: 4, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>✏ Ubah URL/Sheet/Kolom</button>
                           </div>
                         ) : (
                           <div style={{ padding: 12, color: 'var(--gray-500)', fontSize: 12, background: 'var(--gray-50)', borderRadius: 8 }}>
@@ -721,7 +721,7 @@ export default function AdminBuilder() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: 'var(--warning)', marginBottom: 6 }}>
                             <span style={{ background: 'var(--warning-soft)', color: 'var(--warning)', padding: '2px 8px', borderRadius: 6 }}>Ƒ</span> FORMULA (opsional — field jadi read-only computed)
                           </div>
-                          <input value={String((f.validation_json as { formula?: string } | null)?.formula || '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), formula: e.target.value || undefined } })} placeholder="contoh: qty * harga, afkir / qty * 100, (selesai - mulai) / 60" style={{ width: '100%', minHeight: 36, border: '1px solid var(--warning)', borderRadius: 6, padding: '0 10px', fontSize: 12, fontFamily: 'ui-monospace,monospace', background: '#fff', boxSizing: 'border-box' }} />
+                          <input value={String((f.validation_json as { formula?: string } | null)?.formula || '')} onChange={(e) => updF(i, { validation_json: { ...(f.validation_json || {}), formula: e.target.value || undefined } })} placeholder="contoh: qty * harga, afkir / qty * 100, (selesai - mulai) / 60" style={{ width: '100%', minHeight: 36, border: '1px solid var(--warning)', borderRadius: 6, padding: '0 10px', fontSize: 12, fontFamily: 'ui-monospace,monospace', background: 'var(--surface)', boxSizing: 'border-box' }} />
                           <div style={{ fontSize: 10, color: 'var(--warning)', marginTop: 6, lineHeight: 1.5 }}>
                             <b>Operator:</b> + - * / % ( )<br />
                             <b>Fungsi:</b> min, max, round, abs, avg, sum, if(cond, a, b)<br />
@@ -742,14 +742,14 @@ export default function AdminBuilder() {
                     {/* Bottom bar: actions + required toggle */}
                     <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--gray-100)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                       <div style={{ display: 'flex', gap: 4 }}>
-                        <button type="button" onClick={() => move(i, -1)} title="Naik" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▲</button>
-                        <button type="button" onClick={() => move(i, 1)} title="Turun" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▼</button>
-                        <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid var(--danger-soft)', background: '#fff', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
+                        <button type="button" onClick={() => move(i, -1)} title="Naik" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▲</button>
+                        <button type="button" onClick={() => move(i, 1)} title="Turun" style={{ width: 34, height: 34, border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 6, cursor: 'pointer', fontSize: 11 }}>▼</button>
+                        <button type="button" onClick={() => removeField(i)} title="Hapus pertanyaan" style={{ width: 34, height: 34, border: '1px solid var(--danger-soft)', background: 'var(--surface)', color: 'var(--danger)', borderRadius: 6, cursor: 'pointer', fontSize: 14 }}>🗑</button>
                       </div>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                         <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--gray-700)' }} title="Hint untuk Dashboard Operasional: cara field ini di-visualize secara otomatis">
                           <span style={{ fontWeight: 500 }}>Dashboard</span>
-                          <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid var(--gray-300)', borderRadius: 6, fontSize: 12, background: '#fff' }}>
+                          <select value={f.dashboard_widget ?? ''} onChange={(e) => updF(i, { dashboard_widget: e.target.value || null })} style={{ minHeight: 30, padding: '0 8px', border: '1px solid var(--gray-300)', borderRadius: 6, fontSize: 12, background: 'var(--surface)' }}>
                             <option value="">Auto (otomatis)</option>
                             <option value="hidden">Sembunyikan</option>
                             <option value="kpi-count">KPI · Hitung</option>
@@ -767,10 +767,10 @@ export default function AdminBuilder() {
                         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--gray-900)', cursor: 'pointer' }}>
                           <span style={{ fontWeight: 600 }}>Wajib</span>
                           <button type="button" onClick={() => updF(i, { is_required: !f.is_required })} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: f.is_required ? 'var(--accent)' : 'var(--gray-300)', position: 'relative', cursor: 'pointer', transition: 'background .2s' }}>
-                            <span style={{ position: 'absolute', top: 2, left: f.is_required ? 20 : 2, width: 18, height: 18, borderRadius: 9, background: '#fff', transition: 'left .2s', boxShadow: '0 2px 4px rgba(0,0,0,.2)' }} />
+                            <span style={{ position: 'absolute', top: 2, left: f.is_required ? 20 : 2, width: 18, height: 18, borderRadius: 9, background: 'var(--surface)', transition: 'left .2s', boxShadow: '0 2px 4px rgba(0,0,0,.2)' }} />
                           </button>
                         </label>
-                        <button type="button" onClick={() => setActiveIdx(-1)} title="Tutup edit" style={{ padding: '6px 14px', border: '1px solid var(--gray-200)', background: '#fff', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Selesai</button>
+                        <button type="button" onClick={() => setActiveIdx(-1)} title="Tutup edit" style={{ padding: '6px 14px', border: '1px solid var(--gray-200)', background: 'var(--surface)', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>Selesai</button>
                       </div>
                     </div>
                   </div>
@@ -778,7 +778,7 @@ export default function AdminBuilder() {
               })}
 
               {/* Add field floating button */}
-              <button type="button" onClick={addField} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1px dashed var(--accent-soft)', background: '#fff', borderRadius: 8, cursor: 'pointer', fontWeight: 600, color: 'var(--accent)', fontSize: 14, boxShadow: '0 1px 2px rgba(0,0,0,.05)' }}>
+              <button type="button" onClick={addField} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1px dashed var(--accent-soft)', background: 'var(--surface)', borderRadius: 8, cursor: 'pointer', fontWeight: 600, color: 'var(--accent)', fontSize: 14, boxShadow: '0 1px 2px rgba(0,0,0,.05)' }}>
                 <span style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>+</span>
                 Tambah pertanyaan
               </button>
@@ -787,7 +787,7 @@ export default function AdminBuilder() {
                 <div style={{ color: msg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontSize: 13, padding: 14, background: msg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 10, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: msg.startsWith('❌') ? '1px solid var(--danger-soft)' : '1px solid var(--success-soft)' }}>
                   <span>{msg}</span>
                   {!msg.startsWith('❌') && (
-                    <a href="#/pic" target="_blank" rel="noopener" style={{ padding: '6px 14px', background: '#fff', color: 'var(--success)', borderRadius: 6, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid var(--success-soft)' }}>👁 Lihat di Mode PIC ↗</a>
+                    <a href="#/pic" target="_blank" rel="noopener" style={{ padding: '6px 14px', background: 'var(--surface)', color: 'var(--success)', borderRadius: 6, fontSize: 12, fontWeight: 700, textDecoration: 'none', border: '1px solid var(--success-soft)' }}>👁 Lihat di Mode PIC ↗</a>
                   )}
                 </div>
               )}
@@ -868,7 +868,7 @@ export default function AdminBuilder() {
                           </div>
                         )}
                         {sections.map((s) => (
-                          <div key={s} style={{ background: '#fff', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                          <div key={s} style={{ background: 'var(--surface)', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
                             <h3 style={{ margin: 0, fontSize: 12, color: 'var(--gray-600)', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 700 }}>{s}</h3>
                             {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
                               <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>
@@ -886,7 +886,7 @@ export default function AdminBuilder() {
                           <>
                             <div style={{ fontSize: 11, color: 'var(--gray-600)', textAlign: 'center' }}>Simulasi · data tidak tersimpan</div>
                             <div style={{ display: 'flex', gap: 8 }}>
-                              <button type="button" onClick={previewReset} style={{ minHeight: 44, padding: '0 16px', border: '1px solid var(--gray-200)', borderRadius: 12, background: '#fff', fontWeight: 600, color: 'var(--gray-600)', cursor: 'pointer' }}>Reset</button>
+                              <button type="button" onClick={previewReset} style={{ minHeight: 44, padding: '0 16px', border: '1px solid var(--gray-200)', borderRadius: 12, background: 'var(--surface)', fontWeight: 600, color: 'var(--gray-600)', cursor: 'pointer' }}>Reset</button>
                               <button type="button" onClick={previewValidate} style={{ flex: 1, minHeight: 44, border: 0, borderRadius: 12, background: tone, color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>✓ Test Kirim (simulasi)</button>
                             </div>
                           </>
@@ -898,7 +898,7 @@ export default function AdminBuilder() {
 
                 {/* Submitted values peek */}
                 {Object.keys(previewValues).length > 0 && (
-                  <details style={{ marginTop: 20, background: '#fff', borderRadius: 10, padding: 14, border: '1px solid var(--gray-200)' }}>
+                  <details style={{ marginTop: 20, background: 'var(--surface)', borderRadius: 10, padding: 14, border: '1px solid var(--gray-200)' }}>
                     <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 700, color: 'var(--gray-900)' }}>🔎 Lihat isian JSON ({Object.keys(previewValues).length} field terisi)</summary>
                     <pre style={{ background: 'var(--gray-50)', padding: 12, borderRadius: 6, fontSize: 11, overflow: 'auto', marginTop: 8 }}>{JSON.stringify(previewValues, null, 2)}</pre>
                   </details>
@@ -911,7 +911,7 @@ export default function AdminBuilder() {
 
       {sheetsModal != null && (
         <div onClick={() => setSheetsModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>📊 Google Sheets sebagai Sumber Opsi</h2>
               <button type="button" onClick={() => setSheetsModal(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
@@ -936,12 +936,12 @@ export default function AdminBuilder() {
               <div style={{ marginTop: 10, padding: 10, background: 'var(--success-soft)', borderRadius: 8 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--success)', marginBottom: 6 }}>✓ Ditemukan {sheetsPreview.length}{sheetsPreview.length >= 20 ? '+' : ''} opsi (preview 20 pertama):</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, maxHeight: 160, overflowY: 'auto' }}>
-                  {sheetsPreview.map((o, i) => <span key={i} style={{ padding: '3px 10px', background: '#fff', border: '1px solid var(--success-soft)', borderRadius: 12, fontSize: 11 }}>{o}</span>)}
+                  {sheetsPreview.map((o, i) => <span key={i} style={{ padding: '3px 10px', background: 'var(--surface)', border: '1px solid var(--success-soft)', borderRadius: 12, fontSize: 11 }}>{o}</span>)}
                 </div>
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button type="button" onClick={() => setSheetsModal(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={() => setSheetsModal(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: 'var(--surface)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
               <button type="button" onClick={saveSheetsSource} disabled={!sheetsPreview.length} style={{ flex: 1, minHeight: 44, background: sheetsPreview.length ? 'var(--success)' : 'var(--gray-400)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: sheetsPreview.length ? 'pointer' : 'default' }}>✓ Gunakan sumber ini</button>
             </div>
           </div>
@@ -950,7 +950,7 @@ export default function AdminBuilder() {
 
       {importIdx != null && (
         <div onClick={() => setImportIdx(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 14, padding: 24, width: '100%', maxWidth: 560, maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>📥 Import Opsi Field</h2>
               <button type="button" onClick={() => setImportIdx(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
@@ -986,7 +986,7 @@ export default function AdminBuilder() {
             </div>
             {importMsg && <div style={{ color: importMsg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontSize: 12, marginTop: 10, padding: 8, background: importMsg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 6 }}>{importMsg}</div>}
             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              <button type="button" onClick={() => setImportIdx(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={() => setImportIdx(null)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: 'var(--surface)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
               <button type="button" onClick={runImport} disabled={!importText.trim()} style={{ flex: 1, minHeight: 44, background: importText.trim() ? 'var(--success)' : 'var(--gray-400)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: importText.trim() ? 'pointer' : 'default' }}>Import {parseOpts(importText).length} opsi</button>
             </div>
           </div>
@@ -995,7 +995,7 @@ export default function AdminBuilder() {
 
       {masterPreview && (
         <div onClick={() => setMasterPreview(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 14, padding: 20, width: '100%', maxWidth: 480, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h3 style={{ margin: 0, fontSize: 16 }}>👁 Preview: {masterPreview.src}</h3>
               <button type="button" onClick={() => setMasterPreview(null)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)' }}>×</button>
@@ -1011,7 +1011,7 @@ export default function AdminBuilder() {
 
       {showNew && (
         <div onClick={() => setShowNew(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 14, padding: 24, width: '100%', maxWidth: 480 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 14, padding: 24, width: '100%', maxWidth: 480 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 18 }}>Buat Form Baru</h2>
               <button type="button" onClick={() => setShowNew(false)} style={{ background: 'transparent', border: 0, fontSize: 24, cursor: 'pointer', color: 'var(--gray-600)', lineHeight: 1 }}>×</button>
@@ -1054,7 +1054,7 @@ export default function AdminBuilder() {
               {newErr && <div style={{ color: 'var(--danger)', fontSize: 12 }}>{newErr}</div>}
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button type="button" onClick={() => setShowNew(false)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: '#fff', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
+              <button type="button" onClick={() => setShowNew(false)} style={{ minHeight: 44, padding: '0 20px', border: '1px solid var(--gray-300)', background: 'var(--surface)', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>Batal</button>
               <button type="button" onClick={createTpl} style={{ flex: 1, minHeight: 44, background: 'var(--success)', color: '#fff', border: 0, borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}>Buat & Mulai Edit Field</button>
             </div>
           </div>
