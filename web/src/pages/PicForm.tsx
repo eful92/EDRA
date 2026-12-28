@@ -61,7 +61,10 @@ export default function PicForm() {
 
   function validate() {
     const e: Record<string, string> = {};
+    // Critical: hitung hidden fields saat validate — skip biar tidak error di field yg disembunyikan rule
+    const hidden = template?.rules_json ? getHiddenFields(template.rules_json, values) : new Set<string>();
     for (const f of fields) {
+      if (hidden.has(f.field_key)) continue;  // skip field yang hidden
       const v = values[f.field_key];
       const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !(v as { url?: string }).url && !(v as { pendingBase64?: string }).pendingBase64);
       if (f.is_required && empty) e[f.field_key] = 'Wajib diisi';
