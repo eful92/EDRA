@@ -376,14 +376,14 @@ export default function SpvMyDashboard() {
             const IconC = getIconComp(t.icon || null);
             const color = chartPalette[hash(t.code) % chartPalette.length];
             return (
-              <div key={t.code} className="card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ padding: '10px 14px', borderBottom: 'var(--border)', display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 'var(--r-md)', background: color + '18', color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <IconC size={14} color="currentColor" />
+              <div key={t.code} className="card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', borderTop: '3px solid ' + color }}>
+                <div style={{ padding: '12px 14px', borderBottom: 'var(--border)', display: 'flex', gap: 10, alignItems: 'center', background: 'linear-gradient(135deg, ' + color + '0a 0%, transparent 60%)' }}>
+                  <span style={{ width: 32, height: 32, borderRadius: 'var(--r-md)', background: color + '1f', color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'inset 0 0 0 1px ' + color + '22' }}>
+                    <IconC size={16} color="currentColor" />
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{t.name}</div>
-                    <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4 }}>{t.group_name} · {reports.length} laporan</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: '-0.005em' }}>{t.name}</div>
+                    <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 }}>{t.group_name} · {reports.length} laporan</div>
                   </div>
                   <button type="button" onClick={() => setEditingTpl(editingTpl === t.code ? null : t.code)} className="btn" style={{ height: 24, padding: '0 8px', fontSize: 11 }}>
                     <Icon.Settings size={10} /> Atur
@@ -429,10 +429,10 @@ export default function SpvMyDashboard() {
 // ============================================================
 
 // ============================================================
-// Per-template Operational Summary — 4 KPI real-time untuk monitoring
+// Per-template Operational Summary — premium SaaS style
+// 4 KPI + sparkline inline + status pill + hover micro-interaction
 // ============================================================
 function TemplateOpsSummary({ reports, color }: { reports: Report[]; color: string }) {
-  // Hitung metric operasional
   const total = reports.length;
   const approved = reports.filter((r) => r.status === 'APPROVED' || r.status === 'APPROVED_MINOR').length;
   const pending = reports.filter((r) => r.status === 'SUBMITTED' || r.status === 'DRAFT').length;
@@ -448,53 +448,104 @@ function TemplateOpsSummary({ reports, color }: { reports: Report[]; color: stri
   const uniquePic = picSet.size;
   const lastEntry = lastTs ? new Date(lastTs) : null;
 
-  // Trend: bandingkan separuh pertama vs separuh kedua periode untuk indikasi momentum
+  // Sparkline data — 7 bucket harian terakhir
+  const spark = useMemo(() => {
+    const buckets = new Map<string, number>();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      buckets.set(d.toISOString().slice(0, 10), 0);
+    }
+    for (const r of reports) {
+      if (buckets.has(r.tgl)) buckets.set(r.tgl, (buckets.get(r.tgl) || 0) + 1);
+    }
+    return Array.from(buckets.values());
+  }, [reports]);
+  const sparkMax = Math.max(1, ...spark);
+
+  // Trend momentum
   const sorted = [...reports].sort((a, b) => a.tgl.localeCompare(b.tgl));
   const mid = Math.floor(sorted.length / 2);
   const firstHalf = sorted.slice(0, mid).length;
   const secondHalf = sorted.slice(mid).length;
   const trendPct = firstHalf > 0 ? Math.round(((secondHalf - firstHalf) / firstHalf) * 100) : 0;
   const trendUp = secondHalf > firstHalf;
-  const trendColor = Math.abs(trendPct) < 10 ? 'var(--gray-500)' : trendUp ? 'var(--success)' : 'var(--danger)';
 
-  // Status warna indikator operasional
-  const statusColor = rejected > 0 ? 'var(--danger)' : pending > 0 ? 'var(--warning)' : 'var(--success)';
+  // Status operasional
+  const statusKind = rejected > 0 ? 'bad' : pending > 0 ? 'warn' : 'good';
+  const statusColor = statusKind === 'bad' ? 'var(--danger)' : statusKind === 'warn' ? 'var(--warning)' : 'var(--success)';
+  const statusSoft = statusKind === 'bad' ? 'var(--danger-soft)' : statusKind === 'warn' ? 'var(--warning-soft)' : 'var(--success-soft)';
   const statusLabel = rejected > 0 ? `${rejected} ditolak` : pending > 0 ? `${pending} pending` : 'Semua OK';
 
-  // Time ago
   function timeAgo(d: Date | null): string {
     if (!d) return '—';
     const diff = (Date.now() - d.getTime()) / 1000;
     if (diff < 60) return 'Baru saja';
-    if (diff < 3600) return Math.floor(diff / 60) + ' menit lalu';
-    if (diff < 86400) return Math.floor(diff / 3600) + ' jam lalu';
-    return Math.floor(diff / 86400) + ' hari lalu';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm lalu';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'j lalu';
+    return Math.floor(diff / 86400) + 'h lalu';
   }
 
+  const kpiCellStyle: React.CSSProperties = {
+    position: 'relative', padding: '12px 14px',
+    transition: 'background .15s ease',
+    cursor: 'default',
+  };
+  const labelStyle: React.CSSProperties = {
+    fontSize: 9, color: 'var(--gray-500)', fontWeight: 600,
+    textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6,
+  };
+
   return (
-    <div style={{ padding: '10px 14px', background: 'var(--surface-sunken, var(--gray-50))', borderBottom: 'var(--border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10 }}>
-      {/* KPI 1: Total + trend */}
-      <div>
-        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Total</div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, color: color, lineHeight: 1 }}>{total}</span>
-          {total >= 2 && Math.abs(trendPct) >= 5 && (
-            <span style={{ fontSize: 10, fontWeight: 600, color: trendColor, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-              {trendUp ? '▲' : '▼'} {Math.abs(trendPct)}%
-            </span>
+    <div style={{
+      background: 'linear-gradient(180deg, var(--surface-sunken, var(--gray-50)) 0%, transparent 100%)',
+      borderBottom: 'var(--border)',
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
+      gap: 0,
+    }}>
+      {/* KPI 1: Total dengan sparkline inline */}
+      <div style={{ ...kpiCellStyle, borderRight: 'var(--border)' }}>
+        <div style={labelStyle}>Total</div>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--gray-900)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{total}</span>
+            {total >= 2 && Math.abs(trendPct) >= 5 && (
+              <span style={{ fontSize: 10, fontWeight: 600, color: trendUp ? 'var(--success)' : 'var(--danger)', background: trendUp ? 'var(--success-soft)' : 'var(--danger-soft)', padding: '1px 6px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 2, width: 'fit-content' }}>
+                {trendUp ? '↑' : '↓'} {Math.abs(trendPct)}%
+              </span>
+            )}
+          </div>
+          {/* Sparkline SVG inline */}
+          {total > 0 && (
+            <svg width="50" height="24" viewBox="0 0 50 24" style={{ flexShrink: 0 }}>
+              <defs>
+                <linearGradient id={'spark-' + color.replace(/[^a-z0-9]/gi, '')} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+                  <stop offset="100%" stopColor={color} stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polyline
+                points={spark.map((v, i) => `${(i / (spark.length - 1)) * 50},${24 - (v / sparkMax) * 20}`).join(' ')}
+                fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
+              />
+              <polygon
+                points={`0,24 ${spark.map((v, i) => `${(i / (spark.length - 1)) * 50},${24 - (v / sparkMax) * 20}`).join(' ')} 50,24`}
+                fill={'url(#spark-' + color.replace(/[^a-z0-9]/gi, '') + ')'}
+              />
+            </svg>
           )}
         </div>
       </div>
 
-      {/* KPI 2: Status breakdown dengan progress bar mini */}
-      <div>
-        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Status Ops</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 999, background: statusColor }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-800)' }}>{statusLabel}</span>
+      {/* KPI 2: Status operasional dengan pill premium */}
+      <div style={{ ...kpiCellStyle, borderRight: 'var(--border)' }}>
+        <div style={labelStyle}>Status</div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 8px 3px 6px', borderRadius: 999, background: statusSoft, color: statusColor, fontSize: 11, fontWeight: 600 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: statusColor, boxShadow: '0 0 0 2px ' + statusSoft }} />
+          {statusLabel}
         </div>
         {total > 0 && (
-          <div style={{ display: 'flex', height: 3, borderRadius: 2, overflow: 'hidden', background: 'var(--gray-200)', marginTop: 4 }}>
+          <div style={{ display: 'flex', height: 4, borderRadius: 2, overflow: 'hidden', background: 'var(--gray-200)', marginTop: 8 }}>
             {approved > 0 && <div style={{ width: (approved / total * 100) + '%', background: 'var(--success)' }} title={approved + ' approved'} />}
             {pending > 0 && <div style={{ width: (pending / total * 100) + '%', background: 'var(--warning)' }} title={pending + ' pending'} />}
             {rejected > 0 && <div style={{ width: (rejected / total * 100) + '%', background: 'var(--danger)' }} title={rejected + ' rejected'} />}
@@ -502,19 +553,33 @@ function TemplateOpsSummary({ reports, color }: { reports: Report[]; color: stri
         )}
       </div>
 
-      {/* KPI 3: PIC aktif */}
-      <div>
-        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>PIC Aktif</div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--gray-900)', lineHeight: 1.2 }}>
-          {uniquePic > 0 ? uniquePic : '—'}
-          {uniquePic > 0 && <span style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 400, marginLeft: 3 }}>orang</span>}
+      {/* KPI 3: PIC aktif dengan avatar stack hint */}
+      <div style={{ ...kpiCellStyle, borderRight: 'var(--border)' }}>
+        <div style={labelStyle}>PIC Aktif</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--gray-900)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{uniquePic || '—'}</span>
+          {uniquePic > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              {Array.from({ length: Math.min(uniquePic, 3) }).map((_, i) => (
+                <span key={i} style={{ width: 16, height: 16, borderRadius: 999, background: color + '30', border: '1.5px solid var(--surface, #fff)', marginLeft: i === 0 ? 0 : -6 }} />
+              ))}
+              {uniquePic > 3 && <span style={{ fontSize: 9, color: 'var(--gray-500)', marginLeft: 3 }}>+{uniquePic - 3}</span>}
+            </div>
+          )}
         </div>
+        {uniquePic > 0 && <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 4 }}>orang submit periode ini</div>}
       </div>
 
-      {/* KPI 4: Laporan terakhir */}
-      <div>
-        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Entry Terakhir</div>
-        <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-800)', lineHeight: 1.3 }}>{timeAgo(lastEntry)}</div>
+      {/* KPI 4: Laporan terakhir dengan pulse dot kalau baru */}
+      <div style={kpiCellStyle}>
+        <div style={labelStyle}>Entry Terakhir</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {lastEntry && (Date.now() - lastEntry.getTime()) < 3600000 && (
+            <span style={{ width: 8, height: 8, borderRadius: 999, background: 'var(--success)', boxShadow: '0 0 0 3px var(--success-soft)', animation: 'pulse-dot 2s ease-in-out infinite' }} />
+          )}
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-900)' }}>{timeAgo(lastEntry)}</span>
+        </div>
+        {lastEntry && <div style={{ fontSize: 10, color: 'var(--gray-500)', marginTop: 4, fontFamily: 'var(--font-mono)' }}>{lastEntry.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</div>}
       </div>
     </div>
   );

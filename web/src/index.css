@@ -184,6 +184,14 @@ a:hover { color: var(--accent-hover); }
   border: var(--border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-xs);
+  transition: box-shadow .2s ease, border-color .2s ease, transform .18s ease;
+}
+.card:hover { box-shadow: var(--shadow-sm); }
+
+/* Pulse dot untuk entry baru / live indicator */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .65; transform: scale(1.15); }
 }
 .card-pad { padding: 16px; }
 
