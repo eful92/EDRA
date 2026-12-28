@@ -8,6 +8,7 @@ import FieldInput, { type Field as PicField } from '../components/FieldInput';
 import { IconPicker, getIconComp } from '../components/IconPicker';
 import MasterSourcePicker from '../components/MasterSourcePicker';
 import FieldTypePicker from '../components/FieldTypePicker';
+import ConditionalLogicEditor from '../components/ConditionalLogicEditor';
 import { toast } from '../lib/toast';
 import { invalidate } from '../lib/qcache';
 
@@ -72,6 +73,7 @@ export default function AdminBuilder() {
   const [showRules, setShowRules] = useState(false);
   const [masterPickerIdx, setMasterPickerIdx] = useState<number | null>(null);
   const [typePickerIdx, setTypePickerIdx] = useState<number | null>(null);
+  const [showLogicEditor, setShowLogicEditor] = useState(false);
 
   async function load() {
     const [a, b] = await Promise.all([
@@ -1348,6 +1350,31 @@ export default function AdminBuilder() {
           onPick={(type) => updF(typePickerIdx, { field_type: type, options_json: ['select','radio','checkbox'].includes(type) ? (fields[typePickerIdx]?.options_json || { options: [] }) : null })}
           onClose={() => setTypePickerIdx(null)}
         />
+      )}
+
+      {showLogicEditor && sel && (
+        <ConditionalLogicEditor
+          rules={rules}
+          fields={fields.map((f) => ({ field_key: f.field_key, label: f.label, field_type: f.field_type }))}
+          onChange={(newRules) => { setRules(newRules); toast.success('Logic rules disimpan. Simpan field untuk apply.'); }}
+          onClose={() => setShowLogicEditor(false)}
+        />
+      )}
+
+      {/* Floating Logic button — kanan bawah sebelah FAB */}
+      {sel && !preview && fields.length > 1 && (
+        <button type="button" onClick={() => setShowLogicEditor(true)} title="Edit Logic & Rules" style={{
+          position: 'fixed', bottom: 32, right: 100, zIndex: 50,
+          height: 42, padding: '0 14px',
+          borderRadius: 21,
+          background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
+          color: '#fff', border: 0, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, fontWeight: 700,
+          boxShadow: '0 8px 24px rgba(139,92,246,.35), 0 3px 10px rgba(139,92,246,.2)'
+        }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/></svg>
+          Logic {rules.length > 0 && <span style={{ background: 'rgba(255,255,255,.25)', padding: '1px 7px', borderRadius: 10, fontSize: 10, marginLeft: 2 }}>{rules.length}</span>}
+        </button>
       )}
 
       {/* Keyboard shortcuts hint bar — floating bottom-left */}

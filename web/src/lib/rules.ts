@@ -8,7 +8,7 @@ import { evalFormula } from './formula';
 export type Rule = {
   when: string;        // ekspresi — mis: "afkir > qty" atau "keterangan != 'CUKUP'"
   then: {
-    action: 'error' | 'warn' | 'require';
+    action: 'error' | 'warn' | 'require' | 'show' | 'hide';
     message?: string;
     field?: string;    // target field_key untuk 'require' (field apa yg jadi wajib)
   };
@@ -79,6 +79,36 @@ export function runRules(rules: Rule[], values: Record<string, unknown>): RuleRe
       const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0);
       if (empty) out.push({ field: target, level: 'error', message: r.then.message || target + ' wajib diisi' });
     }
+    // show/hide tidak menghasilkan RuleResult — dihandle via getHiddenFields
   }
   return out;
+}
+
+/**
+ * Hitung field_key yang harus disembunyikan berdasarkan rules action show/hide.
+ * Default: semua field visible. Rule `show` → field hanya visible kalau kondisi true.
+ * Rule `hide` → field hidden kalau kondisi true.
+ * Kalau ada konflik: show menang (default visibility jadi hidden, show re-expose).
+ */
+export function getHiddenFields(rules: Rule[], values: Record<string, unknown>): Set<string> {
+  const explicitShow = new Set<string>();   // field yg di-manage by 'show' rules
+  const hideFinal = new Set<string>();
+  for (const r of rules || []) {
+    if (!r?.when || !r?.then || !r.then.field) continue;
+    if (r.then.action === 'show') {
+      explicitShow.add(r.then.field);
+      // kalau rule show tidak fired → field hidden
+      if (!evalRule(r.when, values)) hideFinal.add(r.then.field);
+    }
+    if (r.then.action === 'hide') {
+      if (evalRule(r.when, values)) hideFinal.add(r.then.field);
+    }
+  }
+  // Clean: kalau field ada di explicitShow dan rule-nya fired, jangan hidden
+  for (const r of rules || []) {
+    if (r?.then?.action === 'show' && r.then.field && explicitShow.has(r.then.field)) {
+      if (evalRule(r.when, values)) hideFinal.delete(r.then.field);
+    }
+  }
+  return hideFinal;
 }

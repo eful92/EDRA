@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft';
 import FieldInput, { type Field } from '../components/FieldInput';
 import { Icon } from '../components/Icon';
-import { type Rule, runRules } from '../lib/rules';
+import { type Rule, runRules, getHiddenFields } from '../lib/rules';
 import { enqueue, registerHandler } from '../lib/outbox';
 import { toast } from '../lib/toast';
 
@@ -128,6 +128,8 @@ export default function PicForm() {
   }
 
   const sections = Array.from(new Set(fields.map((f) => f.section || 'Umum')));
+  // Runtime conditional logic: field yang harus disembunyikan berdasarkan values sekarang
+  const hiddenFields = template?.rules_json ? getHiddenFields(template.rules_json, values) : new Set<string>();
 
   return (
     <div className="pic-form" style={{ maxWidth: 560, margin: '0 auto', minHeight: '100vh', background: '#f3f5ea', paddingBottom: 100 }}>
@@ -144,7 +146,7 @@ export default function PicForm() {
         {sections.map((s) => (
           <div key={s} style={{ background: 'var(--surface)', borderRadius: 'var(--r-mobile)', padding: 16, display: 'flex', flexDirection: 'column', gap: 14, boxShadow: 'var(--shadow-xs)' }}>
             <h2 style={{ margin: 0, fontSize: 11, color: 'var(--warm-text)', textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: 600 }}>{s}</h2>
-            {fields.filter((f) => (f.section || 'Umum') === s).map((f) => (
+            {fields.filter((f) => (f.section || 'Umum') === s && !hiddenFields.has(f.field_key)).map((f) => (
               <label key={f.field_key} style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12, fontWeight: 500, color: 'var(--gray-800)' }}>
                 <span>{f.label}{f.is_required && <span style={{ color: 'var(--danger)' }}> *</span>}</span>
                 <FieldInput field={f} value={values[f.field_key]} onChange={(v) => set(f.field_key, v)} allValues={values} />
