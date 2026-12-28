@@ -1,39 +1,29 @@
 #!/usr/bin/env bash
-# EDRA deploy script — sync build artifacts dari web/dist/ ke root untuk GitHub Pages
-# PENTING: 404.html harus selalu sync dengan index.html agar deep-link tidak gagal
-# (GitHub Pages serve 404.html kalau path tidak match; SPA HashRouter butuh ini jadi
-# copy index yang valid supaya JS bundle terbaru ikut dimuat).
+# EDRA deploy — push ke main, GitHub Actions workflow .github/workflows/pages.yml
+# otomatis build dari web/ dan deploy ke GitHub Pages.
 #
 # Usage:
-#   cd /path/to/edra
 #   ./scripts/deploy.sh "commit message"
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-echo "==> Build frontend..."
+echo "==> Build frontend (sanity check)..."
 cd web && npm run build && cd ..
 
-echo "==> Sync assets ke root..."
-rm -rf assets/
-cp -r web/dist/assets ./
-cp web/dist/index.html ./index.html
-
-echo "==> Sync 404.html dengan index.html terbaru..."
-cp index.html 404.html
-
 echo "==> Git status:"
-git status --short | head -10
+git status --short | head -15
 
-MSG="${1:-deploy: build artifacts sync}"
+MSG="${1:-chore: deploy}"
 echo "==> Commit: $MSG"
 git add -A
-git commit -m "$MSG"
+git commit -m "$MSG" || echo "(no changes to commit)"
 
 echo "==> Push ke origin..."
 git push origin main
 
 echo ""
-echo "✓ Deploy selesai. GitHub Pages redeploy dalam 1-2 menit."
-echo "  Live: https://eful92.github.io/EDRA/"
+echo "✓ Push selesai. GitHub Actions akan build + deploy otomatis."
+echo "  Monitor: https://github.com/eful92/EDRA/actions"
+echo "  Live: https://eful92.github.io/EDRA/ (2-3 menit)"

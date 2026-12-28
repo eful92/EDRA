@@ -2,7 +2,10 @@ name: pages
 on:
   push:
     branches: [main]
+    # Trigger pada perubahan source atau workflow — sw.js sekarang di web/public/
     paths: ['web/**', '.github/workflows/pages.yml']
+    # Juga manual
+
   workflow_dispatch:
 permissions:
   contents: read
