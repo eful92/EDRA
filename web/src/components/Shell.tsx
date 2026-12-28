@@ -10,7 +10,7 @@ import { Logo } from './Logo';
 import { getTheme, setTheme, resolveTheme } from '../lib/theme';
 
 type Item = { to: string; label: string; iconKey?: string | null };
-type NavGroup = { group: string; items: Item[]; collapsible?: boolean; defaultOpen?: boolean };
+type NavGroup = { group: string; items: Item[]; collapsible?: boolean; defaultOpen?: boolean; allowedRoles?: string[] };
 
 // Sidebar reorganized 6 group logical (dari 4 flat sebelumnya) + icon per item.
 // Rationale:
@@ -54,6 +54,15 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/spv/notifications',   label: 'Notifikasi',       iconKey: 'bell' },
   ], collapsible: true, defaultOpen: false },
 
+  // Konfigurasi SPV — subset admin tools yang relevan untuk foreman/SPV warehouse
+  // Scope: lihat/edit master data, set PIN user tim, template read-only
+  { group: 'KONFIGURASI SPV', items: [
+    { to: '/admin/master',        label: 'Master Data',         iconKey: 'box' },
+    { to: '/admin/users',         label: 'User Tim',            iconKey: 'user-plus' },
+    { to: '/admin/menu',          label: 'Template Laporan',    iconKey: 'edit' },
+    { to: '/admin/apps',          label: 'Aplikasi Eksternal',  iconKey: 'external' },
+  ], collapsible: true, defaultOpen: true, allowedRoles: ['SPV', 'MANAGER', 'ADMIN'] },
+
   { group: 'ADMIN', items: [
     { to: '/admin/setup',         label: 'Konfigurasi Otomatis', iconKey: 'zap' },
     { to: '/admin/menu',          label: 'Menu & Gudang',        iconKey: 'list' },
@@ -67,7 +76,7 @@ const analyticsAdminNav: NavGroup[] = [
     { to: '/admin/settings',      label: 'Pengaturan',           iconKey: 'settings' },
     { to: '/admin/import',        label: 'Impor Data',           iconKey: 'upload' },
     { to: '/admin/integrations',  label: 'Integrasi API',        iconKey: 'zap' },
-  ], collapsible: true, defaultOpen: false },
+  ], collapsible: true, defaultOpen: false, allowedRoles: ['ADMIN'] },
 
   { group: 'BANTUAN', items: [
     { to: '/spv/help',            label: 'Panduan',          iconKey: 'alert' },
@@ -159,7 +168,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const parts = pathname.split('/').filter(Boolean);
   const crumbs = parts.map((p, i) => ({ label: crumbMap[p] || p, href: '/' + parts.slice(0, i + 1).join('/') }));
 
-  const groups = [...staticNav, ...dynGroups, ...analyticsAdminNav];
+  // Filter group berdasarkan role user
+  const currentRole = profile?.role || 'PIC';
+  const allGroups = [...staticNav, ...dynGroups, ...analyticsAdminNav];
+  const groups = allGroups.filter((g) => !g.allowedRoles || g.allowedRoles.includes(currentRole));
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--gray-50)' }}>

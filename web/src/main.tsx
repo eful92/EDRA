@@ -111,11 +111,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/spv/chat" element={<Guard roles={Spv}><DataChat /></Guard>} />
           <Route path="/spv/notifications" element={<Guard roles={Spv}><Notifications /></Guard>} />
           <Route path="/spv/help" element={<Guard roles={Spv}><Help /></Guard>} />
-          <Route path="/admin/menu" element={<Guard roles={Admin}><AdminMenu /></Guard>} />
+          <Route path="/admin/menu" element={<Guard roles={Spv}><AdminMenu /></Guard>} />
           <Route path="/admin/builder" element={<Guard roles={Admin}><AdminBuilder /></Guard>} />
-          <Route path="/admin/users" element={<Guard roles={Admin}><AdminUsers /></Guard>} />
-          <Route path="/admin/master" element={<Guard roles={Admin}><AdminMaster /></Guard>} />
-          <Route path="/admin/apps" element={<Guard roles={Admin}><AdminApps /></Guard>} />
+          <Route path="/admin/users" element={<Guard roles={Spv}><AdminUsers /></Guard>} />
+          <Route path="/admin/master" element={<Guard roles={Spv}><AdminMaster /></Guard>} />
+          <Route path="/admin/apps" element={<Guard roles={Spv}><AdminApps /></Guard>} />
           <Route path="/admin/audit" element={<Guard roles={Admin}><AdminAudit /></Guard>} />
           <Route path="/admin/health" element={<Guard roles={Admin}><AdminHealth /></Guard>} />
           <Route path="/admin/backup" element={<Guard roles={Admin}><AdminBackup /></Guard>} />
