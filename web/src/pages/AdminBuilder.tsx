@@ -682,10 +682,40 @@ export default function AdminBuilder() {
                 )}
               </div>
 
-              {/* Fields as Google-Forms style question cards */}
+              {/* Section header untuk Pertanyaan */}
+              {fields.length > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 4px 10px', marginTop: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 4, height: 18, background: 'var(--accent)', borderRadius: 2 }} />
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--gray-900)', letterSpacing: '-0.2px' }}>Pertanyaan</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--gray-500)', marginTop: 2 }}>{fields.length} field · {fields.filter((f) => f.is_required).length} wajib · klik card untuk edit</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--gray-500)' }}>
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 0 3px rgba(34,197,94,.15)' }} />
+                    Auto-saved
+                  </div>
+                </div>
+              )}
+
+              {/* Empty state fields — welcoming, actionable */}
               {fields.length === 0 && (
-                <div style={{ padding: 40, textAlign: 'center', color: 'var(--gray-500)', border: '1px dashed var(--gray-200)', borderRadius: 10, background: 'var(--surface)' }}>
-                  Belum ada pertanyaan. Klik <b>+ Tambah pertanyaan</b> di bawah untuk mulai.
+                <div style={{ padding: '56px 32px', textAlign: 'center', border: '1.5px dashed var(--gray-300)', borderRadius: 14, background: 'linear-gradient(180deg, var(--surface), var(--gray-50))' }}>
+                  <div style={{ width: 64, height: 64, margin: '0 auto 16px', background: 'linear-gradient(135deg, var(--accent-soft), #fff)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 15px rgba(37,99,235,.08)' }}>
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 11l3 3L22 4"/>
+                      <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+                    </svg>
+                  </div>
+                  <h3 style={{ fontSize: 17, fontWeight: 700, color: 'var(--gray-900)', margin: '0 0 6px', letterSpacing: '-0.2px' }}>Belum ada pertanyaan</h3>
+                  <p style={{ fontSize: 13, color: 'var(--gray-500)', margin: '0 0 20px', maxWidth: 360, marginLeft: 'auto', marginRight: 'auto', lineHeight: 1.55 }}>
+                    Tambahkan pertanyaan pertama untuk template ini. Dukung 11 jenis field termasuk master data link.
+                  </p>
+                  <button type="button" onClick={addField} style={{ height: 40, padding: '0 18px', background: 'linear-gradient(180deg, var(--accent), var(--accent))', color: '#fff', border: 0, borderRadius: 10, fontWeight: 700, cursor: 'pointer', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 7, boxShadow: '0 2px 10px rgba(37,99,235,.25)' }}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Tambah Pertanyaan Pertama
+                  </button>
                 </div>
               )}
 
@@ -902,11 +932,55 @@ export default function AdminBuilder() {
                 );
               })}
 
-              {/* Add field floating button */}
-              <button type="button" onClick={addField} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1px dashed var(--accent-soft)', background: 'var(--surface)', borderRadius: 8, cursor: 'pointer', fontWeight: 600, color: 'var(--accent)', fontSize: 14, boxShadow: '0 1px 2px rgba(0,0,0,.05)' }}>
-                <span style={{ width: 26, height: 26, borderRadius: 13, background: 'var(--accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 800 }}>+</span>
-                Tambah pertanyaan
-              </button>
+              {/* Add field — dashed card dengan hover lift */}
+              {fields.length > 0 && (
+                <button type="button" onClick={addField} style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                  width: '100%', minHeight: 52,
+                  border: '1.5px dashed var(--gray-300)',
+                  background: 'var(--surface)', borderRadius: 11,
+                  cursor: 'pointer', fontWeight: 600, color: 'var(--gray-600)', fontSize: 13.5,
+                  transition: 'all 0.15s'
+                }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--accent)';
+                    e.currentTarget.style.color = 'var(--accent)';
+                    e.currentTarget.style.background = 'var(--accent-soft)';
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.boxShadow = '0 4px 14px rgba(37,99,235,0.12)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--gray-300)';
+                    e.currentTarget.style.color = 'var(--gray-600)';
+                    e.currentTarget.style.background = 'var(--surface)';
+                    e.currentTarget.style.transform = '';
+                    e.currentTarget.style.boxShadow = '';
+                  }}
+                >
+                  <span style={{ width: 28, height: 28, borderRadius: 14, background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </span>
+                  Tambah Pertanyaan
+                </button>
+              )}
+
+              {/* Floating Action Button — always visible saat scroll */}
+              {fields.length > 2 && (
+                <button type="button" onClick={addField} title="Tambah pertanyaan baru (Ctrl+Shift+N)" style={{
+                  position: 'fixed', bottom: 32, right: 32, zIndex: 50,
+                  width: 56, height: 56, borderRadius: 28,
+                  background: 'linear-gradient(135deg, var(--accent), #1e40af)',
+                  color: '#fff', border: 0, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  boxShadow: '0 10px 30px rgba(37,99,235,.35), 0 3px 10px rgba(37,99,235,.2)',
+                  transition: 'transform 0.15s'
+                }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.08)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              )}
 
               {msg && (
                 <div style={{ color: msg.startsWith('❌') ? 'var(--danger)' : 'var(--success)', fontSize: 13, padding: 14, background: msg.startsWith('❌') ? 'var(--danger-soft)' : 'var(--success-soft)', borderRadius: 10, fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: msg.startsWith('❌') ? '1px solid var(--danger-soft)' : '1px solid var(--success-soft)' }}>
