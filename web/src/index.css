@@ -309,6 +309,71 @@ button:focus-visible, a:focus-visible, .btn:focus-visible { outline-offset: 2px;
   .edra-overlay { display: none; }
 }
 
+/* ================= TABLET (769–1023px) ================= */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .edra-main { padding: 20px 22px !important; max-width: 100% !important; }
+  .edra-sidebar { width: 220px !important; }
+  /* KPI tetap 2–3 col di tablet (jangan 4+) */
+  [style*="grid-template-columns: repeat(4, 1fr)"],
+  [style*="grid-template-columns: repeat(5, 1fr)"],
+  [style*="grid-template-columns: repeat(6, 1fr)"] {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  /* Collapse 3-col sticky panel jadi stack */
+  [style*="grid-template-columns: 2fr 1fr"],
+  [style*="grid-template-columns: 1fr 340px"],
+  [style*="grid-template-columns: 1fr 360px"],
+  [style*="grid-template-columns: 1fr 400px"] { grid-template-columns: 1fr !important; }
+  h1 { font-size: 22px !important; }
+  h2 { font-size: 16px !important; }
+}
+
+/* ================= DESKTOP (≥1024px) — premium SaaS spacing ================= */
+@media (min-width: 1024px) {
+  body { font-size: 14px; }
+  .edra-main {
+    padding: 28px 32px !important;
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .edra-header { padding: 12px 24px !important; min-height: 56px !important; }
+  .edra-sidebar { width: 256px !important; }
+  h1 { font-size: 26px !important; letter-spacing: -0.01em; }
+  h2 { font-size: 17px !important; }
+  h3 { font-size: 15px !important; }
+  /* Cards & modal premium: slightly larger radius + shadow */
+  .card { border-radius: 10px; }
+  .btn { height: 34px; padding: 0 14px; }
+  .btn-lg { height: 42px; padding: 0 20px; font-size: 14px; }
+  .input { height: 38px; padding: 0 12px; }
+  /* Generous whitespace di dense tables */
+  table th, table td { padding: 10px 14px; }
+}
+
+/* ================= ULTRA-WIDE (≥1600px) — center content, keep readable ================= */
+@media (min-width: 1600px) {
+  .edra-main { padding: 36px 40px !important; max-width: 1560px; }
+  .edra-header { padding: 14px 32px !important; }
+  body { font-size: 14.5px; }
+}
+
+/* Container utility — pakai di page baru yang butuh max-width custom */
+.edra-container { max-width: 1200px; margin: 0 auto; width: 100%; }
+.edra-container-narrow { max-width: 760px; margin: 0 auto; width: 100%; }
+.edra-container-wide { max-width: 1440px; margin: 0 auto; width: 100%; }
+
+/* ================= LOGIN PAGE — split-pane premium ================= */
+.edra-login-root { grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+  .edra-login-root { grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .edra-login-hero { display: flex !important; }
+  .edra-login-mobile-logo { display: none !important; }
+}
+@media (min-width: 1280px) {
+  .edra-login-root { grid-template-columns: 1.1fr 1fr; }
+}
+
 /* ================= PRINT ================= */
 @media print {
   .edra-sidebar, .edra-header, .edra-hamburger, .edra-overlay, .edra-hide-print { display: none !important; }

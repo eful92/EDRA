@@ -101,10 +101,43 @@ export default function Login() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--gray-50)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--gray-50)', display: 'grid' }} className="edra-login-root">
+      {/* HERO PANE — desktop/tablet only */}
+      <div className="edra-login-hero" style={{ display: 'none', padding: 48, flexDirection: 'column', justifyContent: 'space-between', background: 'linear-gradient(135deg, #0d8a60 0%, #0a714f 50%, #084a35 100%)', color: '#fff', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: -80, right: -80, width: 300, height: 300, borderRadius: '50%', background: 'rgba(255,255,255,.06)' }} />
+        <div style={{ position: 'absolute', bottom: -60, left: -60, width: 220, height: 220, borderRadius: '50%', background: 'rgba(255,255,255,.04)' }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <Logo variant="wordmark" size={100} onDark />
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-0.02em', marginBottom: 14, maxWidth: 420 }}>
+            Satu platform untuk semua laporan warehouse.
+          </div>
+          <div style={{ fontSize: 14, opacity: 0.88, lineHeight: 1.6, maxWidth: 420 }}>
+            Realtime dashboard, otomasi email, predictive insights, offline-first — tanpa biaya bulanan, tanpa server.
+          </div>
+          <div style={{ display: 'flex', gap: 18, marginTop: 28, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, opacity: 0.85 }}>
+              <Icon.Check size={14} color="#fff" /> Enterprise-grade
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, opacity: 0.85 }}>
+              <Icon.Check size={14} color="#fff" /> Offline PWA
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, opacity: 0.85 }}>
+              <Icon.Check size={14} color="#fff" /> Zero-cost
+            </div>
+          </div>
+        </div>
+        <div style={{ position: 'relative', zIndex: 1, fontSize: 11, opacity: 0.6 }}>
+          PT Wahana Duta Jaya Rucika · Warehouse FG Pipa Plant Lemah Abang
+        </div>
+      </div>
+
+      {/* FORM PANE */}
+      <div className="edra-login-form-pane" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 400 }}>
-        {/* Logo brand penuh */}
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        {/* Logo brand penuh — hide di desktop karena hero sudah ada logo */}
+        <div className="edra-login-mobile-logo" style={{ textAlign: 'center', marginBottom: 24 }}>
           <div style={{ display: 'inline-flex', marginBottom: 8 }}>
             <Logo variant="wordmark" size={80} />
           </div>
@@ -234,6 +267,7 @@ export default function Login() {
             <>Mau pilih nama saja? <button type="button" onClick={() => setMode('nama')} style={{ color: 'var(--accent)', background: 'none', border: 0, cursor: 'pointer', fontSize: 11, textDecoration: 'underline' }}>Login dengan nama</button></>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

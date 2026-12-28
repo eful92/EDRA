@@ -17,14 +17,15 @@ type P = {
 const MARK_SRC  = import.meta.env.BASE_URL + 'edra-mark.png';
 const LOGO_SRC  = import.meta.env.BASE_URL + 'edra-logo.png';
 
-export function Logo({ size = 32, variant = 'mark' }: P) {
+export function Logo({ size = 32, variant = 'mark', onDark = false }: P & { onDark?: boolean }) {
+  // onDark: invert logo untuk background gelap (hero pane login)
+  const filter = onDark ? 'brightness(0) invert(1)' : undefined;
   if (variant === 'wordmark') {
-    // Aspect ratio dari file: 800 x 536 ≈ 1.49:1
     const h = size;
     const w = Math.round(h * 800 / 536);
-    return <img src={LOGO_SRC} alt="EDRA" width={w} height={h} style={{ display: 'block', objectFit: 'contain' }} loading="eager" decoding="async" />;
+    return <img src={LOGO_SRC} alt="EDRA" width={w} height={h} style={{ display: 'block', objectFit: 'contain', filter }} loading="eager" decoding="async" />;
   }
-  return <img src={MARK_SRC} alt="EDRA" width={size} height={size} style={{ display: 'block', objectFit: 'contain' }} loading="eager" decoding="async" />;
+  return <img src={MARK_SRC} alt="EDRA" width={size} height={size} style={{ display: 'block', objectFit: 'contain', filter }} loading="eager" decoding="async" />;
 }
 
 /**
