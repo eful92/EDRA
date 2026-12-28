@@ -39,9 +39,9 @@ export default function Login() {
   useEffect(() => {
     if (mode !== 'nama' || names.length > 0) return;
     setNamesLoading(true);
-    supabase.from('v_login_profiles').select('*').then(({ data, error }) => {
+    supabase.rpc('list_login_names').then(({ data, error }) => {
       if (error) {
-        console.error('Load login profiles:', error);
+        console.error('Load login names:', error);
       } else {
         setNames((data as LoginProfile[]) ?? []);
       }
