@@ -395,13 +395,16 @@ export default function SpvMyDashboard() {
                 {reports.length === 0 ? (
                   <div style={{ padding: 20, textAlign: 'center', color: 'var(--gray-500)', fontSize: 12 }}>Belum ada data periode ini.</div>
                 ) : (
-                  <div style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 8 }}>
-                    {widgets.map((w) => (
-                      <div key={w.id} style={widgetSize(w)}>
-                        <SheetWidget widget={w} rows={rows} />
-                      </div>
-                    ))}
-                  </div>
+                  <>
+                    <TemplateOpsSummary reports={reports} color={color} />
+                    <div style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 8 }}>
+                      {widgets.map((w) => (
+                        <div key={w.id} style={widgetSize(w)}>
+                          <SheetWidget widget={w} rows={rows} />
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
                 {editingTpl === t.code && (
                   <WidgetsEditor
@@ -424,6 +427,98 @@ export default function SpvMyDashboard() {
 // ============================================================
 // Inline widgets editor
 // ============================================================
+
+// ============================================================
+// Per-template Operational Summary — 4 KPI real-time untuk monitoring
+// ============================================================
+function TemplateOpsSummary({ reports, color }: { reports: Report[]; color: string }) {
+  // Hitung metric operasional
+  const total = reports.length;
+  const approved = reports.filter((r) => r.status === 'APPROVED' || r.status === 'APPROVED_MINOR').length;
+  const pending = reports.filter((r) => r.status === 'SUBMITTED' || r.status === 'DRAFT').length;
+  const rejected = reports.filter((r) => r.status === 'REJECTED').length;
+  const picSet = new Set<string>();
+  let lastTs = 0;
+  for (const r of reports) {
+    const pic = (r.payload_json?.pic as string) || (r.payload_json?.PIC as string) || (r.payload_json?.checker as string);
+    if (pic) picSet.add(String(pic));
+    const t = new Date(r.created_at).getTime();
+    if (t > lastTs) lastTs = t;
+  }
+  const uniquePic = picSet.size;
+  const lastEntry = lastTs ? new Date(lastTs) : null;
+
+  // Trend: bandingkan separuh pertama vs separuh kedua periode untuk indikasi momentum
+  const sorted = [...reports].sort((a, b) => a.tgl.localeCompare(b.tgl));
+  const mid = Math.floor(sorted.length / 2);
+  const firstHalf = sorted.slice(0, mid).length;
+  const secondHalf = sorted.slice(mid).length;
+  const trendPct = firstHalf > 0 ? Math.round(((secondHalf - firstHalf) / firstHalf) * 100) : 0;
+  const trendUp = secondHalf > firstHalf;
+  const trendColor = Math.abs(trendPct) < 10 ? 'var(--gray-500)' : trendUp ? 'var(--success)' : 'var(--danger)';
+
+  // Status warna indikator operasional
+  const statusColor = rejected > 0 ? 'var(--danger)' : pending > 0 ? 'var(--warning)' : 'var(--success)';
+  const statusLabel = rejected > 0 ? `${rejected} ditolak` : pending > 0 ? `${pending} pending` : 'Semua OK';
+
+  // Time ago
+  function timeAgo(d: Date | null): string {
+    if (!d) return '—';
+    const diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 60) return 'Baru saja';
+    if (diff < 3600) return Math.floor(diff / 60) + ' menit lalu';
+    if (diff < 86400) return Math.floor(diff / 3600) + ' jam lalu';
+    return Math.floor(diff / 86400) + ' hari lalu';
+  }
+
+  return (
+    <div style={{ padding: '10px 14px', background: 'var(--surface-sunken, var(--gray-50))', borderBottom: 'var(--border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 10 }}>
+      {/* KPI 1: Total + trend */}
+      <div>
+        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Total</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+          <span style={{ fontSize: 20, fontWeight: 700, color: color, lineHeight: 1 }}>{total}</span>
+          {total >= 2 && Math.abs(trendPct) >= 5 && (
+            <span style={{ fontSize: 10, fontWeight: 600, color: trendColor, display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+              {trendUp ? '▲' : '▼'} {Math.abs(trendPct)}%
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* KPI 2: Status breakdown dengan progress bar mini */}
+      <div>
+        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Status Ops</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: statusColor }} />
+          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-800)' }}>{statusLabel}</span>
+        </div>
+        {total > 0 && (
+          <div style={{ display: 'flex', height: 3, borderRadius: 2, overflow: 'hidden', background: 'var(--gray-200)', marginTop: 4 }}>
+            {approved > 0 && <div style={{ width: (approved / total * 100) + '%', background: 'var(--success)' }} title={approved + ' approved'} />}
+            {pending > 0 && <div style={{ width: (pending / total * 100) + '%', background: 'var(--warning)' }} title={pending + ' pending'} />}
+            {rejected > 0 && <div style={{ width: (rejected / total * 100) + '%', background: 'var(--danger)' }} title={rejected + ' rejected'} />}
+          </div>
+        )}
+      </div>
+
+      {/* KPI 3: PIC aktif */}
+      <div>
+        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>PIC Aktif</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--gray-900)', lineHeight: 1.2 }}>
+          {uniquePic > 0 ? uniquePic : '—'}
+          {uniquePic > 0 && <span style={{ fontSize: 10, color: 'var(--gray-500)', fontWeight: 400, marginLeft: 3 }}>orang</span>}
+        </div>
+      </div>
+
+      {/* KPI 4: Laporan terakhir */}
+      <div>
+        <div style={{ fontSize: 9, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 }}>Entry Terakhir</div>
+        <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-800)', lineHeight: 1.3 }}>{timeAgo(lastEntry)}</div>
+      </div>
+    </div>
+  );
+}
 
 function WidgetsEditor({ widgets, fields, period, onChange, onReset }: {
   widgets: Widget[]; fields: TemplateField[]; period: Period;
